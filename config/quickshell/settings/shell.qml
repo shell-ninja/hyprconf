@@ -235,6 +235,42 @@ FloatingWindow {
     property bool showSaveToast: false
     property string toastMessage: "Settings Saved"
 
+    // Section sub-application lazy accessors
+    readonly property var islandSection: (typeof islandSectionLoader !== "undefined") ? islandSectionLoader.item : null
+    readonly property var widgetsSection: (typeof widgetsSectionLoader !== "undefined") ? widgetsSectionLoader.item : null
+    readonly property var weatherSection: (typeof weatherSectionLoader !== "undefined") ? weatherSectionLoader.item : null
+    readonly property var lockscreenSection: (typeof lockscreenSectionLoader !== "undefined") ? lockscreenSectionLoader.item : null
+    readonly property var dockSection: (typeof dockSectionLoader !== "undefined") ? dockSectionLoader.item : null
+    readonly property var barSection: (typeof barSectionLoader !== "undefined") ? barSectionLoader.item : null
+    readonly property var updateSection: (typeof updateSectionLoader !== "undefined") ? updateSectionLoader.item : null
+    readonly property var pluginsSection: (typeof pluginsSectionLoader !== "undefined") ? pluginsSectionLoader.item : null
+    readonly property var keybindsSection: (typeof keybindsSectionLoader !== "undefined") ? keybindsSectionLoader.item : null
+
+    onActiveRootNavChanged: {
+        if (window.activeRootNav === 0 && window.activeSection === 2) {
+            if (!nightLightPoller.running && !nightLightCmd.running) nightLightPoller.running = true
+            if (!caffeinePoller.running && !caffeineCmd.running) caffeinePoller.running = true
+        }
+        if (window.activeRootNav === 4 && !loadProc.running) {
+            loadProc.running = true
+        }
+    }
+    onActiveSectionChanged: {
+        if (window.activeRootNav === 0 && window.activeSection === 2) {
+            if (!nightLightPoller.running && !nightLightCmd.running) nightLightPoller.running = true
+            if (!caffeinePoller.running && !caffeineCmd.running) caffeinePoller.running = true
+        }
+    }
+    Component.onCompleted: {
+        if (window.activeRootNav === 0 && window.activeSection === 2) {
+            if (!nightLightPoller.running && !nightLightCmd.running) nightLightPoller.running = true
+            if (!caffeinePoller.running && !caffeineCmd.running) caffeinePoller.running = true
+        }
+        if (window.activeRootNav === 4 && !loadProc.running) {
+            loadProc.running = true
+        }
+    }
+
     // Bezier Curve Inspector & Easing Runner
     property string animInspectorCurve: "elegant_bounce"
     property real animInspectorP1x: 0.40
@@ -342,11 +378,15 @@ FloatingWindow {
         var remaining = Object.keys(window.liveCurves)
         if (remaining.length > 0) {
             window.selectBezierPreset(remaining[0])
-            bezierVisualizer.p1x = window.animInspectorP1x
-            bezierVisualizer.p1y = window.animInspectorP1y
-            bezierVisualizer.p2x = window.animInspectorP2x
-            bezierVisualizer.p2y = window.animInspectorP2y
-            runnerAnimation.restart()
+            if (typeof bezierVisualizer !== "undefined" && bezierVisualizer) {
+                bezierVisualizer.p1x = window.animInspectorP1x
+                bezierVisualizer.p1y = window.animInspectorP1y
+                bezierVisualizer.p2x = window.animInspectorP2x
+                bezierVisualizer.p2y = window.animInspectorP2y
+            }
+            if (typeof runnerAnimation !== "undefined" && runnerAnimation) {
+                runnerAnimation.restart()
+            }
         }
         window.toastMessage = "Curve '" + name + "' removed"
         window.showSaveToast = true
@@ -556,7 +596,7 @@ FloatingWindow {
     Process {
         id: nightLightPoller
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/nightlight-manager.py", "status"]
-        running: true
+        running: false
         stdout: StdioCollector {
             onTextChanged: {
                 if (!text || text.trim().length === 0) return
@@ -576,7 +616,7 @@ FloatingWindow {
     Process {
         id: caffeinePoller
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/caffeine-manager.py", "status"]
-        running: true
+        running: false
         stdout: StdioCollector {
             onTextChanged: {
                 if (!text || text.trim().length === 0) return
@@ -598,7 +638,7 @@ FloatingWindow {
     Timer {
         interval: 2000
         repeat: true
-        running: true
+        running: window.activeRootNav === 0 && window.activeSection === 2
         onTriggered: {
             if (!nightLightPoller.running && !nightLightCmd.running) nightLightPoller.running = true
             if (!caffeinePoller.running && !caffeineCmd.running) caffeinePoller.running = true
@@ -775,7 +815,7 @@ FloatingWindow {
     Process {
         id: loadProc
         command: ["cat", window.configPath]
-        running: true
+        running: false
         stdout: StdioCollector {
             onTextChanged: {
                 if (text && text.trim().length > 0) {
@@ -5644,9 +5684,12 @@ FloatingWindow {
                 // =============================================================
                 // SECTION 6: KEYBINDINGS MANAGER
                 // =============================================================
-                KeybindsSection {
+                Loader {
+                    id: keybindsSectionLoader
                     anchors.fill: parent
+                    active: (window.activeRootNav === 0 && window.activeSection === 6) || (keybindsSectionLoader.status === Loader.Ready)
                     visible: window.activeSection === 6
+                    source: "KeybindsSection.qml"
                 }
 
                 } // End of hyprContentArea
@@ -5667,66 +5710,89 @@ FloatingWindow {
                 // =============================================================
                 // ROOT NAV 1: DYNAMIC ISLAND & AUDIO VISUALIZER
                 // =============================================================
-                IslandSection {
-                    id: islandSection
+                Loader {
+                    id: islandSectionLoader
+                    anchors.fill: parent
+                    active: window.activeRootNav === 1 || (islandSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 1
+                    source: "IslandSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 2: DESKTOP WIDGETS & LIVE DRAG/DROP CANVAS
                 // =============================================================
-                WidgetsSection {
-                    id: widgetsSection
+                Loader {
+                    id: widgetsSectionLoader
+                    anchors.fill: parent
+                    active: window.activeRootNav === 2 || (widgetsSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 2
+                    source: "WidgetsSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 3: LIVE WEATHER & GENERATIVE ATMOSPHERE (STANDALONE)
                 // =============================================================
-                WeatherSection {
+                Loader {
+                    id: weatherSectionLoader
                     anchors.fill: parent
+                    active: window.activeRootNav === 3 || (weatherSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 3
+                    source: "WeatherSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 4: LOCKSCREEN & LIVE CANVAS (The WYSIWYG Editor!)
                 // =============================================================
-                LockscreenSection {
-                    id: lockscreenSection
+                Loader {
+                    id: lockscreenSectionLoader
+                    anchors.fill: parent
+                    active: window.activeRootNav === 4 || (lockscreenSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 4
+                    source: "LockscreenSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 5: APPLICATION DOCK STUDIO
                 // =============================================================
-                DockSection {
-                    id: dockSection
+                Loader {
+                    id: dockSectionLoader
+                    anchors.fill: parent
+                    active: window.activeRootNav === 5 || (dockSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 5
+                    source: "DockSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 6: TOP BAR STUDIO
                 // =============================================================
-                BarSection {
-                    id: barSection
+                Loader {
+                    id: barSectionLoader
+                    anchors.fill: parent
+                    active: window.activeRootNav === 6 || (barSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 6
+                    source: "BarSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 7: UPDATES & RELEASES STUDIO
                 // =============================================================
-                UpdateSection {
-                    id: updateSection
+                Loader {
+                    id: updateSectionLoader
+                    anchors.fill: parent
+                    active: window.activeRootNav === 7 || (updateSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 7
+                    source: "UpdateSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 8: PLUGINS & EXTENSIONS STUDIO
                 // =============================================================
-                PluginsSection {
-                    id: pluginsSection
+                Loader {
+                    id: pluginsSectionLoader
                     anchors.fill: parent
+                    active: window.activeRootNav === 8 || (pluginsSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 8
+                    source: "PluginsSection.qml"
                 }
             }
         }
