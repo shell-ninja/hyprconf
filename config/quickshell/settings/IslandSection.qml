@@ -34,7 +34,7 @@ Item {
     property bool visualizerMoveOnHover: true
 
     property bool localIslandDirty: false
-    property bool isDirty: localIslandDirty || (ccSection ? ccSection.isDirty : false)
+    readonly property bool isDirty: localIslandDirty || (Boolean(ccSection) && ccSection.isDirty)
 
     onIsDirtyChanged: {
         if (typeof window !== "undefined" && window && window.activeRootNav === 1) {
@@ -170,7 +170,9 @@ Item {
         }
         Quickshell.execDetached(["qs", "ipc", "-c", "island", "call", "island", "reloadConfig"])
         root.localIslandDirty = false
-        root.isDirty = false
+        if (typeof window !== "undefined" && window) {
+            window.isDirty = false
+        }
     }
 
     function discardChanges() {
@@ -178,7 +180,9 @@ Item {
         configReader.running = true
         if (ccSection) ccSection.discardChanges()
         root.localIslandDirty = false
-        root.isDirty = false
+        if (typeof window !== "undefined" && window) {
+            window.isDirty = false
+        }
     }
 
     function resetDefaults() {
@@ -1754,6 +1758,9 @@ Item {
                 anchors.fill: parent
                 onChangesStaged: {
                     root.localIslandDirty = true
+                    if (typeof window !== "undefined" && window) {
+                        window.isDirty = true
+                    }
                 }
             }
         }

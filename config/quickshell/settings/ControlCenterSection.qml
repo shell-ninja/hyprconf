@@ -104,6 +104,7 @@ Item {
     // ── STATE VARIABLES ──────────────────────────────────────────────────────
     property var savedConfig: null
     property var draftConfig: null
+    property string activePresetId: "classic"
     property int selectedItemIndex: -1
     property int leftDeckTab: 0 // 0: Modules & Stack, 1: Active Inspector
 
@@ -281,11 +282,13 @@ Item {
             "sections": sec,
             "grid": { "columns": 4, "items": items }
         }
+        root.activePresetId = name
         root.selectedItemIndex = -1
         root.markDirty()
     }
 
     function isPresetActive(presetId) {
+        if (root.activePresetId === presetId) return true
         if (!root.draftConfig || !root.draftConfig.grid || !root.draftConfig.grid.items) return false
         var items = root.draftConfig.grid.items
         var sec = root.draftConfig.sections || []
@@ -313,6 +316,35 @@ Item {
             return items.length === 4 && items.some(function(i){ return i.id === "network" && i.colSpan === 2 })
         }
         return false
+    }
+
+    function cyclePreset(delta) {
+        if (!root.presetCatalog || root.presetCatalog.length === 0) return
+        var currentIndex = -1
+        for (var i = 0; i < root.presetCatalog.length; i++) {
+            if (root.presetCatalog[i].id === root.activePresetId || root.isPresetActive(root.presetCatalog[i].id)) {
+                currentIndex = i
+                break
+            }
+        }
+        var nextIndex = 0
+        if (currentIndex === -1) {
+            nextIndex = delta > 0 ? 0 : root.presetCatalog.length - 1
+        } else {
+            nextIndex = currentIndex + delta
+            if (nextIndex < 0) nextIndex = root.presetCatalog.length - 1
+            if (nextIndex >= root.presetCatalog.length) nextIndex = 0
+        }
+        root.applyPreset(root.presetCatalog[nextIndex].id)
+        root.ensurePresetVisible(nextIndex)
+    }
+
+    function ensurePresetVisible(index) {
+        if (typeof presetFlickable !== "undefined" && presetFlickable) {
+            var chipEstimatedW = 105
+            var targetX = Math.max(0, Math.min(presetFlickable.contentWidth - presetFlickable.width, (index * (chipEstimatedW + 6)) - (presetFlickable.width / 2) + (chipEstimatedW / 2)))
+            presetFlickable.contentX = targetX
+        }
     }
 
     // ── SECTION OPERATIONS ───────────────────────────────────────────────────
@@ -585,18 +617,32 @@ Item {
 
                 // Quick Archetype Presets Flickable Container
                 Flickable {
+                    id: presetFlickable
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
                     Layout.alignment: Qt.AlignVCenter
-                    contentWidth: presetRow.implicitWidth
+                    contentWidth: presetRow.implicitWidth + 24
                     contentHeight: 30
                     flickableDirection: Flickable.HorizontalFlick
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
+                    WheelHandler {
+                        target: null
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: function(event) {
+                            var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+                            if (delta < 0) {
+                                root.cyclePreset(1)
+                            } else if (delta > 0) {
+                                root.cyclePreset(-1)
+                            }
+                        }
+                    }
+
                     Row {
                         id: presetRow
-                        anchors.right: parent.right
+                        x: Math.max(0, presetFlickable.width - implicitWidth)
                         spacing: 6
 
                         Repeater {
@@ -647,6 +693,15 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.applyPreset(parent.modelData.id)
+                                    onWheel: function(wheel) {
+                                        var delta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x
+                                        if (delta < 0) {
+                                            root.cyclePreset(1)
+                                        } else if (delta > 0) {
+                                            root.cyclePreset(-1)
+                                        }
+                                        wheel.accepted = true
+                                    }
                                 }
                             }
                         }
@@ -815,12 +870,22 @@ Item {
 
                         // ── TAB 0: MODULES & STACK ───────────────────────────
                         Flickable {
+                            id: deckFlickable
                             anchors.fill: parent
                             visible: root.leftDeckTab === 0
                             contentWidth: width
                             contentHeight: deckContentCol.implicitHeight + 20
                             clip: true
+                            boundsBehavior: Flickable.StopAtBounds
                             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                            WheelHandler {
+                                target: null
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                onWheel: function(event) {
+                                    deckFlickable.contentY = Math.max(0, Math.min(deckFlickable.contentHeight - deckFlickable.height, deckFlickable.contentY - event.angleDelta.y))
+                                }
+                            }
 
                             Column {
                                 id: deckContentCol
@@ -848,6 +913,16 @@ Item {
                                             font.family: "JetBrains Mono"
                                             font.pixelSize: 10
                                             color: Theme.alpha(Theme.foreground, 0.45)
+                                        }
+
+                                        WheelHandler {
+                                            target: null
+                                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                            onWheel: function(event) {
+                                                var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+                                                if (delta < 0) root.cyclePreset(1)
+                                                else if (delta > 0) root.cyclePreset(-1)
+                                            }
                                         }
                                     }
 
@@ -953,6 +1028,17 @@ Item {
                                                     hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: root.applyPreset(parent.modelData.id)
+                                                    onWheel: function(wheel) {
+                                                        if (wheel.modifiers & Qt.ShiftModifier || Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y)) {
+                                                            var delta = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : wheel.angleDelta.y
+                                                            if (delta < 0) root.cyclePreset(1)
+                                                            else if (delta > 0) root.cyclePreset(-1)
+                                                            wheel.accepted = true
+                                                        } else {
+                                                            deckFlickable.contentY = Math.max(0, Math.min(deckFlickable.contentHeight - deckFlickable.height, deckFlickable.contentY - wheel.angleDelta.y))
+                                                            wheel.accepted = true
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
