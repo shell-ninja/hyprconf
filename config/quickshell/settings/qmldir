@@ -24,3 +24,4 @@ BarSection 1.0 BarSection.qml
 KeybindsSection 1.0 KeybindsSection.qml
 UpdateSection 1.0 UpdateSection.qml
 PluginsSection 1.0 PluginsSection.qml
+ControlCenterSection 1.0 ControlCenterSection.qml

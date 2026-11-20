@@ -20,8 +20,10 @@ Item {
     readonly property string saveSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.on_primary + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>')
     readonly property string playSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + Theme.accent + '" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>')
     readonly property string pauseSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + Theme.accent + '" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>')
+    readonly property string layoutTabSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.activeTab === 1 ? Theme.on_primary : Theme.accent) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>')
 
     // ── Local Configuration State ───────────────────────────────────────────
+    property int activeTab: (Quickshell.env("QS_ISLAND_TAB") === "control_center" || Quickshell.env("QS_SETTINGS_ISLAND_TAB") === "control_center") ? 1 : 0 // 0: Visualizer & Dynamics, 1: Control Center Studio
     property string islandPosition: "top"
     property bool islandAutoHide: false
     property string islandStyle: "prism_blade" // "prism_blade", "orbital", "minimal_rail"
@@ -31,7 +33,14 @@ Item {
     property string visualizerStyle: "wave"
     property bool visualizerMoveOnHover: true
 
-    property bool isDirty: false
+    property bool localIslandDirty: false
+    property bool isDirty: localIslandDirty || (ccSection ? ccSection.isDirty : false)
+
+    onIsDirtyChanged: {
+        if (typeof window !== "undefined" && window && window.activeRootNav === 1) {
+            window.isDirty = root.isDirty
+        }
+    }
     property bool isSimulating: true
     property var simulatedFrequencies: [0.35, 0.65, 0.90, 0.72, 0.45, 0.85, 0.60, 0.30, 0.40, 0.75, 0.88, 0.62, 0.50, 0.78, 0.64, 0.28]
 
@@ -117,7 +126,7 @@ Item {
     }
 
     function saveSettings() {
-        var payload = {
+        var dynPayload = {
             "position": root.islandPosition,
             "auto_hide": root.islandAutoHide,
             "style": root.islandStyle,
@@ -129,13 +138,54 @@ Item {
                 "move_to_bottom_on_hover": root.visualizerMoveOnHover
             }
         }
-        var jsonStr = JSON.stringify(payload, null, 2)
-        var pyScript = "import json, os\nfor p in [os.path.expanduser('~/.local/share/hyprconf/island.json'), os.path.expanduser('~/.hyprconf/quickshell/island/config.json')]:\n    try:\n        os.makedirs(os.path.dirname(p), exist_ok=True)\n        with open(p, 'w', encoding='utf-8') as f: f.write('''" + jsonStr + "''')\n    except Exception as e: print(e)\n"
+        var ccPayload = (ccSection && typeof ccSection.getDraftPayload === "function")
+            ? ccSection.getDraftPayload()
+            : null
+
+        var pyScript = "import json, os\n" +
+                       "dyn = json.loads('''" + JSON.stringify(dynPayload) + "''')\n" +
+                       "cc = json.loads('''" + (ccPayload ? JSON.stringify(ccPayload) : "null") + "''')\n" +
+                       "p = os.path.expanduser('~/.local/share/hyprconf/island.json')\n" +
+                       "try:\n" +
+                       "    os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
+                       "    data = {}\n" +
+                       "    if os.path.exists(p):\n" +
+                       "        try:\n" +
+                       "            with open(p, 'r', encoding='utf-8') as f: data = json.load(f)\n" +
+                       "        except: data = {}\n" +
+                       "    for k, v in dyn.items(): data[k] = v\n" +
+                       "    if cc is not None: data['control_center'] = cc\n" +
+                       "    with open(p, 'w', encoding='utf-8') as f: json.dump(data, f, indent=2)\n" +
+                       "except Exception as e: print(e)\n"
+
         configWriter.command = ["python3", "-c", pyScript]
         configWriter.running = true
+        root.localIslandDirty = false
+    }
+
+    function applyChanges() {
+        root.saveSettings()
+        if (ccSection && typeof ccSection.commitSavedState === "function") {
+            ccSection.commitSavedState()
+        }
+        Quickshell.execDetached(["qs", "ipc", "-c", "island", "call", "island", "reloadConfig"])
+        root.localIslandDirty = false
+        root.isDirty = false
+    }
+
+    function discardChanges() {
+        configReader.running = false
+        configReader.running = true
+        if (ccSection) ccSection.discardChanges()
+        root.localIslandDirty = false
+        root.isDirty = false
     }
 
     function resetDefaults() {
+        if (root.activeTab === 1) {
+            if (ccSection) ccSection.resetDefaults()
+            return
+        }
         root.islandPosition = "top"
         root.islandAutoHide = true
         root.islandStyle = "prism_blade"
@@ -144,15 +194,108 @@ Item {
         root.visualizerBarCount = 8
         root.visualizerStyle = "wave"
         root.visualizerMoveOnHover = true
+        root.localIslandDirty = true
         root.triggerAutoSave()
     }
 
-    // ── Main Scrollable Area ────────────────────────────────────────────────
-    ScrollView {
+    // ── Main Container with Sub-Tab Navigation ──────────────────────────────
+    Column {
         anchors.fill: parent
         anchors.margins: 18
-        contentWidth: availableWidth
-        clip: true
+        spacing: 14
+
+        // ── Navigation Tab Pills ─────────────────────────────────────────────
+        Rectangle {
+            width: parent.width
+            height: 40
+            radius: 20
+            color: Theme.alpha(Theme.surface, 0.60)
+            border.width: 1
+            border.color: Theme.alpha(Theme.foreground, 0.10)
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 3
+                spacing: 4
+
+                // Tab 0: Dynamics & Visualizer
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 17
+                    color: root.activeTab === 0 ? Theme.accent : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Image {
+                            width: 14; height: 14
+                            source: root.soundSvg
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "Visualizer & Dynamics"
+                            color: root.activeTab === 0 ? Theme.on_primary : Theme.foreground
+                            font.family: "Outfit"
+                            font.pixelSize: 12
+                            font.weight: root.activeTab === 0 ? Font.Bold : Font.Medium
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.activeTab = 0
+                    }
+                }
+
+                // Tab 1: Control Center Studio
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 17
+                    color: root.activeTab === 1 ? Theme.accent : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Image {
+                            width: 14; height: 14
+                            source: root.layoutTabSvg
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "Control Center Studio"
+                            color: root.activeTab === 1 ? Theme.on_primary : Theme.foreground
+                            font.family: "Outfit"
+                            font.pixelSize: 12
+                            font.weight: root.activeTab === 1 ? Font.Bold : Font.Medium
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.activeTab = 1
+                    }
+                }
+            }
+        }
+
+        // ── Tab 0: Visualizer & Dynamics View ────────────────────────────────
+        Item {
+            width: parent.width
+            height: parent.height - 54
+            visible: root.activeTab === 0
+
+            ScrollView {
+                anchors.fill: parent
+                contentWidth: availableWidth
+                clip: true
 
         Column {
             width: parent.width
@@ -1594,6 +1737,23 @@ Item {
                             onClicked: root.isSimulating = !root.isSimulating
                         }
                     }
+                }
+            }
+                }
+            }
+        }
+
+        // ── Tab 1: Control Center Customizer View ────────────────────────────
+        Item {
+            width: parent.width
+            height: parent.height - 54
+            visible: root.activeTab === 1
+
+            ControlCenterSection {
+                id: ccSection
+                anchors.fill: parent
+                onChangesStaged: {
+                    root.localIslandDirty = true
                 }
             }
         }

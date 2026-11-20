@@ -275,48 +275,94 @@ PanelWindow {
     property bool visualizerMoveOnHover: true
     property bool matrixStreamEnabled: false
     property bool isMinimalClockHovered: false
+    property var controlCenterConfig: null
+    property int controlCenterRevision: 0
+
+    readonly property bool isCcHeaderEnabled: {
+        var _rev = root.controlCenterRevision
+        if (!root.controlCenterConfig || !root.controlCenterConfig.sections) return true
+        for (var i = 0; i < root.controlCenterConfig.sections.length; i++) {
+            var s = root.controlCenterConfig.sections[i]
+            if (s && s.id === "header") {
+                return s.enabled !== false
+            }
+        }
+        return true
+    }
+
+    readonly property bool isCcHeaderAtTop: {
+        var _rev = root.controlCenterRevision
+        if (!root.controlCenterConfig || !root.controlCenterConfig.sections) return true
+        var list = root.controlCenterConfig.sections
+        var enabledIdx = 0
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].enabled !== false) {
+                if (list[i].id === "header") return enabledIdx === 0
+                enabledIdx++
+            }
+        }
+        return true
+    }
+
+    function parseIslandConfigText(raw) {
+        if (!raw || raw.trim().length === 0) return
+        try {
+            var cfg = JSON.parse(raw.trim())
+            if (cfg.position) {
+                var p = cfg.position
+                if (p !== "top" && p !== "bottom") p = "top"
+                if (!root.isInitialized) {
+                    root.islandPosition = p
+                    root.activeIslandPosition = p
+                    root.isInitialized = true
+                } else if (p !== root.activeIslandPosition && !root.isTrainRunning) {
+                    root.setIslandPositionWithAnimation(p)
+                }
+            }
+            if (cfg.auto_hide !== undefined) root.islandAutoHide = cfg.auto_hide
+            if (cfg.style) {
+                var s = cfg.style
+                if (s !== "orbital" && s !== "minimal_rail" && s !== "prism_blade") s = "prism_blade"
+                root.islandStyle = s
+            }
+            if (cfg.matrix_stream !== undefined) root.matrixStreamEnabled = cfg.matrix_stream
+            if (cfg.visualizer) {
+                if (cfg.visualizer.enabled !== undefined) root.visualizerEnabled = cfg.visualizer.enabled
+                if (cfg.visualizer.bar_count !== undefined) root.visualizerBarCount = cfg.visualizer.bar_count
+                if (cfg.visualizer.style) root.visualizerStyle = cfg.visualizer.style
+                if (cfg.visualizer.move_to_bottom_on_hover !== undefined) root.visualizerMoveOnHover = cfg.visualizer.move_to_bottom_on_hover
+            }
+            if (cfg.control_center !== undefined) {
+                root.controlCenterConfig = cfg.control_center
+                root.controlCenterRevision++
+            }
+        } catch(e) {
+            console.log("[Island] Error parsing island.json:", e)
+        }
+    }
+
+    FileView {
+        id: islandConfigFileView
+        path: (Quickshell.env("HOME") || "/home") + "/.local/share/hyprconf/island.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.parseIslandConfigText(text())
+    }
 
     Process {
         id: configLoader
         command: ["python3", "-c", "import json, os; p1=os.path.expanduser('~/.local/share/hyprconf/island.json'); p2=os.path.expanduser('~/.hyprconf/quickshell/island/config.json'); p=p1 if os.path.exists(p1) else p2; print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
         running: true
         stdout: StdioCollector {
+            onStreamFinished: root.parseIslandConfigText(text)
             onTextChanged: {
-                if (!text || text.trim().length === 0) return
-                try {
-                    var cfg = JSON.parse(text.trim())
-                    if (cfg.position) {
-                        var p = cfg.position
-                        if (p !== "top" && p !== "bottom") p = "top"
-                        if (!root.isInitialized) {
-                            root.islandPosition = p
-                            root.activeIslandPosition = p
-                            root.isInitialized = true
-                        } else if (p !== root.activeIslandPosition && !root.isTrainRunning) {
-                            root.setIslandPositionWithAnimation(p)
-                        }
-                    }
-                    if (cfg.auto_hide !== undefined) root.islandAutoHide = cfg.auto_hide
-                    if (cfg.style) {
-                        var s = cfg.style
-                        if (s !== "orbital" && s !== "minimal_rail" && s !== "prism_blade") s = "prism_blade"
-                        root.islandStyle = s
-                    }
-                    if (cfg.matrix_stream !== undefined) root.matrixStreamEnabled = cfg.matrix_stream
-                    if (cfg.visualizer) {
-                        if (cfg.visualizer.enabled !== undefined) root.visualizerEnabled = cfg.visualizer.enabled
-                        if (cfg.visualizer.bar_count !== undefined) root.visualizerBarCount = cfg.visualizer.bar_count
-                        if (cfg.visualizer.style) root.visualizerStyle = cfg.visualizer.style
-                        if (cfg.visualizer.move_to_bottom_on_hover !== undefined) root.visualizerMoveOnHover = cfg.visualizer.move_to_bottom_on_hover
-                    }
-                } catch(e) {
-                    console.log("[Island] Error parsing config.json:", e)
-                }
+                if (text && text.trim().length > 0) root.parseIslandConfigText(text)
             }
         }
     }
 
     function reloadConfig() {
+        islandConfigFileView.reload()
         configLoader.running = false
         configLoader.running = true
         barModeChecker.running = false
@@ -664,6 +710,10 @@ PanelWindow {
         if (v === 7) return clipboardExpandedHeight
         if (v === 8) return (expandedContent && expandedContent.emojiView ? expandedContent.emojiView.preferredHeight : 460)
         if (v === 9) return (expandedContent && expandedContent.keybindsView ? expandedContent.keybindsView.preferredHeight : 520)
+        if (v === 0 && expandedContent && expandedContent.implicitHeight > 0) {
+            var padTop = ((expandedContent.dashboardPage === 1 && (!root.isCcHeaderEnabled || !root.isCcHeaderAtTop)) ? 14 : 48)
+            return Math.max(defaultExpandedHeight, expandedContent.implicitHeight + padTop + 16)
+        }
         return defaultExpandedHeight
     }
 
@@ -1429,6 +1479,17 @@ PanelWindow {
         function reloadConfig() {
             root.reloadConfig()
         }
+        function setControlCenter(jsonStr: string) {
+            if (jsonStr && jsonStr.length > 0) {
+                try {
+                    var data = JSON.parse(jsonStr)
+                    root.controlCenterConfig = data
+                    root.controlCenterRevision++
+                } catch(e) {
+                    console.log("[Island IPC] Error in setControlCenter:", e)
+                }
+            }
+        }
         function setPosition(pos: string) {
             root.setIslandPositionWithAnimation(pos)
         }
@@ -2121,7 +2182,7 @@ PanelWindow {
             anchors.rightMargin: 18
             height: 26
             opacity: root.expanded ? (root.animProgress >= 0.70 ? Math.min(1.0, (root.animProgress - 0.70) / 0.30) : 0.0) : 0.0
-            visible: (!expandedContent || (expandedContent.currentView < 2)) && opacity > 0.001
+            visible: (!expandedContent || (expandedContent.currentView < 2)) && opacity > 0.001 && ((expandedContent && expandedContent.dashboardPage === 1) ? (root.isCcHeaderEnabled && root.isCcHeaderAtTop) : true)
             transform: Translate {
                 y: (1.0 - root.animProgress) * -4
             }
@@ -2234,6 +2295,8 @@ PanelWindow {
         // ── EXPANDED DASHBOARD VIEW (WITH LAZY STAGGERED ENTRANCE) ───────────
         DashboardView {
             id: expandedContent
+            controlCenterConfig: root.controlCenterConfig
+            controlCenterRevision: root.controlCenterRevision
             wallpaperTimestamp: root.wallpaperTimestamp
             systemBrightness: root.systemBrightness
             systemVolume: root.systemVolume
@@ -2243,7 +2306,9 @@ PanelWindow {
             visualizerStyle: root.visualizerStyle
             visualizerBarCount: root.visualizerBarCount
             anchors.top: parent.top
-            anchors.topMargin: (expandedContent && (expandedContent.currentView >= 2)) ? 0 : 48
+            anchors.topMargin: (expandedContent && (expandedContent.currentView >= 2))
+                ? 0
+                : ((expandedContent && expandedContent.dashboardPage === 1 && (!root.isCcHeaderEnabled || !root.isCcHeaderAtTop)) ? 14 : 48)
             anchors.left: parent.left
             anchors.leftMargin: (expandedContent && (expandedContent.currentView >= 2)) ? 0 : 18
             anchors.right: parent.right

@@ -42,6 +42,14 @@ FloatingWindow {
             window.activeSection = 10
             window.visible = true
         }
+        function openControlCenterCustomizer() {
+            window.activeRootNav = 1
+            window.activeSection = 10
+            if (typeof islandSection !== "undefined" && islandSection) {
+                islandSection.activeTab = 1
+            }
+            window.visible = true
+        }
         function openWidgets() {
             window.activeRootNav = 2
             window.activeSection = 11
@@ -779,6 +787,15 @@ FloatingWindow {
     }
 
     function discardAllChanges() {
+        if (window.activeRootNav === 1 && typeof islandSection !== "undefined" && islandSection) {
+            islandSection.discardChanges()
+            window.isDirty = false
+            window.toastMessage = "Dynamic Island Changes Discarded"
+            window.showSaveToast = true
+            toastTimer.restart()
+            return
+        }
+
         if (window.activeRootNav === 2 && typeof widgetsSection !== "undefined" && widgetsSection) {
             widgetsSection.reloadConfig()
             window.isDirty = false
@@ -798,6 +815,15 @@ FloatingWindow {
     }
 
     function applyAllChanges() {
+        if (window.activeRootNav === 1 && typeof islandSection !== "undefined" && islandSection) {
+            islandSection.applyChanges()
+            window.isDirty = false
+            window.toastMessage = "Dynamic Island Changes Applied"
+            window.showSaveToast = true
+            toastTimer.restart()
+            return
+        }
+
         if (window.activeRootNav === 2 && typeof widgetsSection !== "undefined" && widgetsSection) {
             widgetsSection.saveWidgetsConfig()
             window.isDirty = false
@@ -1352,6 +1378,7 @@ FloatingWindow {
                                 onClicked: {
                                     window.activeRootNav = 1
                                     window.activeSection = 10
+                                    window.isDirty = (typeof islandSection !== "undefined" && islandSection) ? islandSection.isDirty : false
                                 }
                             }
                         }
@@ -5108,6 +5135,7 @@ FloatingWindow {
                 // ROOT NAV 1: DYNAMIC ISLAND & AUDIO VISUALIZER
                 // =============================================================
                 IslandSection {
+                    id: islandSection
                     visible: window.activeRootNav === 1
                 }
 

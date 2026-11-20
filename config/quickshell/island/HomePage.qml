@@ -7,7 +7,7 @@ Item {
     id: root
 
     implicitWidth: 444
-    implicitHeight: 496
+    implicitHeight: Math.max(420, mainCol.implicitHeight + (bottomVisualizerBar.visible ? bottomVisualizerBar.height + 8 : 0))
 
     property bool active: false
     signal powerClicked()
@@ -28,7 +28,7 @@ Item {
     property real animProgress: 1.0
 
     property alias isWifiDialogOpen: wifiDialog.isOpen
-    property alias profileBanner: card0
+    property var profileBanner: null
     function openWifiDialog() { wifiDialog.open() }
     function closeWifiDialog() { wifiDialog.close() }
 
@@ -88,15 +88,6 @@ Item {
                     root.isMuted = (parts[1].trim() === "true")
                 }
             }
-        }
-    }
-
-    Timer {
-        interval: 10000
-        running: root.active
-        repeat: true
-        onTriggered: {
-            if (!volReader.running) volReader.running = true
         }
     }
 
@@ -175,122 +166,211 @@ Item {
         brightDebounceTimer.restart()
     }
 
-    // ── STAGGERED "LAZY LOAD" ENTRANCE / EXIT CASCADES ───────────────────────
-    Component.onCompleted: {
-        if (active) cascadeEnterAnim.start()
+    // ── CONTROL CENTER SCHEMA & PERSISTENCE ───────────────────────────────────
+    property var controlCenterConfig: null
+    property int controlCenterRevision: 0
+
+    readonly property var defaultSections: [
+        { "id": "header", "name": "Header Bar", "enabled": true },
+        { "id": "profile", "name": "User Profile Card", "enabled": true },
+        { "id": "palette", "name": "Color Palette / Theme Strip", "enabled": true },
+        { "id": "quick_controls", "name": "Quick Controls Grid", "enabled": true },
+        { "id": "notifications", "name": "Notifications & Weather Panel", "enabled": true },
+        { "id": "footer", "name": "Footer Bar", "enabled": true }
+    ]
+
+    readonly property var defaultGridItems: [
+        { "id": "network", "type": "toggle", "name": "Network", "x": 0, "y": 0, "colSpan": 1, "rowSpan": 1, "enabled": true },
+        { "id": "bluetooth", "type": "toggle", "name": "Bluetooth", "x": 1, "y": 0, "colSpan": 1, "rowSpan": 1, "enabled": true },
+        { "id": "caffeine", "type": "toggle", "name": "Caffeine", "x": 0, "y": 1, "colSpan": 1, "rowSpan": 1, "enabled": true },
+        { "id": "nightlight", "type": "toggle", "name": "Night Light", "x": 1, "y": 1, "colSpan": 1, "rowSpan": 1, "enabled": true },
+        { "id": "dnd", "type": "toggle", "name": "DND", "x": 0, "y": 2, "colSpan": 1, "rowSpan": 1, "enabled": true },
+        { "id": "performance", "type": "toggle", "name": "Performance", "x": 1, "y": 2, "colSpan": 1, "rowSpan": 1, "enabled": true },
+        { "id": "brightness", "type": "slider", "name": "Brightness", "x": 2, "y": 0, "colSpan": 1, "rowSpan": 3, "orientation": "vertical", "enabled": true },
+        { "id": "volume", "type": "slider", "name": "Volume", "x": 3, "y": 0, "colSpan": 1, "rowSpan": 3, "orientation": "vertical", "enabled": true }
+    ]
+
+    readonly property bool isHeaderAtTop: {
+        var _rev = root.controlCenterRevision
+        var list = (root.controlCenterConfig && root.controlCenterConfig.sections) ? root.controlCenterConfig.sections : root.defaultSections
+        var enabledIdx = 0
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].enabled !== false) {
+                if (list[i].id === "header") return enabledIdx === 0
+                enabledIdx++
+            }
+        }
+        return true
+    }
+
+    readonly property var activeSections: {
+        var _rev = root.controlCenterRevision
+        var list = (root.controlCenterConfig && root.controlCenterConfig.sections && root.controlCenterConfig.sections.length > 0)
+            ? root.controlCenterConfig.sections
+            : root.defaultSections
+        var res = []
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].enabled !== false) {
+                res.push(list[i])
+            }
+        }
+        return res
+    }
+
+    readonly property var gridConfigItems: {
+        var _rev = root.controlCenterRevision
+        if (root.controlCenterConfig && root.controlCenterConfig.grid && root.controlCenterConfig.grid.items && root.controlCenterConfig.grid.items.length > 0) {
+            var raw = root.controlCenterConfig.grid.items
+            var out = []
+            for (var i = 0; i < raw.length; i++) {
+                out.push(raw[i])
+            }
+            return out
+        }
+        return root.defaultGridItems
     }
 
     onActiveChanged: {
         if (active) {
-            cascadeExitAnim.stop()
-            cascadeEnterAnim.start()
-            card0.refreshMode()
-            if (!brightReader.running) {
-                brightReader.running = true
-            } else {
-                brightReader.running = false
-                brightReader.running = true
+            if (root.profileBanner && typeof root.profileBanner.refreshMode === "function") {
+                root.profileBanner.refreshMode()
             }
-            if (!volReader.running) {
-                volReader.running = true
-            } else {
-                volReader.running = false
-                volReader.running = true
-            }
-        } else {
-            cascadeEnterAnim.stop()
-            cascadeExitAnim.start()
+            if (!brightReader.running) brightReader.running = true
+            if (!volReader.running) volReader.running = true
         }
-    }
-
-    ParallelAnimation {
-        id: cascadeEnterAnim
-
-        // 1. Profile Banner (delay: 0ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 0 }
-            ParallelAnimation {
-                NumberAnimation { target: card0; property: "opacity"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
-                NumberAnimation { target: t0; property: "y"; to: 0; duration: 160; easing.type: Easing.OutCubic }
-            }
-        }
-
-        // 1b. Color Variant & Swatch Strip (delay: 18ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 18 }
-            ParallelAnimation {
-                NumberAnimation { target: variantStrip; property: "opacity"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
-                NumberAnimation { target: tVar; property: "y"; to: 0; duration: 160; easing.type: Easing.OutCubic }
-            }
-        }
-
-        // 2. Quick Toggles & Sliders (delay: 35ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 35 }
-            ParallelAnimation {
-                NumberAnimation { target: card1; property: "opacity"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
-                NumberAnimation { target: t1; property: "y"; to: 0; duration: 160; easing.type: Easing.OutCubic }
-            }
-        }
-
-        // 3. Bottom Card (delay: 70ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 70 }
-            ParallelAnimation {
-                NumberAnimation { target: card2; property: "opacity"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
-                NumberAnimation { target: t2; property: "y"; to: 0; duration: 160; easing.type: Easing.OutCubic }
-            }
-        }
-
-        // 4. Pagination Dots (delay: 100ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 100 }
-            NumberAnimation { target: card3; property: "opacity"; to: 1.0; duration: 140; easing.type: Easing.OutCubic }
-        }
-    }
-
-    ParallelAnimation {
-        id: cascadeExitAnim
-        NumberAnimation { target: card0; property: "opacity"; to: 0.0; duration: 100 }
-        NumberAnimation { target: variantStrip; property: "opacity"; to: 0.0; duration: 100 }
-        NumberAnimation { target: card1; property: "opacity"; to: 0.0; duration: 100 }
-        NumberAnimation { target: card2; property: "opacity"; to: 0.0; duration: 100 }
-        NumberAnimation { target: card3; property: "opacity"; to: 0.0; duration: 100 }
-        NumberAnimation { target: bottomVisualizerBar; property: "opacity"; to: 0.0; duration: 100 }
-        NumberAnimation { target: t0; property: "y"; to: 14; duration: 50 }
-        NumberAnimation { target: tVar; property: "y"; to: 16; duration: 50 }
-        NumberAnimation { target: t1; property: "y"; to: 18; duration: 50 }
-        NumberAnimation { target: t2; property: "y"; to: 22; duration: 50 }
     }
 
     // ── MAIN CONTENT COLUMN ──────────────────────────────────────────────────
     Column {
+        id: mainCol
         anchors.fill: parent
         spacing: 8
+        opacity: root.animProgress
+        transform: Translate { y: (1.0 - root.animProgress) * 14 }
 
-        // 1. Profile Banner Card
-        ProfileBanner {
-            id: card0
-            width: parent.width
-            height: 100
-            wallpaperTimestamp: root.wallpaperTimestamp
-            opacity: 0.0
-            transform: Translate { id: t0; y: 14 }
-            onPowerClicked: root.powerClicked()
+        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on transform { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+        // Dynamic Repeater for Enabled Control Center Sections
+        Repeater {
+            model: root.activeSections
+
+            delegate: Item {
+                id: secItem
+                width: mainCol.width
+                readonly property string secId: modelData.id || ""
+                implicitHeight: secLoader.item ? ((secLoader.item.implicitHeight > 0) ? secLoader.item.implicitHeight : secLoader.item.height) : 0
+                height: implicitHeight
+
+                Loader {
+                    id: secLoader
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+
+                    sourceComponent: {
+                        if (secId === "header") return headerComponent
+                        if (secId === "profile") return profileComponent
+                        if (secId === "palette") return paletteComponent
+                        if (secId === "quick_controls") return gridComponent
+                        if (secId === "notifications") return notifComponent
+                        if (secId === "footer") return footerComponent
+                        return null
+                    }
+                }
+            }
         }
 
-        // 1b. Live Swatches & 1-Click Color Variant Strip
+        // 7. Bottom Live Audio Spectrum Bar (Smoothly glides into place on hover when playing music)
+        Rectangle {
+            id: bottomVisualizerBar
+            width: parent.width
+            height: (root.isAudioPlaying && root.visualizerEnabled) ? 40 : 0
+            radius: 16
+            color: Theme.glassCard
+            border.color: Theme.alpha(Theme.accent, 0.35)
+            border.width: (root.isAudioPlaying && root.visualizerEnabled) ? 1 : 0
+            visible: (root.isAudioPlaying && root.visualizerEnabled)
+            clip: true
+
+            GlassRim {
+                horizontalInset: 18
+                peakOpacity: 0.9
+            }
+
+            opacity: (root.isAudioPlaying && root.visualizerEnabled) ? Math.min(1.0, Math.max(0.0, (root.animProgress - 0.25) / 0.75)) : 0.0
+
+            Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+            AudioVisualizer {
+                anchors.centerIn: parent
+                active: root.active && root.isAudioPlaying && root.visualizerEnabled
+                wingMode: "full"
+                barCount: root.visualizerBarCount
+                style: root.visualizerStyle
+                cavaValues: root.cavaBars
+                height: 26
+                barW: (root.visualizerStyle === "cava" ? 5.0 : 4.2)
+                gap: 3.8
+            }
+        }
+    }
+
+    // ── SECTION COMPONENTS ───────────────────────────────────────────────────
+
+    // 1. Header Bar Component
+    Component {
+        id: headerComponent
+        Item {
+            width: parent.width
+            implicitHeight: (!root.isHeaderAtTop && hdrLoader.item) ? hdrLoader.item.implicitHeight : 0
+            height: implicitHeight
+            visible: !root.isHeaderAtTop
+
+            Loader {
+                id: hdrLoader
+                width: parent.width
+                active: !root.isHeaderAtTop
+                sourceComponent: ControlCenterHeader {
+                    width: parent.width
+                }
+            }
+        }
+    }
+
+    // 2. User Profile Card Component
+    Component {
+        id: profileComponent
+        ProfileBanner {
+            id: bannerInstance
+            width: parent.width
+            implicitHeight: 100
+            height: 100
+            wallpaperTimestamp: root.wallpaperTimestamp
+            onPowerClicked: root.powerClicked()
+
+            Component.onCompleted: {
+                root.profileBanner = bannerInstance
+            }
+            Component.onDestruction: {
+                if (root.profileBanner === bannerInstance) root.profileBanner = null
+            }
+        }
+    }
+
+    // 3. Color Palette / Theme Strip Component
+    Component {
+        id: paletteComponent
         Rectangle {
             id: variantStrip
             width: parent.width
+            implicitHeight: 26
             height: 26
             radius: 13
             color: Theme.glassCard
             border.color: Theme.alpha(Theme.foreground, 0.10)
             border.width: 1
-            opacity: 0.0
             clip: true
-            transform: Translate { id: tVar; y: 16 }
 
             GlassRim {
                 horizontalInset: 14
@@ -373,95 +453,60 @@ Item {
                 }
             }
         }
+    }
 
-        // 2. Middle Row: Quick Toggles (280) + Sliders (150) = 444
-        Row {
-            id: card1
+    // 4. Quick Controls 4-Column Grid Component
+    Component {
+        id: gridComponent
+        ControlCenterGrid {
             width: parent.width
-            spacing: 14
-            opacity: 0.0
-            transform: Translate { id: t1; y: 18 }
-
-            // Left: 6 Quick Toggles Grid
-            QuickToggles {
-                id: quickToggles
-                width: 280
-                height: 162
-                active: root.active
-                onOpenWifiDialogRequested: {
-                    wifiDialog.open()
-                }
-            }
-
-            // Right: Sliders Column
-            Row {
-                spacing: 10
-
-                // Brightness Slider
-                VerticalSlider {
-                    id: brightnessSlider
-                    width: 70
-                    height: 162
-                    title: "Brightness"
-                    value: root.currentBrightness
-                    fillColor: Theme.primary
-                    iconSvg: root.brightnessSvg
-                    onSliderMoved: function(newVal) {
-                        root.setBrightness(newVal)
-                    }
-                }
-
-                // Volume Slider
-                VerticalSlider {
-                    id: volumeSlider
-                    width: 70
-                    height: 162
-                    title: "Volume"
-                    value: root.currentVolume
-                    isMuted: root.isMuted
-                    fillColor: Theme.accent
-                    iconSvg: root.isMuted ? root.muteSvg : root.volumeSvg
-                    onSliderMoved: function(newVal) {
-                        root.setVolume(newVal)
-                    }
-                    onIconClicked: {
-                        root.toggleMute()
-                    }
+            active: root.active
+            gridItems: root.gridConfigItems
+            configRevision: root.controlCenterRevision
+            currentBrightness: root.currentBrightness
+            currentVolume: root.currentVolume
+            isMuted: root.isMuted
+            onBrightnessChanged: function(val) { root.setBrightness(val) }
+            onVolumeChanged: function(val) { root.setVolume(val) }
+            onMuteToggled: root.toggleMute()
+            onOpenWifiDialogRequested: root.openWifiDialog()
+            onCycleSystemModeRequested: {
+                if (root.profileBanner && typeof root.profileBanner.cycleSystemMode === "function") {
+                    root.profileBanner.cycleSystemMode()
                 }
             }
         }
+    }
 
-        // 3. Bottom Row: Interactive Notification & Media Hub
+    // 5. Notifications & Weather Panel Component
+    Component {
+        id: notifComponent
         BottomCard {
-            id: card2
             width: parent.width
+            implicitHeight: height
             height: {
                 if (root.isAudioPlaying && root.visualizerEnabled) return 102
                 if (root.notificationList && root.notificationList.length > 0) return 144
                 return 138
             }
-            opacity: 0.0
-            transform: Translate { id: t2; y: 22 }
 
             Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
             notificationsList: root.notificationList
             onClearAllNotifications: root.clearAllNotifications()
-            onDismissNotification: function(notifId) {
-                root.dismissNotification(notifId)
-            }
-            onDismissAppNotifications: function(appName) {
-                root.dismissAppNotifications(appName)
-            }
+            onDismissNotification: function(notifId) { root.dismissNotification(notifId) }
+            onDismissAppNotifications: function(appName) { root.dismissAppNotifications(appName) }
             onOpenWeatherRequested: root.navigateToWeather()
         }
+    }
 
-        // 4. Pagination & Navigation Bar
+    // 6. Footer Navigation Bar Component
+    Component {
+        id: footerComponent
         Item {
-            id: card3
             width: parent.width
+            implicitHeight: 24
             height: 24
-            opacity: 0.0
 
             // Left: Prev Page Button (← Weather, switches to 1st page)
             Rectangle {
@@ -484,8 +529,7 @@ Item {
                     spacing: 4
 
                     Image {
-                        width: 10
-                        height: 10
+                        width: 10; height: 10
                         source: root.arrowLeftSvg
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -516,9 +560,7 @@ Item {
 
                 // Dot 1: Weather (Page 1) - Clickable
                 Rectangle {
-                    width: 6
-                    height: 5
-                    radius: 2.5
+                    width: 6; height: 5; radius: 2.5
                     color: dot1Mouse.containsMouse ? "#38bdf8" : Theme.alpha(Theme.foreground, 0.25)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -533,18 +575,14 @@ Item {
 
                 // Dot 2: Control Center (Page 2) - ACTIVE
                 Rectangle {
-                    width: 18
-                    height: 5
-                    radius: 2.5
+                    width: 18; height: 5; radius: 2.5
                     color: Theme.accent
                     Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 }
 
                 // Dot 3: System Info (Page 3) - Clickable
                 Rectangle {
-                    width: 6
-                    height: 5
-                    radius: 2.5
+                    width: 6; height: 5; radius: 2.5
                     color: dot3Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.35)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -558,7 +596,7 @@ Item {
                 }
             }
 
-            // Right: Next Page Arrow Button (→)
+            // Right: Next Page Arrow Button (→ System)
             Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -588,8 +626,7 @@ Item {
                     }
 
                     Image {
-                        width: 10
-                        height: 10
+                        width: 10; height: 10
                         source: root.arrowRightSvg
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -602,41 +639,6 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.navigateToPage2()
                 }
-            }
-        }
-
-        // 5. Bottom Live Audio Spectrum Bar (Smoothly glides into place on hover when playing music)
-        Rectangle {
-            id: bottomVisualizerBar
-            width: parent.width
-            height: (root.isAudioPlaying && root.visualizerEnabled) ? 40 : 0
-            radius: 16
-            color: Theme.glassCard
-            border.color: Theme.alpha(Theme.accent, 0.35)
-            border.width: (root.isAudioPlaying && root.visualizerEnabled) ? 1 : 0
-            visible: (root.isAudioPlaying && root.visualizerEnabled)
-            clip: true
-
-            GlassRim {
-                horizontalInset: 18
-                peakOpacity: 0.9
-            }
-
-            opacity: (root.isAudioPlaying && root.visualizerEnabled) ? Math.min(1.0, Math.max(0.0, (root.animProgress - 0.25) / 0.75)) : 0.0
-
-            Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-
-            AudioVisualizer {
-                anchors.centerIn: parent
-                active: root.active && root.isAudioPlaying && root.visualizerEnabled
-                wingMode: "full"
-                barCount: root.visualizerBarCount
-                style: root.visualizerStyle
-                cavaValues: root.cavaBars
-                height: 26
-                barW: (root.visualizerStyle === "cava" ? 5.0 : 4.2)
-                gap: 3.8
             }
         }
     }

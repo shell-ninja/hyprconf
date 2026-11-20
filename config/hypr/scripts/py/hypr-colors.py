@@ -1300,10 +1300,12 @@ DesktopWeather 1.0 DesktopWeather.qml
 AudioVisualizer 1.0 AudioVisualizer.qml
 LockscreenSystemGraph 1.0 LockscreenSystemGraph.qml
 LockscreenAudioVisualizer 1.0 LockscreenAudioVisualizer.qml
+ControlCenterSection 1.0 ControlCenterSection.qml
 BarSection 1.0 BarSection.qml
 KeybindsSection 1.0 KeybindsSection.qml
 UpdateSection 1.0 UpdateSection.qml
 PluginsSection 1.0 PluginsSection.qml
+ControlCenterSection 1.0 ControlCenterSection.qml
 """,
             "dock": """singleton Theme 1.0 Theme.qml
 DockLayer 1.0 DockLayer.qml
@@ -1354,6 +1356,8 @@ QuickToggles 1.0 QuickToggles.qml
 WifiCard 1.0 WifiCard.qml
 BluetoothCard 1.0 BluetoothCard.qml
 VerticalSlider 1.0 VerticalSlider.qml
+ControlCenterGrid 1.0 ControlCenterGrid.qml
+ControlCenterHeader 1.0 ControlCenterHeader.qml
 BottomCard 1.0 BottomCard.qml
 LauncherView 1.0 LauncherView.qml
 Style1 1.0 Style1.qml
@@ -1373,6 +1377,8 @@ WeatherPage 1.0 WeatherPage.qml
 IslandBatteryIndicator 1.0 IslandBatteryIndicator.qml
 IslandMediaIndicators 1.0 IslandMediaIndicators.qml
 GlassRim 1.0 GlassRim.qml
+ControlCenterHeader 1.0 ControlCenterHeader.qml
+ControlCenterGrid 1.0 ControlCenterGrid.qml
 WallpaperFx 1.0 WallpaperFx.qml
 MediaDownloaderView 1.0 MediaDownloaderView.qml
 """,

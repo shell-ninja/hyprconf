@@ -19,6 +19,8 @@ Item {
     signal dismissAppNotifications(string appName)
 
     property var polkitFlow: null
+    property var controlCenterConfig: null
+    property int controlCenterRevision: 0
 
     implicitWidth: {
         if (currentView === 2) return 960
@@ -42,6 +44,9 @@ Item {
         if (currentView === 8) return emojiView ? emojiView.preferredHeight : 510
         if (currentView === 9) return keybindsView ? keybindsView.preferredHeight : 520
         if (currentView === 10) return mediaView ? mediaView.preferredHeight : 460
+        if (currentView === 0 && dashboardPage === 1 && homePage && homePage.implicitHeight > 0) {
+            return homePage.implicitHeight
+        }
         return 496
     }
 
@@ -270,6 +275,8 @@ Item {
     // ── 1B. HOME / CONTROL CENTER (PAGE 2 / INDEX 1 - INITIAL HOVER PAGE) ────
     HomePage {
         id: homePage
+        controlCenterConfig: root.controlCenterConfig
+        controlCenterRevision: root.controlCenterRevision
         wallpaperTimestamp: root.wallpaperTimestamp
         anchors.fill: parent
         active: root.active && root.currentView === 0 && root.dashboardPage === 1
