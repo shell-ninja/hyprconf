@@ -37,6 +37,15 @@ if [ "$1" = "--updates" ] || [ "$1" = "-u" ] || [ "$1" = "--update" ]; then
     shift
 fi
 
+if [ "$1" = "--display" ]; then
+    export QS_SETTINGS_SECTION="display"
+    # Try IPC if settings app is already running
+    if pgrep -f "qs -c settings" >/dev/null 2>&1; then
+        qs ipc -c settings call settings openDisplay 2>/dev/null && exit 0
+    fi
+    shift
+fi
+
 if [ "$1" = "--keybinds" ] || [ "$1" = "-k" ]; then
     export QS_SETTINGS_SECTION="keybinds"
     # Try IPC if settings app is already running

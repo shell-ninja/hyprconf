@@ -1,73 +1,47 @@
 #!/usr/bin/env bash
-# caffeine-manager.sh — Manage Caffeine Mode bound to hypridle
+# caffeine-manager.sh — Idle Inhibitor Manager Wrapper (Caffeine & hypridle)
 
-is_idle_running() {
-    pgrep -x "hypridle" >/dev/null 2>&1
-}
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY_MANAGER="$SCRIPT_DIR/../py/caffeine-manager.py"
 
-get_status() {
-    # If hypridle is running, Caffeine is OFF (idle is active).
-    # If hypridle is NOT running, Caffeine is ON (system stays awake).
-    if is_idle_running; then
-        echo "off"
-    else
-        echo "on"
-    fi
-}
+if [[ ! -x "$PY_MANAGER" ]]; then
+    chmod +x "$PY_MANAGER" 2>/dev/null || true
+fi
 
-set_status() {
-    local target="$1"
-    local label sub val
-    if [[ "$target" == "on" ]]; then
-        # Turn caffeine ON -> Kill hypridle so screen/machine doesn't idle
-        pkill -x "hypridle" 2>/dev/null
-        label="Awake"
-        sub="Screen Idle Inactivity Suspended"
-        val="1"
-        echo "on"
-    else
-        # Turn caffeine OFF -> Start hypridle
-        if ! is_idle_running; then
-            setsid -f hypridle -q </dev/null >/dev/null 2>&1
-        fi
-        label="Normal"
-        sub="Idle Inhibitor Disabled"
-        val="0"
-        echo "off"
-    fi
-    if [[ "${QUIET:-0}" != "1" && "${2:-}" != "--quiet" ]]; then
-        qs ipc -c bar call bar showOsd "caffeine" "$val" "$label" "coffee" "$sub" >/dev/null 2>&1 &
-        qs ipc -c island call island showOsd "caffeine" "$val" "$label" "coffee" "$sub" >/dev/null 2>&1 &
-    fi
-}
-
-toggle_status() {
-    local cur
-    cur=$(get_status)
-    if [[ "$cur" == "on" ]]; then
-        set_status "off"
-    else
-        set_status "on"
-    fi
-}
-
-case "$1" in
-    "get"|"--get"|"status")
-        get_status
+case "${1:-}" in
+    "get"|"--get")
+        exec python3 "$PY_MANAGER" get
         ;;
-    "set")
-        set_status "$2"
-        ;;
-    "on"|"--on"|"--enable"|"enable")
-        set_status "on"
-        ;;
-    "off"|"--off"|"--disable"|"disable")
-        set_status "off"
+    "status")
+        exec python3 "$PY_MANAGER" status
         ;;
     "toggle"|"--toggle")
-        toggle_status
+        exec python3 "$PY_MANAGER" toggle
+        ;;
+    "set")
+        exec python3 "$PY_MANAGER" set "${2:-off}" "${3:-}"
+        ;;
+    "on"|"--on"|"enable")
+        exec python3 "$PY_MANAGER" on "${2:-}"
+        ;;
+    "off"|"--off"|"disable")
+        exec python3 "$PY_MANAGER" off
+        ;;
+    "timer")
+        exec python3 "$PY_MANAGER" timer "${2:-30}"
+        ;;
+    "set-idle-timeouts")
+        shift
+        exec python3 "$PY_MANAGER" set-idle-timeouts "$@"
+        ;;
+    "config")
+        shift
+        exec python3 "$PY_MANAGER" config "$@"
+        ;;
+    "--daemon")
+        exec python3 "$PY_MANAGER" --daemon
         ;;
     *)
-        get_status
+        exec python3 "$PY_MANAGER" get
         ;;
 esac

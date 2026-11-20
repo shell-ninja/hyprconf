@@ -37,6 +37,11 @@ FloatingWindow {
             window.activeSection = 1
             window.visible = true
         }
+        function openDisplay() {
+            window.activeRootNav = 0
+            window.activeSection = 2
+            window.visible = true
+        }
         function openIsland() {
             window.activeRootNav = 1
             window.activeSection = 10
@@ -221,10 +226,10 @@ FloatingWindow {
     }
 
     // activeRootNav: 0 for "Hyprconf Settings", 1 for "Dynamic Island", 2 for "Desktop Widgets", 3 for "Weather", 4 for "Lockscreen Canvas", 5 for "Application Dock", 6 for "Top Bar Studio", 7 for "Updates & Releases", 8 for "Plugins"
-    property int activeRootNav: (Quickshell.env("QS_SETTINGS_SECTION") === "plugins" ? 8 : (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 0 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 1 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 2 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 5 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 3 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 4 : 0)))))))))
+    property int activeRootNav: (Quickshell.env("QS_SETTINGS_SECTION") === "plugins" ? 8 : (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 0 : (Quickshell.env("QS_SETTINGS_SECTION") === "display" ? 0 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 1 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 2 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 5 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 3 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 4 : 0))))))))))
     // Sub-sections under Hyprconf Settings:
     // 0: Overview, 1: Appearance, 2: Display, 3: Animations, 4: Input, 5: Login Avatar, 6: Keybinds
-    property int activeSection: (Quickshell.env("QS_SETTINGS_SECTION") === "plugins" ? 16 : (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 15 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 14 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 10 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 11 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 12 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 9 : 0)))))))))
+    property int activeSection: (Quickshell.env("QS_SETTINGS_SECTION") === "plugins" ? 16 : (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 15 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "display" ? 2 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 14 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 10 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 11 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 12 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 9 : 0))))))))))
     property int activeTab: 0 // Subtab in Lockscreen (0: Layout, 1: Clock, 2: Avatar, 3: Widgets, 4: Backdrop)
     property bool isDirty: false
     property bool showSaveToast: false
@@ -516,6 +521,134 @@ FloatingWindow {
     property string liveQuoteText: "Crafting the digital realm."
     property var sysStatsData: null
     property var currentTime: new Date()
+
+    // ── Night Light & Idle Inhibitor State ─────────────────────────────────
+    property bool nightLightEnabled: false
+    property string nightLightScheduleType: "auto"
+    property string nightLightStart: "20:00"
+    property string nightLightEnd: "07:00"
+    property int nightLightTemp: 4500
+    property var nightLightSolar: null
+
+    property bool caffeineActive: false
+    property int caffeineDuration: 30
+    property int caffeineRemainingSec: 0
+    property int screenOffTimeout: 300
+    property int suspendTimeout: 1800
+
+    function formatSeconds(sec) {
+        if (!sec || sec <= 0) return "Never"
+        if (sec < 60) return sec + " seconds"
+        var mins = Math.round(sec / 60)
+        if (mins < 60) return mins + (mins === 1 ? " minute" : " minutes")
+        var hrs = Math.round(mins / 60)
+        return hrs + (hrs === 1 ? " hour" : " hours")
+    }
+
+    function parseTimeoutString(str) {
+        if (!str || str === "Never") return 0
+        if (str.indexOf("second") !== -1) return parseInt(str)
+        if (str.indexOf("minute") !== -1) return parseInt(str) * 60
+        if (str.indexOf("hour") !== -1) return parseInt(str) * 3600
+        return 300
+    }
+
+    Process {
+        id: nightLightPoller
+        command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/nightlight-manager.py", "status"]
+        running: true
+        stdout: StdioCollector {
+            onTextChanged: {
+                if (!text || text.trim().length === 0) return
+                try {
+                    var data = JSON.parse(text.trim())
+                    window.nightLightEnabled = Boolean(data.enabled)
+                    window.nightLightScheduleType = data.schedule_type || "auto"
+                    window.nightLightStart = data.manual_start || "20:00"
+                    window.nightLightEnd = data.manual_end || "07:00"
+                    window.nightLightTemp = data.temperature || 4500
+                    window.nightLightSolar = data.solar || null
+                } catch(e) {}
+            }
+        }
+    }
+
+    Process {
+        id: caffeinePoller
+        command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/caffeine-manager.py", "status"]
+        running: true
+        stdout: StdioCollector {
+            onTextChanged: {
+                if (!text || text.trim().length === 0) return
+                try {
+                    var data = JSON.parse(text.trim())
+                    window.caffeineActive = Boolean(data.active)
+                    window.caffeineDuration = data.timer_duration !== undefined ? data.timer_duration : 30
+                    window.caffeineRemainingSec = data.remaining_seconds || 0
+                    window.screenOffTimeout = data.screen_off_timeout || 300
+                    window.suspendTimeout = data.suspend_timeout || 1800
+                } catch(e) {}
+            }
+        }
+    }
+
+    Process { id: nightLightCmd }
+    Process { id: caffeineCmd }
+
+    Timer {
+        interval: 2000
+        repeat: true
+        running: true
+        onTriggered: {
+            if (!nightLightPoller.running && !nightLightCmd.running) nightLightPoller.running = true
+            if (!caffeinePoller.running && !caffeineCmd.running) caffeinePoller.running = true
+        }
+    }
+
+    function saveNightLight() {
+        nightLightCmd.command = [
+            "python3", window.homeDir + "/.hyprconf/hypr/scripts/py/nightlight-manager.py",
+            "config",
+            "--enabled", window.nightLightEnabled ? "true" : "false",
+            "--schedule-type", window.nightLightScheduleType,
+            "--start", window.nightLightStart,
+            "--end", window.nightLightEnd,
+            "--temp", "" + window.nightLightTemp
+        ]
+        nightLightCmd.running = true
+        toastMessage = "Night Light Updated"
+        showSaveToast = true
+        toastTimer.restart()
+    }
+
+    function saveCaffeine() {
+        if (window.caffeineActive) {
+            caffeineCmd.command = [
+                "python3", window.homeDir + "/.hyprconf/hypr/scripts/py/caffeine-manager.py",
+                "on", "" + window.caffeineDuration
+            ]
+        } else {
+            caffeineCmd.command = [
+                "python3", window.homeDir + "/.hyprconf/hypr/scripts/py/caffeine-manager.py",
+                "off"
+            ]
+        }
+        caffeineCmd.running = true
+        toastMessage = window.caffeineActive ? ("Idle Inhibitor On (" + (window.caffeineDuration > 0 ? window.caffeineDuration + "m" : "Indefinite") + ")") : "Idle Inhibitor Disabled"
+        showSaveToast = true
+        toastTimer.restart()
+    }
+
+    function saveIdleTimeouts() {
+        caffeineCmd.command = [
+            "python3", window.homeDir + "/.hyprconf/hypr/scripts/py/caffeine-manager.py",
+            "set-idle-timeouts", "" + window.screenOffTimeout, "" + window.suspendTimeout
+        ]
+        caffeineCmd.running = true
+        toastMessage = "Sleep Timers Updated"
+        showSaveToast = true
+        toastTimer.restart()
+    }
 
     Timer {
         interval: 1000
@@ -1098,7 +1231,7 @@ FloatingWindow {
                         text: {
                             if (window.activeSection === 0) return "Overview & status of Hyprland Lua configuration files"
                             if (window.activeSection === 1) return "Window layout, borders, rounding, gaps, blur shaders, glow, opacity, shadows, motion blur, and wobble physics"
-                            if (window.activeSection === 2) return "Monitors, resolutions, refresh rates, scaling, and positioning"
+                            if (window.activeSection === 2) return "Monitors, display scaling, Night Light (hyprsunset), and Idle Inhibitor (Caffeine / hypridle)"
                             if (window.activeSection === 3) return "Animations toggle, bezier curve controls, and animation speeds"
                             if (window.activeSection === 4) return "Pointer sensitivity, touchpad tap to click, and natural scroll"
                             if (window.activeSection === 5) return "SDDM login screen avatar and desktop user face icons"
@@ -3902,6 +4035,406 @@ FloatingWindow {
                                             var s = Number(value.toFixed(2))
                                             monItem.scale = s
                                             window.updateMonitorPending(monItem.output, monItem.mode, s, monItem.position)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── 2. NIGHT LIGHT (HYPRSUNSET) CARD ──────────────────
+                        SettingCard {
+                            title: "Night Light & Blue Light Filter (hyprsunset)"
+                            description: "Filter blue light emissions to reduce eye strain based on solar cycles or custom manual hours."
+
+                            Column {
+                                width: parent.width
+                                spacing: 14
+
+                                // Master Enable Switch
+                                RowLayout {
+                                    width: parent.width
+                                    Text {
+                                        text: "Enable Night Light"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 13
+                                        Layout.fillWidth: true
+                                    }
+                                    CapsuleSwitch {
+                                        checked: window.nightLightEnabled
+                                        onToggled: function(c) {
+                                            window.nightLightEnabled = c
+                                            window.saveNightLight()
+                                        }
+                                    }
+                                }
+
+                                // Schedule Mode Selector (Auto vs Manual)
+                                Column {
+                                    width: parent.width
+                                    spacing: 6
+                                    visible: window.nightLightEnabled
+
+                                    Text {
+                                        text: "Schedule Mode"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    Row {
+                                        spacing: 8
+                                        width: parent.width
+
+                                        // Auto Chip
+                                        Rectangle {
+                                            width: (parent.width - 8) / 2
+                                            height: 38
+                                            radius: 8
+                                            readonly property bool isSel: window.nightLightScheduleType === "auto"
+                                            color: isSel ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.6)
+                                            border.width: 1
+                                            border.color: isSel ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+
+                                            Row {
+                                                anchors.centerIn: parent
+                                                spacing: 8
+                                                Image {
+                                                    width: 14; height: 14
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    source: window.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (parent.parent.isSel ? Theme.accent : Theme.foreground) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>')
+                                                }
+                                                Column {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    spacing: 1
+                                                    Text {
+                                                        text: "Auto (Solar Cycle)"
+                                                        font.family: "Outfit"
+                                                        font.pixelSize: 11
+                                                        font.weight: parent.parent.parent.isSel ? Font.Bold : Font.Normal
+                                                        color: parent.parent.parent.isSel ? Theme.accent : Theme.foreground
+                                                    }
+                                                    Text {
+                                                        text: "Timezone Sunset → Sunrise"
+                                                        font.family: "Outfit"
+                                                        font.pixelSize: 9
+                                                        color: Theme.alpha(Theme.foreground, 0.45)
+                                                    }
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    window.nightLightScheduleType = "auto"
+                                                    window.saveNightLight()
+                                                }
+                                            }
+                                        }
+
+                                        // Manual Chip
+                                        Rectangle {
+                                            width: (parent.width - 8) / 2
+                                            height: 38
+                                            radius: 8
+                                            readonly property bool isSel: window.nightLightScheduleType === "manual"
+                                            color: isSel ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.6)
+                                            border.width: 1
+                                            border.color: isSel ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+
+                                            Row {
+                                                anchors.centerIn: parent
+                                                spacing: 8
+                                                Image {
+                                                    width: 14; height: 14
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    source: window.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (parent.parent.isSel ? Theme.accent : Theme.foreground) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>')
+                                                }
+                                                Column {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    spacing: 1
+                                                    Text {
+                                                        text: "Manual Schedule"
+                                                        font.family: "Outfit"
+                                                        font.pixelSize: 11
+                                                        font.weight: parent.parent.parent.isSel ? Font.Bold : Font.Normal
+                                                        color: parent.parent.parent.isSel ? Theme.accent : Theme.foreground
+                                                    }
+                                                    Text {
+                                                        text: "Custom Start & End Hours"
+                                                        font.family: "Outfit"
+                                                        font.pixelSize: 9
+                                                        color: Theme.alpha(Theme.foreground, 0.45)
+                                                    }
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    window.nightLightScheduleType = "manual"
+                                                    window.saveNightLight()
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Auto Mode Status Banner
+                                Rectangle {
+                                    width: parent.width
+                                    height: 38
+                                    radius: 8
+                                    color: Theme.alpha(Theme.surface, 0.85)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.20)
+                                    visible: window.nightLightEnabled && window.nightLightScheduleType === "auto"
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+
+                                        Row {
+                                            spacing: 6
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: "Timezone: " + (window.nightLightSolar ? window.nightLightSolar.tz_name : "Local")
+                                                color: Theme.accent
+                                                font.family: "JetBrains Mono"
+                                                font.pixelSize: 10
+                                                font.weight: Font.Bold
+                                            }
+                                            Text {
+                                                text: "•"
+                                                color: Theme.alpha(Theme.foreground, 0.3)
+                                                font.pixelSize: 10
+                                            }
+                                            Text {
+                                                text: "Sunset: " + (window.nightLightSolar ? window.nightLightSolar.sunset : "05:11 PM") + "  •  Sunrise: " + (window.nightLightSolar ? window.nightLightSolar.sunrise : "06:15 AM")
+                                                color: Theme.foreground
+                                                font.family: "Outfit"
+                                                font.pixelSize: 11
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            height: 20
+                                            width: statusTxt.width + 12
+                                            radius: 10
+                                            color: (window.nightLightSolar && window.nightLightSolar.is_night) ? Theme.alpha(Theme.accent, 0.25) : Theme.alpha(Theme.surface, 0.7)
+                                            border.width: 1
+                                            border.color: (window.nightLightSolar && window.nightLightSolar.is_night) ? Theme.accent : Theme.alpha(Theme.foreground, 0.15)
+
+                                            Text {
+                                                id: statusTxt
+                                                anchors.centerIn: parent
+                                                text: (window.nightLightSolar && window.nightLightSolar.is_night) ? "Night Active" : "Daytime Off"
+                                                font.family: "Outfit"
+                                                font.pixelSize: 9
+                                                font.weight: Font.Bold
+                                                color: (window.nightLightSolar && window.nightLightSolar.is_night) ? Theme.accent : Theme.alpha(Theme.foreground, 0.6)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Manual Hours Pickers
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: 16
+                                    visible: window.nightLightEnabled && window.nightLightScheduleType === "manual"
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+                                        Text { text: "Turn On At (Sunset / Night)"; color: Theme.alpha(Theme.foreground, 0.7); font.family: "Outfit"; font.pixelSize: 11 }
+                                        ModernDropdown {
+                                            width: parent.width
+                                            model: ["17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00"]
+                                            currentValue: window.nightLightStart
+                                            onSelected: function(val) {
+                                                window.nightLightStart = val
+                                                window.saveNightLight()
+                                            }
+                                        }
+                                    }
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+                                        Text { text: "Turn Off At (Sunrise / Morning)"; color: Theme.alpha(Theme.foreground, 0.7); font.family: "Outfit"; font.pixelSize: 11 }
+                                        ModernDropdown {
+                                            width: parent.width
+                                            model: ["05:00", "06:00", "06:30", "07:00", "07:30", "08:00", "09:00"]
+                                            currentValue: window.nightLightEnd
+                                            onSelected: function(val) {
+                                                window.nightLightEnd = val
+                                                window.saveNightLight()
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Color Temperature Slider
+                                Column {
+                                    width: parent.width
+                                    spacing: 6
+                                    visible: window.nightLightEnabled
+
+                                    RowLayout {
+                                        width: parent.width
+                                        Text { text: "Color Temperature"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; Layout.fillWidth: true }
+                                        Text {
+                                            text: window.nightLightTemp + "K " + (window.nightLightTemp <= 3500 ? "(Very Warm)" : (window.nightLightTemp <= 4500 ? "(Warm)" : "(Mild)"))
+                                            color: Theme.accent
+                                            font.family: "Outfit"
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
+
+                                    ModernSlider {
+                                        width: parent.width
+                                        from: 2500
+                                        to: 6000
+                                        stepSize: 100
+                                        value: window.nightLightTemp
+                                        onMoved: {
+                                            window.nightLightTemp = Math.round(value)
+                                            window.saveNightLight()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── 3. IDLE INHIBITOR & SLEEP POLICY (CAFFEINE & HYPRIDLE) CARD ──
+                        SettingCard {
+                            title: "Idle Inhibitor & Sleep Timers (Caffeine / hypridle)"
+                            description: "Configure inactivity suppression to prevent display sleeping during presentations or work, and set idle timeout policies."
+
+                            Column {
+                                width: parent.width
+                                spacing: 14
+
+                                // Master Enable Switch
+                                RowLayout {
+                                    width: parent.width
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Text { text: "Idle Inhibitor (Keep Awake)"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
+                                        Text {
+                                            text: window.caffeineActive ? ("Screen inactivity suspended" + (window.caffeineRemainingSec > 0 ? (" • " + Math.ceil(window.caffeineRemainingSec / 60) + "m remaining") : " (Indefinite)")) : "Normal power saving active"
+                                            color: window.caffeineActive ? Theme.accent : Theme.alpha(Theme.foreground, 0.45)
+                                            font.family: "Outfit"
+                                            font.pixelSize: 10
+                                        }
+                                    }
+                                    CapsuleSwitch {
+                                        checked: window.caffeineActive
+                                        onToggled: function(c) {
+                                            window.caffeineActive = c
+                                            window.saveCaffeine()
+                                        }
+                                    }
+                                }
+
+                                // Caffeine Duration Preset Chips
+                                Column {
+                                    width: parent.width
+                                    spacing: 6
+
+                                    Text {
+                                        text: "Awake Timer Duration"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    Grid {
+                                        columns: 3
+                                        spacing: 6
+                                        width: parent.width
+
+                                        Repeater {
+                                            model: [
+                                                { "label": "Indefinite", "m": 0 },
+                                                { "label": "15 Minutes", "m": 15 },
+                                                { "label": "30 Minutes", "m": 30 },
+                                                { "label": "1 Hour", "m": 60 },
+                                                { "label": "2 Hours", "m": 120 },
+                                                { "label": "4 Hours", "m": 240 }
+                                            ]
+
+                                            Rectangle {
+                                                required property var modelData
+                                                width: (parent.width - 12) / 3
+                                                height: 30
+                                                radius: 6
+                                                readonly property bool isCurr: window.caffeineDuration === modelData.m
+                                                color: isCurr ? Theme.alpha(Theme.accent, 0.25) : Theme.alpha(Theme.surface, 0.6)
+                                                border.width: 1
+                                                border.color: isCurr ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: parent.modelData.label
+                                                    font.family: "Outfit"
+                                                    font.pixelSize: 10
+                                                    font.weight: parent.isCurr ? Font.Bold : Font.Normal
+                                                    color: parent.isCurr ? Theme.accent : Theme.foreground
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        window.caffeineDuration = parent.modelData.m
+                                                        window.saveCaffeine()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Display Sleep & System Suspend Timeouts
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: 16
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+                                        Text { text: "Display Sleep Timeout"; color: Theme.alpha(Theme.foreground, 0.7); font.family: "Outfit"; font.pixelSize: 11 }
+                                        ModernDropdown {
+                                            width: parent.width
+                                            model: ["1 minute", "2 minutes", "5 minutes", "10 minutes", "15 minutes", "30 minutes", "Never"]
+                                            currentValue: window.formatSeconds(window.screenOffTimeout)
+                                            onSelected: function(val) {
+                                                window.screenOffTimeout = window.parseTimeoutString(val)
+                                                window.saveIdleTimeouts()
+                                            }
+                                        }
+                                    }
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+                                        Text { text: "Machine Suspend Timeout"; color: Theme.alpha(Theme.foreground, 0.7); font.family: "Outfit"; font.pixelSize: 11 }
+                                        ModernDropdown {
+                                            width: parent.width
+                                            model: ["15 minutes", "30 minutes", "1 hour", "2 hours", "3 hours", "Never"]
+                                            currentValue: window.formatSeconds(window.suspendTimeout)
+                                            onSelected: function(val) {
+                                                window.suspendTimeout = window.parseTimeoutString(val)
+                                                window.saveIdleTimeouts()
+                                            }
                                         }
                                     }
                                 }
