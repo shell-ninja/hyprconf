@@ -712,7 +712,8 @@ PanelWindow {
         if (v === 9) return (expandedContent && expandedContent.keybindsView ? expandedContent.keybindsView.preferredHeight : 520)
         if (v === 0 && expandedContent && expandedContent.implicitHeight > 0) {
             var padTop = ((expandedContent.dashboardPage === 1 && (!root.isCcHeaderEnabled || !root.isCcHeaderAtTop)) ? 14 : 48)
-            return Math.max(defaultExpandedHeight, expandedContent.implicitHeight + padTop + 16)
+            var targetH = expandedContent.implicitHeight + padTop + 16
+            return Math.max(240, Math.min(840, targetH))
         }
         return defaultExpandedHeight
     }
@@ -1948,6 +1949,15 @@ PanelWindow {
            : (root.activeIslandPosition === "bottom" ? (parent.height - height - root.topMargin) : root.topMargin)
         width: root.activeCollapsedWidth + (root.activeExpandedWidth - root.activeCollapsedWidth) * root.animProgress
         height: root.activeCollapsedHeight + (root.activeExpandedHeight - root.activeCollapsedHeight) * root.animProgress
+
+        Behavior on height {
+            enabled: root.expanded && root.animProgress >= 0.99
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        }
+        Behavior on width {
+            enabled: root.expanded && root.animProgress >= 0.99
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        }
         rotation: root.isTrainRunning ? root.trainRotation : 0
         transformOrigin: Item.Center
         clip: root.expanded ? ((expandedContent && (expandedContent.currentView >= 2)) ? false : true) : false

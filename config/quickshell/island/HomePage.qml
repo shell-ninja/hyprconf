@@ -7,7 +7,7 @@ Item {
     id: root
 
     implicitWidth: 444
-    implicitHeight: Math.max(420, mainCol.implicitHeight + (bottomVisualizerBar.visible ? bottomVisualizerBar.height + 8 : 0))
+    implicitHeight: Math.max(160, mainCol.implicitHeight)
 
     property bool active: false
     signal powerClicked()
@@ -243,7 +243,9 @@ Item {
     // ── MAIN CONTENT COLUMN ──────────────────────────────────────────────────
     Column {
         id: mainCol
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
         spacing: 8
         opacity: root.animProgress
         transform: Translate { y: (1.0 - root.animProgress) * 14 }
@@ -261,11 +263,14 @@ Item {
                 readonly property string secId: modelData.id || ""
                 implicitHeight: secLoader.item ? ((secLoader.item.implicitHeight > 0) ? secLoader.item.implicitHeight : secLoader.item.height) : 0
                 height: implicitHeight
+                visible: implicitHeight > 0
 
                 Loader {
                     id: secLoader
                     anchors.left: parent.left
                     anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: parent.height
 
                     sourceComponent: {
                         if (secId === "header") return headerComponent

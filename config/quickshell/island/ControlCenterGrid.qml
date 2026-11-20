@@ -8,6 +8,7 @@ Item {
 
     implicitWidth: 444
     implicitHeight: Math.max(48, computedHeight)
+    height: implicitHeight
 
     property var gridItems: []
     property int configRevision: 0
