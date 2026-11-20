@@ -88,8 +88,8 @@ Item {
             onTextChanged: {
                 if (text && text.trim().length > 0) {
                     var m = text.trim()
-                    if (m === "off" || m === "on" || m === "scheduled") {
-                        root.nightLightMode = m
+                    if (m === "off" || m === "on" || m === "scheduled" || m === "auto" || m === "manual") {
+                        root.nightLightMode = (m === "auto" || m === "manual") ? "scheduled" : m
                     }
                 }
             }

@@ -8,7 +8,7 @@ if [[ ! -x "$PY_MANAGER" ]]; then
     chmod +x "$PY_MANAGER" 2>/dev/null || true
 fi
 
-case "${1:-}" in
+case "${1:-toggle}" in
     "get"|"--get")
         exec python3 "$PY_MANAGER" get
         ;;
@@ -42,6 +42,6 @@ case "${1:-}" in
         exec python3 "$PY_MANAGER" --daemon
         ;;
     *)
-        exec python3 "$PY_MANAGER" get
+        exec python3 "$PY_MANAGER" toggle
         ;;
 esac

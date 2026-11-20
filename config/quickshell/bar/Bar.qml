@@ -283,6 +283,10 @@ PanelWindow {
                     bar.systemMode = m
                     bar.gameModeActive = (m === 1)
                 }
+            } else if (type === "nightlight") {
+                bar.nightLight = (value === "1")
+            } else if (type === "caffeine") {
+                bar.caffeine = (value === "1")
             }
             osd.show(type, value, label, icon, subLabel)
         }
@@ -467,6 +471,46 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    // Night Light & Caffeine State Watchers
+    Process {
+        id: barNightLightWatcher
+        command: [bar.homeDir + "/.hyprconf/hypr/scripts/sh/hyprsunset-manager.sh", "get"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text && text.trim().length > 0) {
+                    var m = text.trim()
+                    bar.nightLight = (m === "on" || m === "scheduled" || m === "auto" || m === "manual")
+                }
+            }
+        }
+    }
+    Timer {
+        interval: 3000
+        running: true
+        repeat: true
+        onTriggered: if (!barNightLightWatcher.running) barNightLightWatcher.running = true
+    }
+
+    Process {
+        id: barCaffeineWatcher
+        command: [bar.homeDir + "/.hyprconf/hypr/scripts/sh/caffeine-manager.sh", "get"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text && text.trim().length > 0) {
+                    bar.caffeine = (text.trim() === "on")
+                }
+            }
+        }
+    }
+    Timer {
+        interval: 3000
+        running: true
+        repeat: true
+        onTriggered: if (!barCaffeineWatcher.running) barCaffeineWatcher.running = true
     }
     Timer {
         interval: 2000
@@ -746,13 +790,13 @@ PanelWindow {
 
     function toggleCaffeine() {
         bar.caffeine = !bar.caffeine
-        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/caffeine-manager.sh"])
+        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/caffeine-manager.sh", "toggle"])
         osd.show("caffeine", bar.caffeine ? "1" : "0", bar.caffeine ? "Awake" : "Normal", "coffee", bar.caffeine ? "Screen Inactivity Suspended" : "Idle Inhibitor Disabled")
     }
 
     function toggleNightLight() {
         bar.nightLight = !bar.nightLight
-        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/hyprsunset-manager.sh"])
+        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/hyprsunset-manager.sh", "toggle"])
         osd.show("nightlight", bar.nightLight ? "1" : "0", bar.nightLight ? "Warm (4500K)" : "Off", "moon", bar.nightLight ? "Eye Strain Reduction Active" : "Color Temperature Normal")
     }
 

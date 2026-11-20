@@ -1381,7 +1381,7 @@ Item {
                                                     // Toggle Visibility Capsule
                                                     CapsuleSwitch {
                                                         checked: parent.parent.modelData.enabled
-                                                        onToggled: function(c) {
+                                                        onToggled: {
                                                             root.toggleSection(index)
                                                         }
                                                     }

@@ -144,6 +144,12 @@ def is_hyprsunset_running():
 def kill_hyprsunset():
     try:
         subprocess.run(["pkill", "-x", "hyprsunset"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Wait up to 500ms for hyprsunset to cleanly terminate and release CTM interface
+        for _ in range(12):
+            res = subprocess.run(["pgrep", "-x", "hyprsunset"], stdout=subprocess.DEVNULL)
+            if res.returncode != 0:
+                break
+            time.sleep(0.04)
     except Exception:
         pass
 
@@ -174,7 +180,7 @@ def should_be_active(cfg):
         return True
     return False
 
-def apply_current_state(cfg=None):
+def apply_current_state(cfg=None, force=False):
     if cfg is None:
         cfg = load_config()
     target_active = should_be_active(cfg)
@@ -182,7 +188,7 @@ def apply_current_state(cfg=None):
     temp = cfg.get("temperature", 4500)
 
     if target_active:
-        if not running:
+        if not running or force:
             start_hyprsunset(temp)
     else:
         if running:
@@ -310,7 +316,10 @@ def main():
                 print("off")
             else:
                 st = cfg.get("schedule_type", "auto")
-                print(st)
+                if st in ("auto", "manual", "scheduled"):
+                    print("scheduled")
+                else:
+                    print("on")
         return
 
     if cmd == "solar":
@@ -321,13 +330,17 @@ def main():
         cfg = load_config()
         new_enabled = not cfg.get("enabled", False)
         cfg["enabled"] = new_enabled
+        if "schedule_type" not in cfg:
+            cfg["schedule_type"] = "auto"
         save_config(cfg)
-        apply_current_state(cfg)
+        apply_current_state(cfg, force=True)
         if new_enabled:
             start_daemon_if_needed(cfg)
-            lbl = "Auto (Solar)" if cfg.get("schedule_type") == "auto" else "Manual Schedule"
-            broadcast_osd(True, lbl, f"Night Light Active ({cfg.get('temperature', 4500)}K)")
-            print(cfg.get("schedule_type", "auto"))
+            active = should_be_active(cfg)
+            lbl = "Warm" if cfg.get("schedule_type") == "on" else ("Auto (Solar)" if cfg.get("schedule_type") == "auto" else "Manual Schedule")
+            sub = f"Night Light Active ({cfg.get('temperature', 4500)}K)" if active else "Daytime Off (Scheduled)"
+            broadcast_osd(active, lbl, sub)
+            print("scheduled" if cfg.get("schedule_type") in ("auto", "manual") else "on")
         else:
             stop_daemon()
             kill_hyprsunset()
@@ -336,7 +349,12 @@ def main():
         return
 
     if cmd == "set":
-        target = args[1] if len(args) > 1 else "off"
+        target = args[1] if len(args) > 1 else "toggle"
+        if target == "toggle":
+            # Handled by toggle logic
+            args = ["toggle"]
+            main()
+            return
         cfg = load_config()
         if target == "off":
             cfg["enabled"] = False
@@ -349,18 +367,20 @@ def main():
             cfg["enabled"] = True
             cfg["schedule_type"] = "auto"
             save_config(cfg)
-            apply_current_state(cfg)
+            apply_current_state(cfg, force=True)
             start_daemon_if_needed(cfg)
-            broadcast_osd(True, "Auto (Solar)", f"Sunset to Sunrise ({cfg.get('temperature', 4500)}K)")
-            print("auto")
+            active = should_be_active(cfg)
+            broadcast_osd(active, "Auto (Solar)", f"Sunset to Sunrise ({cfg.get('temperature', 4500)}K)" if active else "Daytime Off (Scheduled)")
+            print("scheduled")
         elif target == "manual":
             cfg["enabled"] = True
             cfg["schedule_type"] = "manual"
             save_config(cfg)
-            apply_current_state(cfg)
+            apply_current_state(cfg, force=True)
             start_daemon_if_needed(cfg)
-            broadcast_osd(True, "Manual Schedule", f"{cfg.get('manual_start', '20:00')} - {cfg.get('manual_end', '07:00')}")
-            print("manual")
+            active = should_be_active(cfg)
+            broadcast_osd(active, "Manual Schedule", f"{cfg.get('manual_start', '20:00')} - {cfg.get('manual_end', '07:00')}" if active else "Outside Active Hours")
+            print("scheduled")
         elif target == "on":
             cfg["enabled"] = True
             cfg["schedule_type"] = "on"
@@ -399,7 +419,7 @@ def main():
                 i += 1
 
         save_config(cfg)
-        apply_current_state(cfg)
+        apply_current_state(cfg, force=True)
         if cfg.get("enabled"):
             start_daemon_if_needed(cfg)
         else:

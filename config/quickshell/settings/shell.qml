@@ -4062,8 +4062,8 @@ FloatingWindow {
                                     }
                                     CapsuleSwitch {
                                         checked: window.nightLightEnabled
-                                        onToggled: function(c) {
-                                            window.nightLightEnabled = c
+                                        onToggled: {
+                                            window.nightLightEnabled = checked
                                             window.saveNightLight()
                                         }
                                     }
@@ -4336,8 +4336,8 @@ FloatingWindow {
                                     }
                                     CapsuleSwitch {
                                         checked: window.caffeineActive
-                                        onToggled: function(c) {
-                                            window.caffeineActive = c
+                                        onToggled: {
+                                            window.caffeineActive = checked
                                             window.saveCaffeine()
                                         }
                                     }
@@ -4476,9 +4476,9 @@ FloatingWindow {
 
                                 CapsuleSwitch {
                                     checked: window.liveAnimGlobal
-                                    onToggled: function(c) {
-                                        window.liveAnimGlobal = c
-                                        window.markHypr("anim_global", c)
+                                    onToggled: {
+                                        window.liveAnimGlobal = checked
+                                        window.markHypr("anim_global", checked)
                                     }
                                 }
                             }
@@ -4515,9 +4515,9 @@ FloatingWindow {
 
                                 CapsuleSwitch {
                                     checked: window.liveAppearance.sketch_transition !== false
-                                    onToggled: function(c) {
-                                        window.liveAppearance.sketch_transition = c
-                                        window.markHypr("sketch_transition", c)
+                                    onToggled: {
+                                        window.liveAppearance.sketch_transition = checked
+                                        window.markHypr("sketch_transition", checked)
                                     }
                                 }
                             }
@@ -5014,9 +5014,9 @@ FloatingWindow {
                                                 CapsuleSwitch {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     checked: window.runnerLoop
-                                                    onToggled: function(c) {
-                                                        window.runnerLoop = c
-                                                        if (!c) {
+                                                    onToggled: {
+                                                        window.runnerLoop = checked
+                                                        if (!checked) {
                                                             runnerAnimation.stop()
                                                             window.runnerTime = 1.0
                                                         } else {
@@ -5146,9 +5146,9 @@ FloatingWindow {
 
                                                 CapsuleSwitch {
                                                     checked: (modelData.enabled !== undefined) ? modelData.enabled : true
-                                                    onToggled: function(c) {
-                                                        modelData.enabled = c
-                                                        window.updateAnimLeafPending(modelData.leaf, modelData.speed, modelData.bezier, modelData.style, c)
+                                                    onToggled: {
+                                                        modelData.enabled = checked
+                                                        window.updateAnimLeafPending(modelData.leaf, modelData.speed, modelData.bezier, modelData.style, checked)
                                                     }
                                                 }
                                             }
@@ -5284,7 +5284,7 @@ FloatingWindow {
                                 Text { text: "Natural Scrolling (Inverted)"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.natural_scroll
-                                    onToggled: function(c) { window.updateInputBoolPending("natural_scroll", c) }
+                                    onToggled: { window.updateInputBoolPending("natural_scroll", checked) }
                                 }
                             }
 
@@ -5293,7 +5293,7 @@ FloatingWindow {
                                 Text { text: "Tap to Click"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.tap_to_click
-                                    onToggled: function(c) { window.updateInputBoolPending("tap_to_click", c) }
+                                    onToggled: { window.updateInputBoolPending("tap_to_click", checked) }
                                 }
                             }
 
@@ -5302,7 +5302,7 @@ FloatingWindow {
                                 Text { text: "Disable Touchpad While Typing"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.disable_while_typing
-                                    onToggled: function(c) { window.updateInputBoolPending("disable_while_typing", c) }
+                                    onToggled: { window.updateInputBoolPending("disable_while_typing", checked) }
                                 }
                             }
 
@@ -5311,7 +5311,7 @@ FloatingWindow {
                                 Text { text: "Left-Handed Mode (Swap Buttons)"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.left_handed
-                                    onToggled: function(c) { window.updateInputBoolPending("left_handed", c) }
+                                    onToggled: { window.updateInputBoolPending("left_handed", checked) }
                                 }
                             }
 
@@ -5320,7 +5320,7 @@ FloatingWindow {
                                 Text { text: "Numlock Enabled by Default"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.numlock_by_default
-                                    onToggled: function(c) { window.updateInputBoolPending("numlock_by_default", c) }
+                                    onToggled: { window.updateInputBoolPending("numlock_by_default", checked) }
                                 }
                             }
                         }
