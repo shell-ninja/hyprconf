@@ -1,68 +1,25 @@
-//   _____ _____ _____ _____ _____ _____ _____ _____ _____ 
-//  |   __|  _  |   __|_   _|   __|   __|_   _|     |  |  |
-//  |   __|     |__   | | | |   __|   __| | | |   --|     |
-//  |__|  |__|__|_____| |_| |__|  |_____| |_| |_____|__|__|  MINIMAL
-//
-//  by Bina
-
 {
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
     "logo": {
         "source": "~/.local/share/fastfetch/images/shell-ninja.png",
         "type": "kitty",
         "height": 10,
-        "padding": {
-            "top": 2,
-            "left": 2
-        }
+        "padding": { "top": 2, "left": 2 }
     },
-    "display": {
-        "separator": "    "
-    },
+    "display": { "separator": "    " },
     "modules": [
         "break",
         "break",
-        {
-            "type": "custom",
-            "format": "\u001b[90m  \u001b[31m  \u001b[32m  \u001b[33m  \u001b[34m  \u001b[35m  \u001b[36m  \u001b[37m "
-        },
+        { "type": "custom", "format": "\u001b[38;2;144;117;100m  \u001b[38;2;210;124;71m  \u001b[38;2;151;175;206m  \u001b[38;2;205;132;180m  \u001b[38;2;241;236;233m  \u001b[38;2;205;132;180m  \u001b[38;2;151;175;206m  \u001b[38;2;210;124;71m \u001b[0m" },
         "break",
-        {
-            "type": "os",
-            "key": " ",
-            "keyColor": "34"
-        },
-        {
-            "type": "kernel",
-            "key": " ",
-            "keyColor": "35"
-        },
-        {
-            "type": "packages",
-            "format": "{} (pacman)",
-            "key": " ",
-            "keyColor": "36"
-        },
-        {
-            "type": "shell",
-            "key": " ",
-            "keyColor": "32"
-        },
-        {
-            "type": "terminal",
-            "key": " ",
-            "keyColor": "33"
-        },
-        {
-            "type": "wm",
-            "key": " ",
-            "keyColor": "34"
-        },
+        { "type": "os", "key": " ", "keyColor": "38;2;210;124;71" },
+        { "type": "kernel", "key": " ", "keyColor": "38;2;151;175;206" },
+        { "type": "packages", "format": "{} (pacman)", "key": " ", "keyColor": "38;2;205;132;180" },
+        { "type": "shell", "key": " ", "keyColor": "38;2;210;124;71" },
+        { "type": "terminal", "key": " ", "keyColor": "38;2;151;175;206" },
+        { "type": "wm", "key": " ", "keyColor": "38;2;205;132;180" },
         "break",
-        {
-            "type": "custom",
-            "format": "\u001b[90m  \u001b[31m  \u001b[32m  \u001b[33m  \u001b[34m  \u001b[35m  \u001b[36m  \u001b[37m "
-        },
+        { "type": "custom", "format": "\u001b[38;2;144;117;100m  \u001b[38;2;210;124;71m  \u001b[38;2;151;175;206m  \u001b[38;2;205;132;180m  \u001b[38;2;241;236;233m  \u001b[38;2;205;132;180m  \u001b[38;2;151;175;206m  \u001b[38;2;210;124;71m \u001b[0m" },
         "break"
     ]
 }

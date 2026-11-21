@@ -1137,6 +1137,454 @@ def generate_shell_colors(colors):
         print(f"Warning: Failed writing colors.sh: {e}", file=sys.stderr)
 
 
+
+def generate_fastfetch_presets(colors):
+    """Dynamically regenerate all Fastfetch presets with exact wallpaper RGB tokens."""
+    def hex_to_rgb(hex_str, default=(200, 200, 200)):
+        if not hex_str or not isinstance(hex_str, str):
+            return default
+        h = hex_str.lstrip('#')
+        if len(h) != 6:
+            return default
+        try:
+            return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+        except ValueError:
+            return default
+
+    c_prim = hex_to_rgb(colors.get("primary", "#67aae4"))
+    c_sec = hex_to_rgb(colors.get("secondary", "#5c60d6"))
+    c_tert = hex_to_rgb(colors.get("tertiary", "#3dbfd6"))
+    c_mut = hex_to_rgb(colors.get("muted", "#6b6372"))
+    c_bg = hex_to_rgb(colors.get("background", "#161f27"))
+    c_fg = hex_to_rgb(colors.get("foreground", "#f2f2f3"))
+    c_err = hex_to_rgb(colors.get("error", "#fd4663"))
+
+    p_rgb = f"{c_prim[0]};{c_prim[1]};{c_prim[2]}"
+    s_rgb = f"{c_sec[0]};{c_sec[1]};{c_sec[2]}"
+    t_rgb = f"{c_tert[0]};{c_tert[1]};{c_tert[2]}"
+    m_rgb = f"{c_mut[0]};{c_mut[1]};{c_mut[2]}"
+    bg_rgb = f"{c_bg[0]};{c_bg[1]};{c_bg[2]}"
+    fg_rgb = f"{c_fg[0]};{c_fg[1]};{c_fg[2]}"
+    e_rgb = f"{c_err[0]};{c_err[1]};{c_err[2]}"
+
+    p_esc = f"\\u001b[38;2;{p_rgb}m"
+    s_esc = f"\\u001b[38;2;{s_rgb}m"
+    t_esc = f"\\u001b[38;2;{t_rgb}m"
+    m_esc = f"\\u001b[38;2;{m_rgb}m"
+    fg_esc = f"\\u001b[38;2;{fg_rgb}m"
+    rst = "\\u001b[0m"
+
+    def pill(rgb_str, text):
+        return f"\\u001b[38;2;{rgb_str}m\\u001b[48;2;{rgb_str};38;2;{bg_rgb}m{text}\\u001b[0m\\u001b[38;2;{rgb_str}m\\u001b[0m"
+
+    presets = {}
+
+    presets["ascii-art.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "~/.local/share/fastfetch/ascii/cat.txt",
+        "padding": {{ "top": 1, "right": 6 }},
+        "color": {{ "1": "38;2;{p_rgb}" }}
+    }},
+    "display": {{
+        "separator": " •  ",
+        "color": {{ "separator": "38;2;{m_rgb}" }}
+    }},
+    "modules": [
+        "break",
+        "break",
+        {{
+            "type": "title",
+            "color": {{
+                "user": "38;2;{p_rgb}",
+                "at": "38;2;{m_rgb}",
+                "host": "38;2;{s_rgb}"
+            }}
+        }},
+        "break",
+        {{ "type": "os", "key": "distribution   ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "kernel", "key": "linux kernel   ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "packages", "format": "{{}} (pacman)", "key": "packages       ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "shell", "key": "unix shell     ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "terminal", "key": "terminal       ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "wm", "format": "{{}} ({{3}})", "key": "window manager ", "keyColor": "38;2;{p_rgb}" }},
+        "break",
+        {{ "type": "colors", "symbol": "circle" }}
+    ]
+}}"""
+
+    presets["bgc.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "arch",
+        "color": {{ "1": "38;2;{p_rgb}", "2": "38;2;{s_rgb}" }},
+        "padding": {{ "top": 2, "left": 1 }}
+    }},
+    "display": {{
+        "separator": " ",
+        "color": {{ "keys": "38;2;{p_rgb}" }}
+    }},
+    "modules": [
+        {{ "type": "title", "format": " {s_esc}󰣇 \\u001b[1m{p_esc}ARCH LINUX {rst}{m_esc}──────────────" }},
+        "break",
+        {{ "type": "custom", "format": " {pill(p_rgb, '  SYSTEM ')}" }},
+        {{ "type": "os", "key": " {pill(p_rgb, '󰣇 OS ')}", "format": "{{3}}" }},
+        {{ "type": "kernel", "key": " {pill(p_rgb, '󰒋 KE ')}", "format": "{{2}}" }},
+        {{ "type": "uptime", "key": " {pill(p_rgb, '󰔛 UP ')}", "format": "{{2}}h {{3}}m" }},
+        {{ "type": "packages", "key": " {pill(p_rgb, '󰏖 PK ')}", "format": "{{1}} (pacman)" }},
+        "break",
+        {{ "type": "custom", "format": " {pill(s_rgb, ' 󰧨 SOFTWARE ')}" }},
+        {{ "type": "wm", "key": " {pill(s_rgb, ' WM ')}", "format": "{{1}}" }},
+        {{ "type": "shell", "key": " {pill(s_rgb, ' SH ')}", "format": "{{1}}" }},
+        {{ "type": "terminal", "key": " {pill(s_rgb, ' TR ')}", "format": "{{5}}" }},
+        {{ "type": "font", "key": " {pill(s_rgb, '󰛖 FT ')}", "format": "{{2}}" }},
+        "break",
+        {{ "type": "custom", "format": " {pill(t_rgb, ' 󰍛 HARDWARE ')}" }},
+        {{ "type": "cpu", "key": " {pill(t_rgb, ' CP ')}", "format": "{{1}}" }},
+        {{ "type": "memory", "key": " {pill(t_rgb, '󰍛 RA ')}", "format": "{{1}} / {{2}}" }},
+        "break",
+        {{ "type": "colors", "symbol": "circle", "block": {{ "range": [1, 6] }} }}
+    ]
+}}"""
+
+    presets["catppuccin-pills.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "arch",
+        "padding": {{ "top": 1, "right": 2 }},
+        "color": {{ "1": "38;2;{p_rgb}", "2": "38;2;{s_rgb}" }}
+    }},
+    "display": {{ "separator": "  " }},
+    "modules": [
+        "break",
+        "break",
+        {{
+            "type": "title",
+            "format": " {s_esc}󰣇 \\u001b[1m{fg_esc}{{user-name}}{rst}{m_esc}@{rst}{p_esc}{{host-name}}{rst}"
+        }},
+        {{
+            "type": "custom",
+            "format": " {m_esc}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━{rst}"
+        }},
+        {{ "type": "os", "key": " {pill(p_rgb, '󰣇 OS    ')}", "format": "{{3}}" }},
+        {{ "type": "kernel", "key": " {pill(s_rgb, ' KERNEL')}", "format": "{{2}}" }},
+        {{ "type": "uptime", "key": " {pill(t_rgb, '󰅐 UPTIME')}", "format": "{{2}}h {{3}}m" }},
+        {{ "type": "packages", "key": " {pill(p_rgb, '󰏖 PKGS  ')}" }},
+        {{ "type": "wm", "key": " {pill(s_rgb, ' WM    ')}", "format": "{{1}}" }},
+        {{ "type": "shell", "key": " {pill(t_rgb, ' SHELL ')}", "format": "{{1}} {{4}}" }},
+        {{ "type": "terminal", "key": " {pill(p_rgb, ' TERM  ')}", "format": "{{3}}" }},
+        {{ "type": "terminalfont", "key": " {pill(s_rgb, ' FONT  ')}" }},
+        {{ "type": "memory", "key": " {pill(t_rgb, ' RAM   ')}", "format": "{{1}} / {{2}} ({{3}})" }},
+        {{ "type": "disk", "key": " {pill(p_rgb, '󰋊 DISK  ')}", "folders": "/", "format": "{{1}} / {{2}} ({{3}})" }},
+        {{
+            "type": "custom",
+            "format": " {m_esc}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━{rst}"
+        }},
+        {{
+            "type": "custom",
+            "format": "                 {m_esc}● {rst}{p_esc}● {rst}{s_esc}● {rst}{t_esc}● {rst}{fg_esc}● {rst}"
+        }}
+    ]
+}}"""
+
+    presets["cyberpunk-hud.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "arch",
+        "padding": {{ "top": 1, "right": 2 }},
+        "color": {{ "1": "38;2;{p_rgb}", "2": "38;2;{t_rgb}" }}
+    }},
+    "display": {{
+        "separator": "  {t_esc}░{rst}  "
+    }},
+    "modules": [
+        "break",
+        "break",
+        {{
+            "type": "custom",
+            "format": "\\u001b[1m{p_esc}▰▰▰ [ {s_esc}NETRUNNER // ARCH PROTOCOL {p_esc}] ▰▰▰{rst}"
+        }},
+        {{
+            "type": "custom",
+            "format": "{t_esc}⚡ STATUS: \\u001b[1m{p_esc}ONLINE {rst}{m_esc}│ {t_esc}SEC-LEVEL: \\u001b[38;2;{e_rgb}mMAXIMUM{rst}"
+        }},
+        "break",
+        {{ "type": "os", "key": "{p_esc}◈ SYSTEM   {rst}", "format": "{{3}} [{{12}}]" }},
+        {{ "type": "kernel", "key": "{t_esc}◈ KERNEL   {rst}", "format": "{{2}}" }},
+        {{ "type": "uptime", "key": "{s_esc}◈ TIME-SYNC{rst}", "format": "{{2}}h {{3}}m ACTIVE" }},
+        {{ "type": "packages", "key": "{p_esc}◈ MODULES  {rst}", "format": "{{all}} LOADED" }},
+        {{ "type": "wm", "key": "{t_esc}◈ INTERFACE{rst}", "format": "{{1}} (WAYLAND)" }},
+        {{ "type": "shell", "key": "{s_esc}◈ TERMINAL {rst}", "format": "{{1}} @ kitty" }},
+        {{ "type": "cpu", "key": "{p_esc}◈ CPU-CORE {rst}", "format": "{{1}}" }},
+        {{ "type": "memory", "key": "{t_esc}◈ RAM-POOL {rst}", "format": "{{1}} / {{2}} [{{3}}]" }},
+        {{ "type": "disk", "key": "{s_esc}◈ NVME-DAT {rst}", "folders": "/", "format": "{{1}} / {{2}} [{{3}}]" }},
+        "break",
+        {{
+            "type": "custom",
+            "format": "{p_esc}▰▰▰▰{t_esc}▰▰▰▰{s_esc}▰▰▰▰{m_esc}▰▰▰▰{p_esc}▰▰{t_esc}▰▰{s_esc}▰▰{m_esc}▰▰{p_esc}▰▰▰▰{t_esc}▰▰▰▰{rst}"
+        }}
+    ]
+}}"""
+
+    presets["hypr.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "arch",
+        "padding": {{ "top": 2 }},
+        "color": {{ "1": "38;2;{p_rgb}", "2": "38;2;{s_rgb}" }}
+    }},
+    "display": {{ "separator": " " }},
+    "modules": [
+        "break",
+        "break",
+        "break",
+        {{ "type": "custom", "format": "{m_esc}  {p_esc}  {s_esc}  {t_esc}  {fg_esc}  {t_esc}  {s_esc}  {p_esc} {rst}" }},
+        "break",
+        {{ "type": "title", "keyWidth": 10 }},
+        "break",
+        {{ "type": "os", "key": " ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "kernel", "key": " ", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "packages", "format": "{{}} (pacman)", "key": " ", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "shell", "key": " ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "terminal", "key": " ", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "wm", "key": " ", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "cursor", "key": "󰇀 ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "terminalfont", "key": " ", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "uptime", "key": " ", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "datetime", "format": "{{1}}-{{3}}-{{11}}", "key": " ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "media", "key": "󰝚 ", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "player", "key": " ", "keyColor": "38;2;{t_rgb}" }},
+        "break",
+        {{ "type": "custom", "format": "{m_esc}  {p_esc}  {s_esc}  {t_esc}  {fg_esc}  {t_esc}  {s_esc}  {p_esc} {rst}" }},
+        "break",
+        "break"
+    ]
+}}"""
+
+    presets["minimal.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "~/.local/share/fastfetch/images/shell-ninja.png",
+        "type": "kitty",
+        "height": 10,
+        "padding": {{ "top": 2, "left": 2 }}
+    }},
+    "display": {{ "separator": "    " }},
+    "modules": [
+        "break",
+        "break",
+        {{ "type": "custom", "format": "{m_esc}  {p_esc}  {s_esc}  {t_esc}  {fg_esc}  {t_esc}  {s_esc}  {p_esc} {rst}" }},
+        "break",
+        {{ "type": "os", "key": " ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "kernel", "key": " ", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "packages", "format": "{{}} (pacman)", "key": " ", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "shell", "key": " ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "terminal", "key": " ", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "wm", "key": " ", "keyColor": "38;2;{t_rgb}" }},
+        "break",
+        {{ "type": "custom", "format": "{m_esc}  {p_esc}  {s_esc}  {t_esc}  {fg_esc}  {t_esc}  {s_esc}  {p_esc} {rst}" }},
+        "break"
+    ]
+}}"""
+
+    presets["ninja-card.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "arch",
+        "padding": {{ "top": 1, "right": 2 }},
+        "color": {{ "1": "38;2;{s_rgb}", "2": "38;2;{p_rgb}" }}
+    }},
+    "display": {{
+        "separator": "  {m_esc}│{rst}  "
+    }},
+    "modules": [
+        "break",
+        {{ "type": "custom", "format": "\\u001b[1m{s_esc}󰚌 SHELL NINJA {rst}{m_esc}── {p_esc}ARCH LINUX EDITION{rst}" }},
+        "break",
+        {{ "type": "title", "key": " {s_esc} user{rst}", "format": "{{user-name}}" }},
+        {{ "type": "os", "key": " {p_esc}󰣇 os  {rst}" }},
+        {{ "type": "kernel", "key": " {t_esc} krnl{rst}" }},
+        {{ "type": "uptime", "key": " {s_esc}󰅐 time{rst}" }},
+        {{ "type": "packages", "key": " {p_esc}󰏖 pkgs{rst}" }},
+        "break",
+        {{ "type": "wm", "key": " {s_esc} wm  {rst}" }},
+        {{ "type": "shell", "key": " {p_esc} sh  {rst}" }},
+        {{ "type": "terminal", "key": " {t_esc} term{rst}" }},
+        {{ "type": "terminalfont", "key": " {s_esc} font{rst}" }},
+        "break",
+        {{ "type": "cpu", "key": " {p_esc} cpu {rst}", "showPeCoreCount": true }},
+        {{ "type": "memory", "key": " {t_esc}  ram{rst}" }},
+        {{ "type": "disk", "key": " {s_esc}󰋊 disk{rst}", "folders": "/" }},
+        "break",
+        {{ "type": "custom", "format": "      {p_esc}󰮯      {s_esc}  {t_esc}  {p_esc}  {s_esc}  {t_esc}  {fg_esc} {rst}" }}
+    ]
+}}"""
+
+    presets["nordic-frost.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "arch",
+        "padding": {{ "top": 1, "right": 2 }},
+        "color": {{ "1": "38;2;{p_rgb}", "2": "38;2;{t_rgb}" }}
+    }},
+    "display": {{ "separator": " " }},
+    "modules": [
+        "break",
+        "break",
+        {{ "type": "custom", "format": "                     \\u001b[1m{p_esc} ARCH LINUX{rst}" }},
+        {{ "type": "custom", "format": "            {m_esc}────────────── {p_esc}❄{m_esc} ──────────────{rst}" }},
+        "break",
+        {{ "type": "title", "key": "{p_esc}user{rst}     {m_esc}·················{rst}", "format": "{{user-name}}" }},
+        {{ "type": "kernel", "key": "{t_esc}kernel{rst}   {m_esc}·················{rst}", "format": "{{2}}" }},
+        {{ "type": "uptime", "key": "{s_esc}uptime{rst}   {m_esc}·················{rst}", "format": "{{2}}h {{3}}m" }},
+        {{ "type": "packages", "key": "{p_esc}packages{rst} {m_esc}·················{rst}" }},
+        {{ "type": "wm", "key": "{t_esc}wm{rst}       {m_esc}·················{rst}", "format": "{{1}}" }},
+        {{ "type": "shell", "key": "{s_esc}shell{rst}    {m_esc}·················{rst}", "format": "{{1}} {{4}}" }},
+        {{ "type": "terminal", "key": "{p_esc}terminal{rst} {m_esc}·················{rst}", "format": "{{3}}" }},
+        {{ "type": "cpu", "key": "{t_esc}cpu{rst}      {m_esc}·················{rst}", "showPeCoreCount": false }},
+        {{ "type": "memory", "key": "{s_esc}memory{rst}   {m_esc}·················{rst}", "format": "{{1}} / {{2}} ({{3}})" }},
+        {{ "type": "disk", "key": "{p_esc}disk{rst}     {m_esc}·················{rst}", "folders": "/", "format": "{{1}} / {{2}} ({{3}})" }},
+        "break",
+        {{ "type": "custom", "format": "            {m_esc}────────────── {p_esc}❄{m_esc} ──────────────{rst}" }},
+        {{ "type": "custom", "format": "                    {m_esc}● {rst}{p_esc}● {rst}{t_esc}● {rst}{s_esc}● {rst}{fg_esc}● {rst}" }}
+    ]
+}}"""
+
+    presets["os.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "arch_small",
+        "padding": {{ "top": 1 }},
+        "color": {{ "1": "38;2;{p_rgb}" }}
+    }},
+    "display": {{ "separator": "  " }},
+    "modules": [
+        "break",
+        "title",
+        {{ "type": "os", "key": "os    ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "kernel", "key": "kernel", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "host", "format": "{{5}} {{1}}", "key": "host  ", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "packages", "format": "{{}} (pacman)", "key": "pkgs  ", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "uptime", "format": "{{2}}h {{3}}m", "key": "uptime", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "memory", "key": "memory", "keyColor": "38;2;{t_rgb}" }},
+        "break"
+    ]
+}}"""
+
+    presets["simple.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "color": {{ "1": "38;2;{p_rgb}", "2": "38;2;{s_rgb}" }},
+        "padding": {{ "top": 2 }}
+    }},
+    "display": {{ "separator": " -> " }},
+    "modules": [
+        {{ "type": "custom", "format": "┌────────────────────────────────────────────────────────────┐", "outputColor": "38;2;{m_rgb}" }},
+        {{ "type": "title", "keyWidth": 10 }},
+        {{ "type": "custom", "format": "└────────────────────────────────────────────────────────────┘", "outputColor": "38;2;{m_rgb}" }},
+        {{ "type": "custom", "format": " {m_esc}  {p_esc}  {s_esc}  {t_esc}  {fg_esc}       {fg_esc}  {t_esc}  {s_esc}  {p_esc}  {m_esc}{rst}" }},
+        {{ "type": "custom", "format": "┌────────────────────────────────────────────────────────────┐", "outputColor": "38;2;{m_rgb}" }},
+        {{ "type": "os", "key": " OS", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "kernel", "key": "│ ├", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "packages", "key": "│ ├󰏖", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "shell", "key": "│ └", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "wm", "key": " DE/WM", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "lm", "key": "│ ├󰧨", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "wmtheme", "key": "│ ├󰉼", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "icons", "key": "│ ├󰀻", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "terminal", "key": "│ ├", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "wallpaper", "key": "│ └󰸉", "keyColor": "38;2;{s_rgb}" }},
+        {{ "type": "host", "key": "󰌢 PC", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "cpu", "key": "│ ├󰻠", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "gpu", "key": "│ ├󰍛", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "disk", "key": "│ ├", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "memory", "key": "│ ├󰑭", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "swap", "key": "│ ├󰓡", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "uptime", "key": "│ ├󰅐", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "display", "key": "│ └󰍹", "keyColor": "38;2;{t_rgb}" }},
+        {{ "type": "sound", "key": " SND", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "player", "key": "│ ├󰥠", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "media", "key": "│ └󰝚", "keyColor": "38;2;{p_rgb}" }},
+        {{ "type": "custom", "format": "└────────────────────────────────────────────────────────────┘", "outputColor": "38;2;{m_rgb}" }},
+        "break",
+        {{ "type": "custom", "format": " {m_esc}  {p_esc}  {s_esc}  {t_esc}  {fg_esc}       {fg_esc}  {t_esc}  {s_esc}  {p_esc}  {m_esc}{rst}" }}
+    ]
+}}"""
+
+    presets["small-box.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "type": "small",
+        "color": {{ "1": "38;2;{p_rgb}" }},
+        "padding": {{ "top": 2, "right": 2 }}
+    }},
+    "display": {{
+        "separator": " ",
+        "key": {{ "width": 16 }}
+    }},
+    "modules": [
+        {{ "key": "{m_esc}╭───────────╮{rst}", "type": "custom" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{p_rgb}}} user{rst}", "type": "title", "format": "{{1}}" }},
+        {{ "key": "{m_esc}├───────────┤{rst}", "type": "custom" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{p_rgb}}}󰟾 distro{rst}", "type": "os" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{s_rgb}}} kernel{rst}", "type": "kernel" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{t_rgb}}}󰇄 desktop{rst}", "type": "de" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{p_rgb}}} term{rst}", "type": "terminal" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{s_rgb}}} wm{rst}", "type": "wm" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{t_rgb}}} shell{rst}", "type": "shell" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{p_rgb}}}󰉉 disk{rst}", "type": "disk", "folders": "/" }},
+        {{ "key": "{m_esc}│           │\\u001b[11D{{#38;2;{s_rgb}}}  memory{rst}", "type": "memory" }},
+        {{ "key": "{m_esc}╰───────────╯{rst}", "type": "custom" }}
+    ]
+}}"""
+
+    presets["tokyo-night.jsonc"] = f"""{{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {{
+        "source": "arch",
+        "padding": {{ "top": 1, "right": 2 }},
+        "color": {{ "1": "38;2;{p_rgb}", "2": "38;2;{s_rgb}" }}
+    }},
+    "display": {{ "separator": " " }},
+    "modules": [
+        "break",
+        "break",
+        {{ "type": "custom", "format": "{p_esc}╭── \\u001b[1m{s_esc}󰣇 SYSTEM {rst}{p_esc}────────────────────────────────────────────╮{rst}" }},
+        {{ "type": "os", "key": "{p_esc}│{rst} {p_esc}󰣇 os{rst}      {m_esc}::{rst}", "format": "{{3}} {{12}}" }},
+        {{ "type": "kernel", "key": "{p_esc}│{rst} {t_esc} kernel{rst}  {m_esc}::{rst}", "format": "{{2}}" }},
+        {{ "type": "uptime", "key": "{p_esc}│{rst} {s_esc}󰅐 uptime{rst}  {m_esc}::{rst}", "format": "{{2}}h {{3}}m" }},
+        {{ "type": "packages", "key": "{p_esc}│{rst} {p_esc}󰏖 pkgs{rst}    {m_esc}::{rst}" }},
+        {{ "type": "custom", "format": "{p_esc}├── \\u001b[1m{t_esc} ENVIRONMENT {rst}{p_esc}───────────────────────────────────────┤{rst}" }},
+        {{ "type": "wm", "key": "{p_esc}│{rst} {s_esc} wm{rst}      {m_esc}::{rst}", "format": "{{1}}" }},
+        {{ "type": "shell", "key": "{p_esc}│{rst} {p_esc} shell{rst}   {m_esc}::{rst}", "format": "{{1}} {{4}}" }},
+        {{ "type": "terminal", "key": "{p_esc}│{rst} {t_esc} term{rst}    {m_esc}::{rst}", "format": "{{3}}" }},
+        {{ "type": "terminalfont", "key": "{p_esc}│{rst} {s_esc} font{rst}    {m_esc}::{rst}" }},
+        {{ "type": "custom", "format": "{p_esc}├── \\u001b[1m{s_esc}󰍛 HARDWARE {rst}{p_esc}──────────────────────────────────────────┤{rst}" }},
+        {{ "type": "cpu", "key": "{p_esc}│{rst} {p_esc} cpu{rst}     {m_esc}::{rst}", "showPeCoreCount": true }},
+        {{ "type": "memory", "key": "{p_esc}│{rst} {t_esc} ram{rst}     {m_esc}::{rst}", "format": "{{1}} / {{2}} ({{3}})" }},
+        {{ "type": "disk", "key": "{p_esc}│{rst} {s_esc}󰋊 disk{rst}    {m_esc}::{rst}", "folders": "/", "format": "{{1}} / {{2}} ({{3}})" }},
+        {{ "type": "display", "key": "{p_esc}│{rst} {p_esc}󰍹 display{rst} {m_esc}::{rst}", "format": "{{1}}x{{2}} @ {{3}}Hz" }},
+        {{ "type": "custom", "format": "{p_esc}╰────────────────────────────────────────────────────────╯{rst}" }},
+        {{ "type": "custom", "format": "                   {m_esc}■ {rst}{p_esc}■ {rst}{s_esc}■ {rst}{t_esc}■ {rst}{fg_esc}■ {rst}" }}
+    ]
+}}"""
+
+    target_dirs = [Path(HOME) / ".local/share/fastfetch/presets"]
+    dev_presets = Path("/main/Code/shell-ninja/hyprconf-qs/local/share/fastfetch/presets")
+    if dev_presets.is_dir():
+        target_dirs.append(dev_presets)
+
+    for pdir in target_dirs:
+        try:
+            pdir.mkdir(parents=True, exist_ok=True)
+            for fname, content in presets.items():
+                target = pdir / fname
+                target.write_text(content)
+            print(f"Fastfetch presets updated: {pdir}")
+        except Exception as e:
+            print(f"Warning: Failed writing fastfetch presets to {pdir}: {e}", file=sys.stderr)
+
+
 def sync_quickshell_colors(colors):
     """Generate Theme.qml, colors.json, and qmldir for Quickshell components,
     and propagate them to all subdirectories (settings, launcher, launcher-theme, island, lockscreen)."""
@@ -1674,6 +2122,9 @@ def sync_theme(wallpaper_path=None, variant=None):
 
     # Sync minimal New Tab themes for Chromium-based & Firefox-based browsers
     generate_browser_ntp_theme(colors)
+
+    # Sync fastfetch presets to wallpaper palette
+    generate_fastfetch_presets(colors)
 
     # Update Hyprland border colors in-memory via theme.lua (instant, zero compositor shake)
     subprocess.run(["hyprctl", "eval", "local _s, _m = pcall(dofile, os.getenv('HOME') .. '/.hyprconf/hypr/theme.lua'); if _s and _m and _m.apply_theme then _m.apply_theme() end"], capture_output=True)
