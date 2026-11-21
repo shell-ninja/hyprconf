@@ -3,36 +3,36 @@
     "logo": {
         "source": "arch",
         "padding": { "top": 1, "right": 2 },
-        "color": { "1": "38;2;210;124;71", "2": "38;2;205;132;180" }
+        "color": { "1": "38;2;108;135;172", "2": "38;2;205;132;191" }
     },
     "display": {
-        "separator": "  \u001b[38;2;205;132;180m░\u001b[0m  "
+        "separator": "  \u001b[38;2;205;132;191m░\u001b[0m  "
     },
     "modules": [
         "break",
         "break",
         {
             "type": "custom",
-            "format": "\u001b[1m\u001b[38;2;210;124;71m▰▰▰ [ \u001b[38;2;151;175;206mNETRUNNER // ARCH PROTOCOL \u001b[38;2;210;124;71m] ▰▰▰\u001b[0m"
+            "format": "\u001b[1m\u001b[38;2;108;135;172m▰▰▰ [ \u001b[38;2;184;93;86mNETRUNNER // ARCH PROTOCOL \u001b[38;2;108;135;172m] ▰▰▰\u001b[0m"
         },
         {
             "type": "custom",
-            "format": "\u001b[38;2;205;132;180m⚡ STATUS: \u001b[1m\u001b[38;2;210;124;71mONLINE \u001b[0m\u001b[38;2;144;117;100m│ \u001b[38;2;205;132;180mSEC-LEVEL: \u001b[38;2;238;99;114mMAXIMUM\u001b[0m"
+            "format": "\u001b[38;2;205;132;191m⚡ STATUS: \u001b[1m\u001b[38;2;108;135;172mONLINE \u001b[0m\u001b[38;2;100;119;144m│ \u001b[38;2;205;132;191mSEC-LEVEL: \u001b[38;2;238;99;145mMAXIMUM\u001b[0m"
         },
         "break",
-        { "type": "os", "key": "\u001b[38;2;210;124;71m◈ SYSTEM   \u001b[0m", "format": "{3} [{12}]" },
-        { "type": "kernel", "key": "\u001b[38;2;205;132;180m◈ KERNEL   \u001b[0m", "format": "{2}" },
-        { "type": "uptime", "key": "\u001b[38;2;151;175;206m◈ TIME-SYNC\u001b[0m", "format": "{2}h {3}m ACTIVE" },
-        { "type": "packages", "key": "\u001b[38;2;210;124;71m◈ MODULES  \u001b[0m", "format": "{all} LOADED" },
-        { "type": "wm", "key": "\u001b[38;2;205;132;180m◈ INTERFACE\u001b[0m", "format": "{1} (WAYLAND)" },
-        { "type": "shell", "key": "\u001b[38;2;151;175;206m◈ TERMINAL \u001b[0m", "format": "{1} @ kitty" },
-        { "type": "cpu", "key": "\u001b[38;2;210;124;71m◈ CPU-CORE \u001b[0m", "format": "{1}" },
-        { "type": "memory", "key": "\u001b[38;2;205;132;180m◈ RAM-POOL \u001b[0m", "format": "{1} / {2} [{3}]" },
-        { "type": "disk", "key": "\u001b[38;2;151;175;206m◈ NVME-DAT \u001b[0m", "folders": "/", "format": "{1} / {2} [{3}]" },
+        { "type": "os", "key": "\u001b[38;2;108;135;172m◈ SYSTEM   \u001b[0m", "format": "{3} [{12}]" },
+        { "type": "kernel", "key": "\u001b[38;2;205;132;191m◈ KERNEL   \u001b[0m", "format": "{2}" },
+        { "type": "uptime", "key": "\u001b[38;2;184;93;86m◈ TIME-SYNC\u001b[0m", "format": "{2}h {3}m ACTIVE" },
+        { "type": "packages", "key": "\u001b[38;2;108;135;172m◈ MODULES  \u001b[0m", "format": "{all} LOADED" },
+        { "type": "wm", "key": "\u001b[38;2;205;132;191m◈ INTERFACE\u001b[0m", "format": "{1} (WAYLAND)" },
+        { "type": "shell", "key": "\u001b[38;2;184;93;86m◈ TERMINAL \u001b[0m", "format": "{1} @ kitty" },
+        { "type": "cpu", "key": "\u001b[38;2;108;135;172m◈ CPU-CORE \u001b[0m", "format": "{1}" },
+        { "type": "memory", "key": "\u001b[38;2;205;132;191m◈ RAM-POOL \u001b[0m", "format": "{1} / {2} [{3}]" },
+        { "type": "disk", "key": "\u001b[38;2;184;93;86m◈ NVME-DAT \u001b[0m", "folders": "/", "format": "{1} / {2} [{3}]" },
         "break",
         {
             "type": "custom",
-            "format": "\u001b[38;2;210;124;71m▰▰▰▰\u001b[38;2;205;132;180m▰▰▰▰\u001b[38;2;151;175;206m▰▰▰▰\u001b[38;2;144;117;100m▰▰▰▰\u001b[38;2;210;124;71m▰▰\u001b[38;2;205;132;180m▰▰\u001b[38;2;151;175;206m▰▰\u001b[38;2;144;117;100m▰▰\u001b[38;2;210;124;71m▰▰▰▰\u001b[38;2;205;132;180m▰▰▰▰\u001b[0m"
+            "format": "\u001b[38;2;108;135;172m▰▰▰▰\u001b[38;2;205;132;191m▰▰▰▰\u001b[38;2;184;93;86m▰▰▰▰\u001b[38;2;100;119;144m▰▰▰▰\u001b[38;2;108;135;172m▰▰\u001b[38;2;205;132;191m▰▰\u001b[38;2;184;93;86m▰▰\u001b[38;2;100;119;144m▰▰\u001b[38;2;108;135;172m▰▰▰▰\u001b[38;2;205;132;191m▰▰▰▰\u001b[0m"
         }
     ]
 }

@@ -3,18 +3,18 @@
     "logo": {
         "source": "arch_small",
         "padding": { "top": 1 },
-        "color": { "1": "38;2;210;124;71" }
+        "color": { "1": "38;2;108;135;172" }
     },
     "display": { "separator": "  " },
     "modules": [
         "break",
         "title",
-        { "type": "os", "key": "os    ", "keyColor": "38;2;210;124;71" },
-        { "type": "kernel", "key": "kernel", "keyColor": "38;2;151;175;206" },
-        { "type": "host", "format": "{5} {1}", "key": "host  ", "keyColor": "38;2;205;132;180" },
-        { "type": "packages", "format": "{} (pacman)", "key": "pkgs  ", "keyColor": "38;2;210;124;71" },
-        { "type": "uptime", "format": "{2}h {3}m", "key": "uptime", "keyColor": "38;2;151;175;206" },
-        { "type": "memory", "key": "memory", "keyColor": "38;2;205;132;180" },
+        { "type": "os", "key": "os    ", "keyColor": "38;2;108;135;172" },
+        { "type": "kernel", "key": "kernel", "keyColor": "38;2;184;93;86" },
+        { "type": "host", "format": "{5} {1}", "key": "host  ", "keyColor": "38;2;205;132;191" },
+        { "type": "packages", "format": "{} (pacman)", "key": "pkgs  ", "keyColor": "38;2;108;135;172" },
+        { "type": "uptime", "format": "{2}h {3}m", "key": "uptime", "keyColor": "38;2;184;93;86" },
+        { "type": "memory", "key": "memory", "keyColor": "38;2;205;132;191" },
         "break"
     ]
 }
