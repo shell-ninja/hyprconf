@@ -172,67 +172,78 @@ Item {
         // =====================================================================
         Rectangle {
             Layout.fillWidth: true
-            height: 48
+            height: 44
             radius: 14
-            color: Theme.alpha(Theme.surface, 0.60)
+            color: Theme.alpha(Theme.surface, 0.65)
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.25)
+            border.color: Theme.alpha(Theme.accent, 0.20)
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 12
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 10
 
-                // Mode Selector Segmented Pill
-                Row {
-                    spacing: 6
+                // Mode Selector Segmented Capsule
+                Rectangle {
+                    height: 32
+                    radius: 16
+                    color: Theme.alpha(Theme.background, 0.60)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.accent, 0.18)
                     Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: modeRowLayout.implicitWidth + 6
 
-                    Repeater {
-                        model: [
-                            { name: "Canvas Editor", modeIdx: 0, iconSvg: lockscreenRoot.editSvg },
-                            { name: "Live Preview", modeIdx: 1, iconSvg: lockscreenRoot.eyeSvg },
-                            { name: "Widget Controls & BG", modeIdx: 2, iconSvg: lockscreenRoot.slidersSvg }
-                        ]
+                    Row {
+                        id: modeRowLayout
+                        anchors.centerIn: parent
+                        spacing: 3
 
-                        Rectangle {
-                            height: 32
-                            radius: 16
-                            implicitWidth: modeRow.implicitWidth + 24
-                            readonly property bool isSelected: lockscreenRoot.studioMode === modelData.modeIdx
-                            color: isSelected ? Theme.accent : (modeMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.40))
-                            border.width: 1
-                            border.color: isSelected ? Theme.accent : Theme.alpha(Theme.accent, 0.25)
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                        Repeater {
+                            model: [
+                                { name: "Canvas Editor", modeIdx: 0, iconSvg: lockscreenRoot.editSvg },
+                                { name: "Live Preview", modeIdx: 1, iconSvg: lockscreenRoot.eyeSvg },
+                                { name: "Modules & Style", modeIdx: 2, iconSvg: lockscreenRoot.slidersSvg }
+                            ]
 
-                            Row {
-                                id: modeRow
-                                anchors.centerIn: parent
-                                spacing: 6
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 14; height: 14
-                                    source: modelData.iconSvg
-                                    sourceSize: Qt.size(28, 28)
-                                    opacity: parent.parent.isSelected ? 1.0 : 0.80
+                            Rectangle {
+                                height: 26
+                                radius: 13
+                                implicitWidth: modeItemRow.implicitWidth + 20
+                                readonly property bool isSelected: lockscreenRoot.studioMode === modelData.modeIdx
+                                color: isSelected ? Theme.accent : (modeMouse.containsMouse ? Theme.alpha(Theme.surface, 0.80) : "transparent")
+                                border.width: isSelected ? 1 : 0
+                                border.color: Theme.accent
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Row {
+                                    id: modeItemRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Image {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 13; height: 13
+                                        source: modelData.iconSvg
+                                        sourceSize: Qt.size(26, 26)
+                                        opacity: parent.parent.isSelected ? 1.0 : 0.75
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.name
+                                        color: parent.parent.isSelected ? Theme.on_primary : Theme.alpha(Theme.foreground, 0.85)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 11
+                                        font.weight: parent.parent.isSelected ? Font.DemiBold : Font.Normal
+                                    }
                                 }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.name
-                                    color: parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                    font.family: "Outfit"
-                                    font.pixelSize: 11
-                                    font.weight: parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                }
-                            }
 
-                            MouseArea {
-                                id: modeMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: lockscreenRoot.studioMode = modelData.modeIdx
+                                MouseArea {
+                                    id: modeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: lockscreenRoot.studioMode = modelData.modeIdx
+                                }
                             }
                         }
                     }
@@ -240,30 +251,30 @@ Item {
 
                 Item { Layout.fillWidth: true }
 
-                // Quick Action Buttons
+                // Quick Action Buttons Cluster
                 Row {
-                    spacing: 8
+                    spacing: 6
                     Layout.alignment: Qt.AlignVCenter
 
                     // Align Center X
                     Rectangle {
-                        height: 32
-                        radius: 16
-                        implicitWidth: alignCenterRow.implicitWidth + 20
+                        height: 30
+                        radius: 15
+                        implicitWidth: alignCenterRow.implicitWidth + 18
                         visible: lockscreenRoot.studioMode === 0
                         color: alignCenterMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.45)
                         border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.35)
+                        border.color: Theme.alpha(Theme.accent, 0.25)
 
                         Row {
                             id: alignCenterRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 5
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 13; height: 13
+                                width: 12; height: 12
                                 source: lockscreenRoot.alignSvg
-                                sourceSize: Qt.size(26, 26)
+                                sourceSize: Qt.size(24, 24)
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -284,31 +295,31 @@ Item {
                         }
                     }
 
-                    // Stack with Avatar X (Fixes avatar and auth field misalignment!)
+                    // Stack with Avatar
                     Rectangle {
-                        height: 32
-                        radius: 16
-                        implicitWidth: stackAvatarRow.implicitWidth + 20
+                        height: 30
+                        radius: 15
+                        implicitWidth: stackAvatarRow.implicitWidth + 18
                         visible: lockscreenRoot.studioMode === 0
                         color: stackAvatarMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.45)
                         border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.35)
+                        border.color: Theme.alpha(Theme.accent, 0.25)
 
                         Row {
                             id: stackAvatarRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 5
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "⇄"
                                 color: Theme.accent
                                 font.family: "Outfit"
-                                font.pixelSize: 13
+                                font.pixelSize: 12
                                 font.weight: Font.Bold
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "Stack with Avatar"
+                                text: "Stack Auth"
                                 color: Theme.foreground
                                 font.family: "Outfit"
                                 font.pixelSize: 11
@@ -327,28 +338,31 @@ Item {
 
                     // Reset Positions
                     Rectangle {
-                        height: 32
-                        radius: 16
-                        implicitWidth: resetLayoutRow.implicitWidth + 20
+                        height: 30
+                        radius: 15
+                        implicitWidth: resetLayoutRow.implicitWidth + 16
                         visible: lockscreenRoot.studioMode === 0
                         color: resetLayoutMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.45)
                         border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.30)
+                        border.color: Theme.alpha(Theme.accent, 0.25)
 
                         Row {
                             id: resetLayoutRow
                             anchors.centerIn: parent
                             spacing: 5
                             Text {
+                                anchors.verticalCenter: parent.verticalCenter
                                 text: "↺"
                                 color: Theme.accent
                                 font.pixelSize: 12
                             }
                             Text {
+                                anchors.verticalCenter: parent.verticalCenter
                                 text: "Reset"
                                 color: Theme.foreground
                                 font.family: "Outfit"
                                 font.pixelSize: 11
+                                font.weight: Font.Medium
                             }
                         }
 
@@ -361,27 +375,36 @@ Item {
                         }
                     }
 
+                    // Clean Vertical Separator
+                    Rectangle {
+                        width: 1
+                        height: 18
+                        color: Theme.alpha(Theme.foreground, 0.15)
+                        visible: lockscreenRoot.studioMode === 0
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
                     // Apply & Save Lockscreen Changes
                     Rectangle {
-                        height: 32
-                        radius: 16
-                        implicitWidth: saveLockRow.implicitWidth + 24
+                        height: 30
+                        radius: 15
+                        implicitWidth: saveLockRow.implicitWidth + 20
                         color: window.isDirty ? (saveLockMouse.containsMouse ? Theme.primary : Theme.accent) : Theme.alpha(Theme.surface, 0.50)
                         border.width: 1
-                        border.color: window.isDirty ? Theme.accent : Theme.alpha(Theme.accent, 0.30)
-                        opacity: window.isDirty ? 1.0 : 0.8
+                        border.color: window.isDirty ? Theme.accent : Theme.alpha(Theme.accent, 0.25)
+                        opacity: window.isDirty ? 1.0 : 0.85
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         Row {
                             id: saveLockRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 5
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 13
-                                height: 13
+                                width: 12
+                                height: 12
                                 source: lockscreenRoot.saveIconSvg(window.isDirty, window.isDirty ? Theme.on_primary : Theme.accent)
-                                sourceSize: Qt.size(26, 26)
+                                sourceSize: Qt.size(24, 24)
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -404,26 +427,26 @@ Item {
 
                     // Test Live Lockscreen Action Button
                     Rectangle {
-                        height: 32
-                        radius: 16
-                        implicitWidth: testLockRow.implicitWidth + 20
-                        color: testLockMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : Theme.alpha(Theme.accent, 0.20)
+                        height: 30
+                        radius: 15
+                        implicitWidth: testLockRow.implicitWidth + 18
+                        color: testLockMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.accent, 0.18)
                         border.width: 1
                         border.color: Theme.accent
 
                         Row {
                             id: testLockRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 5
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 13; height: 13
+                                width: 12; height: 12
                                 source: lockscreenRoot.lockSvg
-                                sourceSize: Qt.size(26, 26)
+                                sourceSize: Qt.size(24, 24)
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "Test Lockscreen"
+                                text: "Lock Screen"
                                 color: Theme.foreground
                                 font.family: "Outfit"
                                 font.pixelSize: 11
@@ -467,17 +490,32 @@ Item {
                 // 16:9 Landscape Screen Container (Strictly preserves 16:9 aspect ratio)
                 Rectangle {
                     id: canvasContainer
-                    anchors.centerIn: parent
-                    width: Math.min(canvasViewport.width - 24, (canvasViewport.height - 40) * 16.0 / 9.0)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: lockscreenRoot.studioMode === 0
+                        ? Math.max(8, Math.round((canvasViewport.height - ribbonContainer.height - 24 - height) / 2))
+                        : Math.max(8, Math.round((canvasViewport.height - height) / 2))
+                    width: lockscreenRoot.studioMode === 0
+                        ? Math.min(canvasViewport.width - 32, (canvasViewport.height - 76) * 16.0 / 9.0)
+                        : Math.min(canvasViewport.width - 32, (canvasViewport.height - 32) * 16.0 / 9.0)
                     height: width * 9.0 / 16.0
-                    radius: 18
-                    color: Theme.alpha(Theme.surface, 0.60)
+                    radius: 16
+                    color: "#0a0a0f"
                     border.width: 1.5
-                    border.color: Theme.alpha(Theme.accent, 0.40)
+                    border.color: Theme.alpha(Theme.accent, 0.30)
                     clip: false
 
                     // Exactly maps 1920x1080 display space to preview dimensions!
                     readonly property real canvasScale: width / 1920.0
+
+                    // Top center optical ambient sensor dot
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.topMargin: 2
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 5; height: 5; radius: 2.5
+                        color: Theme.alpha(Theme.accent, 0.40)
+                        z: 20
+                    }
 
                     // Inner clipped container for Wallpaper and Vignette so bezel stays neat
                     Item {
@@ -512,49 +550,29 @@ Item {
                         }
                     }
 
-                    // Center Crosshair Magnetic Alignment Guides (Shown only in Canvas Editor mode)
+                    // Center Magnetic Alignment Guides (Clean, Minimal, Non-Obtrusive)
                     Item {
                         anchors.fill: parent
                         visible: lockscreenRoot.studioMode === 0
                         z: 10
+                        opacity: 0.18
 
-                        // Vertical Center Guide Line
+                        // Subtle Vertical Center Axis
                         Rectangle {
-                            x: parent.width / 2
+                            x: Math.round(parent.width / 2)
                             width: 1
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            color: Theme.alpha(Theme.accent, 0.25)
+                            color: Theme.accent
                         }
 
-                        // Horizontal Center Guide Line
+                        // Subtle Horizontal Center Axis
                         Rectangle {
-                            y: parent.height / 2
+                            y: Math.round(parent.height / 2)
                             height: 1
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            color: Theme.alpha(Theme.accent, 0.20)
-                        }
-
-                        // Center 50% Top Badge
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.topMargin: 8
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            height: 18
-                            width: 80
-                            radius: 9
-                            color: Theme.alpha(Theme.background, 0.85)
-                            border.width: 1
-                            border.color: Theme.alpha(Theme.accent, 0.35)
-                            Text {
-                                anchors.centerIn: parent
-                                text: "CENTER (50%)"
-                                color: Theme.accent
-                                font.family: "Outfit"
-                                font.pixelSize: 8
-                                font.weight: Font.DemiBold
-                            }
+                            color: Theme.accent
                         }
                     }
 
@@ -1779,19 +1797,19 @@ Item {
                 Rectangle {
                     id: ribbonContainer
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 8
+                    anchors.bottomMargin: 10
                     anchors.horizontalCenter: parent.horizontalCenter
-                    height: 42
+                    height: 38
 
                     readonly property real availableWidth: canvasViewport.width - 24
-                    readonly property real neededWidth: ribbonRow.implicitWidth + 24
+                    readonly property real neededWidth: ribbonRow.implicitWidth + 20
                     readonly property bool isOverflowing: neededWidth > availableWidth
 
                     width: Math.max(120, Math.min(availableWidth, neededWidth))
-                    radius: 21
-                    color: Theme.alpha(Theme.surface, 0.94)
+                    radius: 19
+                    color: Theme.alpha(Theme.surface, 0.88)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.35)
+                    border.color: Theme.alpha(Theme.accent, 0.22)
                     visible: lockscreenRoot.studioMode === 0
                     z: 50
                     clip: true
@@ -1944,13 +1962,13 @@ Item {
 
                                 Rectangle {
                                     id: chipRect
-                                    height: 30
-                                    radius: 15
-                                    implicitWidth: ribBtnRow.implicitWidth + 16
+                                    height: 28
+                                    radius: 14
+                                    implicitWidth: ribBtnRow.implicitWidth + 18
                                     readonly property bool isSelected: lockscreenRoot.selectedModuleKey === modelData.key
-                                    color: isSelected ? Theme.accent : (ribMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-                                    border.width: isSelected ? 1 : 0
-                                    border.color: Theme.accent
+                                    color: isSelected ? Theme.alpha(Theme.accent, 0.22) : (ribMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
+                                    border.width: 1
+                                    border.color: isSelected ? Theme.accent : (ribMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : "transparent")
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Row {
@@ -1959,17 +1977,17 @@ Item {
                                         spacing: 6
                                         Image {
                                             anchors.verticalCenter: parent.verticalCenter
-                                            width: 12
-                                            height: 12
-                                            source: lockscreenRoot.getElementSvg(modelData.key, chipRect.isSelected ? Theme.on_primary : Theme.accent)
-                                            sourceSize: Qt.size(24, 24)
+                                            width: 13
+                                            height: 13
+                                            source: lockscreenRoot.getElementSvg(modelData.key, chipRect.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.65))
+                                            sourceSize: Qt.size(26, 26)
                                         }
                                         Text {
                                             text: modelData.name
-                                            color: chipRect.isSelected ? Theme.on_primary : Theme.foreground
+                                            color: chipRect.isSelected ? Theme.foreground : Theme.alpha(Theme.foreground, 0.70)
                                             font.family: "Outfit"
                                             font.pixelSize: 11
-                                            font.weight: chipRect.isSelected ? Font.Bold : Font.Normal
+                                            font.weight: chipRect.isSelected ? Font.DemiBold : Font.Normal
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
                                     }
@@ -2057,44 +2075,70 @@ Item {
                 visible: lockscreenRoot.studioMode === 2
                 spacing: 12
 
-                // Sub-category Navigation Tabs
-                Row {
-                    spacing: 8
+                // Sub-category Navigation Capsule Bar
+                Rectangle {
+                    height: 38
+                    radius: 19
+                    color: Theme.alpha(Theme.background, 0.60)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.accent, 0.18)
                     Layout.alignment: Qt.AlignLeft
+                    implicitWidth: catRow.implicitWidth + 8
 
-                    Repeater {
-                        model: [
-                            { name: "Widgets & Backgrounds", catIdx: 0 },
-                            { name: "Clock & Date", catIdx: 1 },
-                            { name: "Avatar Studio", catIdx: 2 },
-                            { name: "Atmosphere & Backdrop", catIdx: 3 }
-                        ]
+                    Row {
+                        id: catRow
+                        anchors.centerIn: parent
+                        spacing: 4
 
-                        Rectangle {
-                            height: 34
-                            radius: 17
-                            implicitWidth: catNameText.implicitWidth + 24
-                            readonly property bool isSelected: lockscreenRoot.controlCategoryTab === modelData.catIdx
-                            color: isSelected ? Theme.accent : (catMouse.containsMouse ? Theme.alpha(Theme.surface, 0.80) : Theme.alpha(Theme.surface, 0.40))
-                            border.width: 1
-                            border.color: isSelected ? Theme.accent : Theme.alpha(Theme.accent, 0.25)
+                        Repeater {
+                            model: [
+                                { name: "Widgets & Surfaces", catIdx: 0, icon: "widgets" },
+                                { name: "Clock & Typography", catIdx: 1, icon: "clock" },
+                                { name: "Avatar & Dynamics", catIdx: 2, icon: "user_avatar" },
+                                { name: "Atmosphere & Blur", catIdx: 3, icon: "backdrop" }
+                            ]
 
-                            Text {
-                                id: catNameText
-                                anchors.centerIn: parent
-                                text: modelData.name
-                                color: parent.isSelected ? Theme.on_primary : Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.weight: parent.isSelected ? Font.DemiBold : Font.Normal
-                            }
+                            Rectangle {
+                                height: 30
+                                radius: 15
+                                implicitWidth: catContentRow.implicitWidth + 24
+                                readonly property bool isSelected: lockscreenRoot.controlCategoryTab === modelData.catIdx
+                                color: isSelected ? Theme.alpha(Theme.accent, 0.22) : (catMouse.containsMouse ? Theme.alpha(Theme.surface, 0.55) : "transparent")
+                                border.width: 1
+                                border.color: isSelected ? Theme.accent : (catMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : "transparent")
 
-                            MouseArea {
-                                id: catMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: lockscreenRoot.controlCategoryTab = modelData.catIdx
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                                Row {
+                                    id: catContentRow
+                                    anchors.centerIn: parent
+                                    spacing: 7
+
+                                    Image {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 13; height: 13
+                                        source: lockscreenRoot.getElementSvg(modelData.icon, isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.70))
+                                        sourceSize: Qt.size(26, 26)
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.name
+                                        color: isSelected ? Theme.foreground : Theme.alpha(Theme.foreground, 0.70)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 12
+                                        font.weight: isSelected ? Font.DemiBold : Font.Normal
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: catMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: lockscreenRoot.controlCategoryTab = modelData.catIdx
+                                }
                             }
                         }
                     }
@@ -2105,9 +2149,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 16
-                    color: Theme.alpha(Theme.surface, 0.45)
+                    color: Theme.alpha(Theme.surface, 0.35)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.25)
+                    border.color: Theme.alpha(Theme.accent, 0.18)
                     clip: true
 
                     ScrollView {
@@ -2125,18 +2169,21 @@ Item {
                                 spacing: 14
                                 visible: lockscreenRoot.controlCategoryTab === 0
 
-                                Text {
-                                    text: "WIDGET VISIBILITY & BACKGROUND SURFACES"
-                                    color: Theme.accent
-                                    font.family: "Outfit"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.5
+                                RowLayout {
+                                    spacing: 8
+                                    Rectangle { width: 4; height: 14; radius: 2; color: Theme.accent }
+                                    Text {
+                                        text: "Widget Visibility & Glass Card Surfaces"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                    }
                                 }
 
                                 Text {
-                                    text: "Configure which widgets appear on the lockscreen and toggle the translucent obsidian glass card background on or off for each module."
-                                    color: Theme.alpha(Theme.foreground, 0.70)
+                                    text: "Configure which widgets appear on the lockscreen and toggle translucent obsidian glass surfaces on or off for each module."
+                                    color: Theme.alpha(Theme.foreground, 0.60)
                                     font.family: "Outfit"
                                     font.pixelSize: 12
                                     Layout.fillWidth: true
@@ -2146,7 +2193,7 @@ Item {
                                 // Grid of all 10 widgets
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: 10
+                                    spacing: 8
 
                                     Repeater {
                                         model: [
@@ -2163,26 +2210,37 @@ Item {
                                         ]
 
                                         Rectangle {
+                                            id: widgetCard
                                             Layout.fillWidth: true
-                                            height: 64
+                                            height: 58
                                             radius: 12
-                                            color: Theme.alpha(Theme.surface, 0.50)
+                                            color: cardHover.containsMouse ? Theme.alpha(Theme.surface, 0.65) : Theme.alpha(Theme.surface, 0.40)
                                             border.width: 1
-                                            border.color: Theme.alpha(Theme.accent, 0.20)
+                                            border.color: cardHover.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.accent, 0.16)
+
+                                            Behavior on color { ColorAnimation { duration: 130 } }
+                                            Behavior on border.color { ColorAnimation { duration: 130 } }
+
+                                            MouseArea {
+                                                id: cardHover
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                acceptedButtons: Qt.NoButton
+                                            }
 
                                             RowLayout {
                                                 anchors.fill: parent
-                                                anchors.leftMargin: 16
-                                                anchors.rightMargin: 16
+                                                anchors.leftMargin: 14
+                                                anchors.rightMargin: 14
                                                 spacing: 14
 
                                                 Rectangle {
                                                     Layout.preferredWidth: 36
                                                     Layout.preferredHeight: 36
                                                     radius: 10
-                                                    color: Theme.alpha(Theme.accent, 0.15)
+                                                    color: Theme.alpha(Theme.accent, 0.12)
                                                     border.width: 1
-                                                    border.color: Theme.alpha(Theme.accent, 0.30)
+                                                    border.color: Theme.alpha(Theme.accent, 0.25)
 
                                                     Image {
                                                         anchors.centerIn: parent
@@ -2195,7 +2253,7 @@ Item {
 
                                                 Column {
                                                     Layout.fillWidth: true
-                                                    spacing: 3
+                                                    spacing: 2
                                                     Text {
                                                         text: modelData.name
                                                         color: Theme.foreground
@@ -2205,7 +2263,7 @@ Item {
                                                     }
                                                     Text {
                                                         text: modelData.desc
-                                                        color: Theme.alpha(Theme.foreground, 0.60)
+                                                        color: Theme.alpha(Theme.foreground, 0.55)
                                                         font.family: "Outfit"
                                                         font.pixelSize: 11
                                                         elide: Text.ElideRight
@@ -2213,15 +2271,18 @@ Item {
                                                     }
                                                 }
 
-                                                // Background Surface Toggle
+                                                // Background Surface Toggle Glass Chip
                                                 Rectangle {
-                                                    height: 30
-                                                    radius: 15
-                                                    implicitWidth: bgBtnRow.implicitWidth + 18
+                                                    height: 28
+                                                    radius: 14
+                                                    implicitWidth: bgBtnRow.implicitWidth + 20
                                                     readonly property bool bgActive: lockscreenRoot.getWidgetBackground(modelData.key)
-                                                    color: bgActive ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.surface, 0.70)
+                                                    color: bgActive ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.surface, 0.50)
                                                     border.width: 1
-                                                    border.color: bgActive ? Theme.accent : Theme.alpha(Theme.accent, 0.25)
+                                                    border.color: bgActive ? Theme.accent : Theme.alpha(Theme.accent, 0.20)
+
+                                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                                    Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                                     Row {
                                                         id: bgBtnRow
@@ -2231,12 +2292,13 @@ Item {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             width: 12
                                                             height: 12
-                                                            source: lockscreenRoot.cardBgSvg(parent.parent.bgActive ? Theme.accent : Theme.alpha(Theme.foreground, 0.60))
+                                                            source: lockscreenRoot.cardBgSvg(parent.parent.bgActive ? Theme.accent : Theme.alpha(Theme.foreground, 0.50))
                                                             sourceSize: Qt.size(24, 24)
                                                         }
                                                         Text {
-                                                            text: "Card BG: " + (parent.parent.bgActive ? "ON" : "OFF")
-                                                            color: parent.parent.bgActive ? Theme.accent : Theme.alpha(Theme.foreground, 0.70)
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: "Card Glass: " + (parent.parent.bgActive ? "ON" : "OFF")
+                                                            color: parent.parent.bgActive ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
                                                             font.family: "Outfit"
                                                             font.pixelSize: 10
                                                             font.weight: Font.DemiBold
@@ -2284,186 +2346,277 @@ Item {
                                 spacing: 14
                                 visible: lockscreenRoot.controlCategoryTab === 1
 
-                                Text {
-                                    text: "CLOCK FORMAT & TYPOGRAPHY"
-                                    color: Theme.accent
-                                    font.family: "Outfit"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.5
-                                }
-
                                 RowLayout {
-                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Rectangle { width: 4; height: 14; radius: 2; color: Theme.accent }
                                     Text {
-                                        Layout.fillWidth: true
-                                        text: "Typography Preset"
+                                        text: "Clock Typography & Format"
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        font.weight: Font.DemiBold
                                     }
-                                    ModernDropdown {
-                                        implicitWidth: 170
-                                        implicitHeight: 32
-                                        readonly property var keyToLabel: ({
-                                            "editorial_split": "Editorial Split",
-                                            "classic": "Classic",
-                                            "mono_telemetry": "Mono Telemetry",
-                                            "minimal_pill": "Minimal Pill"
-                                        })
-                                        readonly property var labelToKey: ({
-                                            "Editorial Split": "editorial_split",
-                                            "Classic": "classic",
-                                            "Mono Telemetry": "mono_telemetry",
-                                            "Minimal Pill": "minimal_pill"
-                                        })
-                                        model: ["Editorial Split", "Classic", "Mono Telemetry", "Minimal Pill"]
-                                        currentValue: {
-                                            var p = (window.config.clock && window.config.clock.preset) ? String(window.config.clock.preset) : "editorial_split"
-                                            return keyToLabel[p] || "Editorial Split"
+                                }
+
+                                // Card: Typography & Display Options
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: clockOptCol.implicitHeight + 28
+                                    radius: 12
+                                    color: Theme.alpha(Theme.surface, 0.40)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.16)
+
+                                    ColumnLayout {
+                                        id: clockOptCol
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 12
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text { text: "Typography Preset"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Text { text: "Font style, casing, and alignment layout"; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 10 }
+                                            }
+                                            ModernDropdown {
+                                                implicitWidth: 160
+                                                implicitHeight: 32
+                                                readonly property var keyToLabel: ({
+                                                    "editorial_split": "Editorial Split",
+                                                    "classic": "Classic",
+                                                    "mono_telemetry": "Mono Telemetry",
+                                                    "minimal_pill": "Minimal Pill"
+                                                })
+                                                readonly property var labelToKey: ({
+                                                    "Editorial Split": "editorial_split",
+                                                    "Classic": "classic",
+                                                    "Mono Telemetry": "mono_telemetry",
+                                                    "Minimal Pill": "minimal_pill"
+                                                })
+                                                model: ["Editorial Split", "Classic", "Mono Telemetry", "Minimal Pill"]
+                                                currentValue: {
+                                                    var p = (window.config.clock && window.config.clock.preset) ? String(window.config.clock.preset) : "editorial_split"
+                                                    return keyToLabel[p] || "Editorial Split"
+                                                }
+                                                onSelected: function(val) {
+                                                    if (!window.config.clock) window.config.clock = {}
+                                                    window.config.clock.preset = labelToKey[val] || "editorial_split"
+                                                    window.markDirty()
+                                                }
+                                            }
                                         }
-                                        onSelected: function(val) {
-                                            if (!window.config.clock) window.config.clock = {}
-                                            window.config.clock.preset = labelToKey[val] || "editorial_split"
-                                            window.markDirty()
+
+                                        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.alpha(Theme.accent, 0.08) }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text { text: "24-Hour Time Format"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Text { text: "Switch between 12-hour AM/PM and standard 24-hour cycle"; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 10 }
+                                            }
+                                            CapsuleSwitch {
+                                                checked: Boolean(window.config.clock && window.config.clock.format_24h)
+                                                onToggled: {
+                                                    if (!window.config.clock) window.config.clock = {}
+                                                    window.config.clock.format_24h = checked
+                                                    window.markDirty()
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            Layout.fillWidth: true; height: 1; color: Theme.alpha(Theme.accent, 0.08)
+                                            visible: !Boolean(window.config.clock && window.config.clock.format_24h)
+                                        }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            visible: !Boolean(window.config.clock && window.config.clock.format_24h)
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text { text: "Show AM / PM Marker"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Text { text: "Display ambient AM/PM meridian badge"; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 10 }
+                                            }
+                                            CapsuleSwitch {
+                                                checked: Boolean(window.config.clock && window.config.clock.show_am_pm)
+                                                onToggled: {
+                                                    if (!window.config.clock) window.config.clock = {}
+                                                    window.config.clock.show_am_pm = checked
+                                                    window.markDirty()
+                                                }
+                                            }
                                         }
                                     }
                                 }
 
-                                RowLayout {
+                                // Card: Typography Proportions
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: "Use 24-Hour Time Format"
-                                        color: Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                    }
-                                    CapsuleSwitch {
-                                        checked: Boolean(window.config.clock && window.config.clock.format_24h)
-                                        onToggled: {
-                                            if (!window.config.clock) window.config.clock = {}
-                                            window.config.clock.format_24h = checked
-                                            window.markDirty()
-                                        }
-                                    }
-                                }
+                                    implicitHeight: clockPropCol.implicitHeight + 28
+                                    radius: 12
+                                    color: Theme.alpha(Theme.surface, 0.40)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.16)
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    visible: !Boolean(window.config.clock && window.config.clock.format_24h)
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: "Show AM / PM Marker"
-                                        color: Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                    }
-                                    CapsuleSwitch {
-                                        checked: Boolean(window.config.clock && window.config.clock.show_am_pm)
-                                        onToggled: {
-                                            if (!window.config.clock) window.config.clock = {}
-                                            window.config.clock.show_am_pm = checked
-                                            window.markDirty()
-                                        }
-                                    }
-                                }
+                                    ColumnLayout {
+                                        id: clockPropCol
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 8
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 4
-                                    RowLayout {
-                                        Text { text: "Clock Font Size"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                        Item { Layout.fillWidth: true }
-                                        Text { text: Math.round(clockSizeSlider.value) + " px"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                    }
-                                    Slider {
-                                        id: clockSizeSlider
-                                        Layout.fillWidth: true
-                                        from: 48
-                                        to: 140
-                                        value: (window.config.clock && window.config.clock.size) ? window.config.clock.size : 84
-                                        onMoved: {
-                                            if (!window.config.clock) window.config.clock = {}
-                                            window.config.clock.size = Math.round(value)
-                                            window.markDirty()
+                                        RowLayout {
+                                            Text { text: "Base Clock Font Size"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                            Item { Layout.fillWidth: true }
+                                            Text { text: Math.round(clockSizeSlider.value) + " px"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Bold }
+                                        }
+
+                                        ModernSlider {
+                                            id: clockSizeSlider
+                                            Layout.fillWidth: true
+                                            from: 48
+                                            to: 140
+                                            value: (window.config.clock && window.config.clock.size) ? window.config.clock.size : 84
+                                            onMoved: {
+                                                if (!window.config.clock) window.config.clock = {}
+                                                window.config.clock.size = Math.round(value)
+                                                window.markDirty()
+                                            }
                                         }
                                     }
                                 }
                             }
 
-                            // ── SUB-TAB 2: AVATAR STUDIO ─────────────────────
+                            // ── SUB-TAB 2: AVATAR & CELESTIAL DYNAMICS ─────────
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 14
                                 visible: lockscreenRoot.controlCategoryTab === 2
 
-                                Text {
-                                    text: "AVATAR SIZE & CELESTIAL ANIMATIONS"
-                                    color: Theme.accent
-                                    font.family: "Outfit"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.5
+                                RowLayout {
+                                    spacing: 8
+                                    Rectangle { width: 4; height: 14; radius: 2; color: Theme.accent }
+                                    Text {
+                                        text: "Avatar Geometry & Celestial Aura"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                    }
                                 }
 
-                                ColumnLayout {
+                                // Card: Dimensions
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    spacing: 4
-                                    RowLayout {
-                                        Text { text: "Avatar Base Diameter"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                        Item { Layout.fillWidth: true }
-                                        Text { text: Math.round(avatarSizeSlider.value) + " px"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                    }
-                                    Slider {
-                                        id: avatarSizeSlider
-                                        Layout.fillWidth: true
-                                        from: 70
-                                        to: 180
-                                        value: (window.config.avatar && window.config.avatar.size) ? window.config.avatar.size : 116
-                                        onMoved: {
-                                            if (!window.config.avatar) window.config.avatar = {}
-                                            window.config.avatar.size = Math.round(value)
-                                            window.markDirty()
+                                    implicitHeight: avatarDimCol.implicitHeight + 28
+                                    radius: 12
+                                    color: Theme.alpha(Theme.surface, 0.40)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.16)
+
+                                    ColumnLayout {
+                                        id: avatarDimCol
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 8
+
+                                        RowLayout {
+                                            Text { text: "Avatar Base Diameter"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                            Item { Layout.fillWidth: true }
+                                            Text { text: Math.round(avatarSizeSlider.value) + " px"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Bold }
+                                        }
+
+                                        ModernSlider {
+                                            id: avatarSizeSlider
+                                            Layout.fillWidth: true
+                                            from: 70
+                                            to: 180
+                                            value: (window.config.avatar && window.config.avatar.size) ? window.config.avatar.size : 116
+                                            onMoved: {
+                                                if (!window.config.avatar) window.config.avatar = {}
+                                                window.config.avatar.size = Math.round(value)
+                                                window.markDirty()
+                                            }
                                         }
                                     }
                                 }
 
-                                RowLayout {
+                                // Card: Celestial Animations
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    Text { Layout.fillWidth: true; text: "Breathing Pulse Animation"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                    CapsuleSwitch {
-                                        checked: Boolean(window.config.avatar && window.config.avatar.breathing_enabled)
-                                        onToggled: {
-                                            if (!window.config.avatar) window.config.avatar = {}
-                                            window.config.avatar.breathing_enabled = checked
-                                            window.markDirty()
-                                        }
-                                    }
-                                }
+                                    implicitHeight: avatarAnimCol.implicitHeight + 28
+                                    radius: 12
+                                    color: Theme.alpha(Theme.surface, 0.40)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.16)
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text { Layout.fillWidth: true; text: "Celestial Orbit Ring & Satellites"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                    CapsuleSwitch {
-                                        checked: Boolean(window.config.avatar && window.config.avatar.orbit_satellites_enabled)
-                                        onToggled: {
-                                            if (!window.config.avatar) window.config.avatar = {}
-                                            window.config.avatar.orbit_satellites_enabled = checked
-                                            window.markDirty()
-                                        }
-                                    }
-                                }
+                                    ColumnLayout {
+                                        id: avatarAnimCol
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 12
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text { Layout.fillWidth: true; text: "Luminescent Aurora Halo Glow"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                    CapsuleSwitch {
-                                        checked: Boolean(window.config.avatar && window.config.avatar.glow_enabled)
-                                        onToggled: {
-                                            if (!window.config.avatar) window.config.avatar = {}
-                                            window.config.avatar.glow_enabled = checked
-                                            window.markDirty()
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text { text: "Breathing Pulse Animation"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Text { text: "Subtle rhythmic scale pulsing when idle"; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 10 }
+                                            }
+                                            CapsuleSwitch {
+                                                checked: Boolean(window.config.avatar && window.config.avatar.breathing_enabled)
+                                                onToggled: {
+                                                    if (!window.config.avatar) window.config.avatar = {}
+                                                    window.config.avatar.breathing_enabled = checked
+                                                    window.markDirty()
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.alpha(Theme.accent, 0.08) }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text { text: "Celestial Orbit Ring & Satellites"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Text { text: "Continuous orbital rings with drifting satellite particle sparks"; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 10 }
+                                            }
+                                            CapsuleSwitch {
+                                                checked: Boolean(window.config.avatar && window.config.avatar.orbit_satellites_enabled)
+                                                onToggled: {
+                                                    if (!window.config.avatar) window.config.avatar = {}
+                                                    window.config.avatar.orbit_satellites_enabled = checked
+                                                    window.markDirty()
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.alpha(Theme.accent, 0.08) }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Column {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text { text: "Luminescent Aurora Halo Glow"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Text { text: "Gentle chromatic aura halo behind the user avatar portrait"; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 10 }
+                                            }
+                                            CapsuleSwitch {
+                                                checked: Boolean(window.config.avatar && window.config.avatar.glow_enabled)
+                                                onToggled: {
+                                                    if (!window.config.avatar) window.config.avatar = {}
+                                                    window.config.avatar.glow_enabled = checked
+                                                    window.markDirty()
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -2475,77 +2628,100 @@ Item {
                                 spacing: 14
                                 visible: lockscreenRoot.controlCategoryTab === 3
 
-                                Text {
-                                    text: "BACKDROP BLUR & VIGNETTE ATMOSPHERE"
-                                    color: Theme.accent
-                                    font.family: "Outfit"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.5
+                                RowLayout {
+                                    spacing: 8
+                                    Rectangle { width: 4; height: 14; radius: 2; color: Theme.accent }
+                                    Text {
+                                        text: "Cinematic Atmosphere & Backdrop Optics"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                    }
                                 }
 
-                                ColumnLayout {
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    spacing: 4
-                                    RowLayout {
-                                        Text { text: "Wallpaper Gaussian Blur"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                        Item { Layout.fillWidth: true }
-                                        Text { text: Math.round(blurSlider.value * 100) + "%"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                    }
-                                    Slider {
-                                        id: blurSlider
-                                        Layout.fillWidth: true
-                                        from: 0.0
-                                        to: 1.0
-                                        value: (window.config.backdrop && window.config.backdrop.blur !== undefined) ? window.config.backdrop.blur : 0.65
-                                        onMoved: {
-                                            if (!window.config.backdrop) window.config.backdrop = {}
-                                            window.config.backdrop.blur = value
-                                            window.markDirty()
+                                    implicitHeight: atmosCol.implicitHeight + 28
+                                    radius: 12
+                                    color: Theme.alpha(Theme.surface, 0.40)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.16)
+
+                                    ColumnLayout {
+                                        id: atmosCol
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 14
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            RowLayout {
+                                                Text { text: "Wallpaper Gaussian Blur"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Item { Layout.fillWidth: true }
+                                                Text { text: Math.round(blurSlider.value * 100) + "%"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Bold }
+                                            }
+                                            ModernSlider {
+                                                id: blurSlider
+                                                Layout.fillWidth: true
+                                                from: 0.0
+                                                to: 1.0
+                                                value: (window.config.backdrop && window.config.backdrop.blur !== undefined) ? window.config.backdrop.blur : 0.65
+                                                onMoved: {
+                                                    if (!window.config.backdrop) window.config.backdrop = {}
+                                                    window.config.backdrop.blur = value
+                                                    window.markDirty()
+                                                }
+                                            }
                                         }
-                                    }
-                                }
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 4
-                                    RowLayout {
-                                        Text { text: "Vignette Edge Falloff"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                        Item { Layout.fillWidth: true }
-                                        Text { text: Math.round(vignetteSlider.value * 100) + "%"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                    }
-                                    Slider {
-                                        id: vignetteSlider
-                                        Layout.fillWidth: true
-                                        from: 0.0
-                                        to: 1.0
-                                        value: (window.config.backdrop && window.config.backdrop.vignette !== undefined) ? window.config.backdrop.vignette : 0.60
-                                        onMoved: {
-                                            if (!window.config.backdrop) window.config.backdrop = {}
-                                            window.config.backdrop.vignette = value
-                                            window.markDirty()
+                                        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.alpha(Theme.accent, 0.08) }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            RowLayout {
+                                                Text { text: "Vignette Edge Falloff"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Item { Layout.fillWidth: true }
+                                                Text { text: Math.round(vignetteSlider.value * 100) + "%"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Bold }
+                                            }
+                                            ModernSlider {
+                                                id: vignetteSlider
+                                                Layout.fillWidth: true
+                                                from: 0.0
+                                                to: 1.0
+                                                value: (window.config.backdrop && window.config.backdrop.vignette !== undefined) ? window.config.backdrop.vignette : 0.60
+                                                onMoved: {
+                                                    if (!window.config.backdrop) window.config.backdrop = {}
+                                                    window.config.backdrop.vignette = value
+                                                    window.markDirty()
+                                                }
+                                            }
                                         }
-                                    }
-                                }
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 4
-                                    RowLayout {
-                                        Text { text: "Atmospheric Dimming"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                        Item { Layout.fillWidth: true }
-                                        Text { text: Math.round(dimmingSlider.value * 100) + "%"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                    }
-                                    Slider {
-                                        id: dimmingSlider
-                                        Layout.fillWidth: true
-                                        from: 0.0
-                                        to: 0.80
-                                        value: (window.config.backdrop && window.config.backdrop.dimming !== undefined) ? window.config.backdrop.dimming : 0.20
-                                        onMoved: {
-                                            if (!window.config.backdrop) window.config.backdrop = {}
-                                            window.config.backdrop.dimming = value
-                                            window.markDirty()
+                                        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.alpha(Theme.accent, 0.08) }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            RowLayout {
+                                                Text { text: "Atmospheric Dimming"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Medium }
+                                                Item { Layout.fillWidth: true }
+                                                Text { text: Math.round(dimmingSlider.value * 100) + "%"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Bold }
+                                            }
+                                            ModernSlider {
+                                                id: dimmingSlider
+                                                Layout.fillWidth: true
+                                                from: 0.0
+                                                to: 0.80
+                                                value: (window.config.backdrop && window.config.backdrop.dimming !== undefined) ? window.config.backdrop.dimming : 0.20
+                                                onMoved: {
+                                                    if (!window.config.backdrop) window.config.backdrop = {}
+                                                    window.config.backdrop.dimming = value
+                                                    window.markDirty()
+                                                }
+                                            }
                                         }
                                     }
                                 }

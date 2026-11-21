@@ -117,11 +117,14 @@ FloatingWindow {
             }
             window.visible = true
         }
-        function openLockscreenSettings() {
+        function openLockscreenSettings(catIdx: int) {
             window.activeRootNav = 4
             window.activeSection = 9
             if (typeof lockscreenSection !== "undefined" && lockscreenSection) {
                 lockscreenSection.studioMode = 2
+                if (catIdx !== undefined && catIdx >= 0) {
+                    lockscreenSection.controlCategoryTab = catIdx
+                }
             }
             window.visible = true
         }

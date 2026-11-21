@@ -69,6 +69,25 @@ Item {
         return { key: key, name: key.toUpperCase() }
     }
 
+    readonly property int currentLayerIndex: {
+        for (var i = 0; i < layerList.length; i++) {
+            if (layerList[i].key === selectedModuleKey) return i
+        }
+        return 0
+    }
+
+    function selectPreviousLayer() {
+        var idx = (currentLayerIndex - 1 + layerList.length) % layerList.length
+        selectedModuleKey = layerList[idx].key
+        moduleSelected(selectedModuleKey)
+    }
+
+    function selectNextLayer() {
+        var idx = (currentLayerIndex + 1) % layerList.length
+        selectedModuleKey = layerList[idx].key
+        moduleSelected(selectedModuleKey)
+    }
+
     function cardBgSvg(strokeColor) {
         var c = strokeColor || Theme.accent
         return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>')
@@ -434,103 +453,112 @@ Item {
             visible: !inspectorRoot.collapsed
             spacing: 10
 
-            // ── HEADER: TITLE & COLLAPSE / RESET ─────────────────────────────
-            RowLayout {
+            // ── MODERN INSPECTOR HEADER ───────────────────────────────────────
+            Rectangle {
                 Layout.fillWidth: true
-                spacing: 8
+                height: 48
+                radius: 12
+                color: Theme.alpha(Theme.surface, 0.55)
+                border.width: 1
+                border.color: Theme.alpha(Theme.accent, 0.20)
 
-                Rectangle {
-                    width: 26; height: 26; radius: 13
-                    color: Theme.alpha(Theme.accent, 0.20)
-                    border.width: 1; border.color: Theme.accent
-                    Image {
-                        anchors.centerIn: parent
-                        width: 14
-                        height: 14
-                        source: inspectorRoot.getElementSvg(inspectorRoot.selectedModuleKey, Theme.accent)
-                        sourceSize: Qt.size(28, 28)
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    Rectangle {
+                        width: 30; height: 30; radius: 8
+                        color: Theme.alpha(Theme.accent, 0.16)
+                        border.width: 1; border.color: Theme.alpha(Theme.accent, 0.35)
+                        Image {
+                            anchors.centerIn: parent
+                            width: 15; height: 15
+                            source: inspectorRoot.getElementSvg(inspectorRoot.selectedModuleKey, Theme.accent)
+                            sourceSize: Qt.size(30, 30)
+                        }
                     }
-                }
 
-                Column {
-                    Layout.fillWidth: true
-                    spacing: 1
-                    Text {
-                        text: "STUDIO INSPECTOR"
-                        color: Theme.alpha(Theme.accent, 0.85)
-                        font.family: "Outfit"
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.5
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        Text {
+                            text: inspectorRoot.getLayerMeta(inspectorRoot.selectedModuleKey).name
+                            color: Theme.foreground
+                            font.family: "Outfit"
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: "Layer " + (inspectorRoot.currentLayerIndex + 1) + " of " + inspectorRoot.layerList.length
+                            color: Theme.alpha(Theme.accent, 0.85)
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 9
+                            font.weight: Font.Medium
+                        }
                     }
-                    Text {
-                        text: inspectorRoot.getLayerMeta(inspectorRoot.selectedModuleKey).name
-                        color: Theme.foreground
-                        font.family: "Outfit"
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                        width: parent.width
-                    }
-                }
 
-                // Collapse Button
-                Rectangle {
-                    width: 28; height: 28; radius: 14
-                    color: collapseMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.40)
-                    border.width: 1; border.color: Theme.alpha(Theme.accent, 0.25)
-                    Text {
-                        anchors.centerIn: parent
-                        text: "⇤"
-                        color: Theme.foreground
-                        font.pixelSize: 13
-                        font.weight: Font.Bold
-                    }
-                    MouseArea {
-                        id: collapseMouse
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: inspectorRoot.collapsed = true
-                    }
-                }
-            }
-
-            // ── QUICK LAYER SELECTOR DROPDOWN ────────────────────────────────
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-
-                Text {
-                    text: "Layer:"
-                    color: Theme.alpha(Theme.foreground, 0.60)
-                    font.family: "Outfit"
-                    font.pixelSize: 11
-                    font.weight: Font.Medium
-                }
-
-                ModernDropdown {
-                    Layout.fillWidth: true
-                    implicitHeight: 30
-                    model: [
-                        "Clock & Date",
-                        "User Avatar",
-                        "Username",
-                        "Password Input",
-                        "Weather Capsule",
-                        "System Stats",
-                        "Audio Visualizer",
-                        "Quote Pill",
-                        "Session Lock",
-                        "Atmosphere & Backdrop"
-                    ]
-                    currentValue: inspectorRoot.getLayerMeta(inspectorRoot.selectedModuleKey).name
-                    onSelected: function(val) {
-                        for (var i = 0; i < inspectorRoot.layerList.length; i++) {
-                            if (inspectorRoot.layerList[i].name === val) {
-                                inspectorRoot.selectedModuleKey = inspectorRoot.layerList[i].key
-                                inspectorRoot.moduleSelected(inspectorRoot.selectedModuleKey)
-                                break
+                    // Layer Prev / Next Navigation Arrows
+                    Row {
+                        spacing: 2
+                        Rectangle {
+                            width: 24; height: 24; radius: 6
+                            color: prevMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "‹"
+                                color: Theme.foreground
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
                             }
+                            MouseArea {
+                                id: prevMouse
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: inspectorRoot.selectPreviousLayer()
+                            }
+                        }
+                        Rectangle {
+                            width: 24; height: 24; radius: 6
+                            color: nextMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "›"
+                                color: Theme.foreground
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
+                            }
+                            MouseArea {
+                                id: nextMouse
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: inspectorRoot.selectNextLayer()
+                            }
+                        }
+                    }
+
+                    // Collapse Button
+                    Rectangle {
+                        width: 26; height: 26; radius: 8
+                        color: collapseMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : Theme.alpha(Theme.surface, 0.60)
+                        border.width: 1; border.color: Theme.alpha(Theme.accent, 0.20)
+                        Text {
+                            anchors.centerIn: parent
+                            text: "⇤"
+                            color: Theme.foreground
+                            font.pixelSize: 11
+                            font.weight: Font.Bold
+                        }
+                        MouseArea {
+                            id: collapseMouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: inspectorRoot.collapsed = true
                         }
                     }
                 }
@@ -539,11 +567,11 @@ Item {
             // ── MODULE QUICK ACTIONS (Visible, Background, Center X) ─────────
             Rectangle {
                 Layout.fillWidth: true
-                height: 38
+                height: 36
                 radius: 10
-                color: Theme.alpha(Theme.surface, 0.50)
+                color: Theme.alpha(Theme.surface, 0.45)
                 border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.20)
+                border.color: Theme.alpha(Theme.accent, 0.16)
                 visible: inspectorRoot.selectedModuleKey !== "backdrop"
 
                 RowLayout {
@@ -566,7 +594,7 @@ Item {
                         }
                         CapsuleSwitch {
                             anchors.verticalCenter: parent.verticalCenter
-                            scale: 0.85
+                            scale: 0.82
                             checked: inspectorRoot.getModuleEnabled(inspectorRoot.selectedModuleKey)
                             onToggled: inspectorRoot.setModuleEnabled(inspectorRoot.selectedModuleKey, checked)
                         }
@@ -580,9 +608,9 @@ Item {
                         radius: 12
                         implicitWidth: bgRow.implicitWidth + 14
                         readonly property bool bgOn: inspectorRoot.getWidgetBackground(inspectorRoot.selectedModuleKey)
-                        color: bgOn ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.surface, 0.60)
+                        color: bgOn ? Theme.alpha(Theme.accent, 0.30) : Theme.alpha(Theme.surface, 0.60)
                         border.width: 1
-                        border.color: bgOn ? Theme.accent : Theme.alpha(Theme.accent, 0.25)
+                        border.color: bgOn ? Theme.accent : Theme.alpha(Theme.accent, 0.20)
 
                         Row {
                             id: bgRow
@@ -620,7 +648,7 @@ Item {
                         radius: 12
                         implicitWidth: centerXRow.implicitWidth + 14
                         color: cXMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.60)
-                        border.width: 1; border.color: Theme.alpha(Theme.accent, 0.30)
+                        border.width: 1; border.color: Theme.alpha(Theme.accent, 0.25)
 
                         Row {
                             id: centerXRow
@@ -676,8 +704,8 @@ Item {
                             Layout.fillWidth: true
                             height: 64
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -685,12 +713,12 @@ Item {
                                 spacing: 4
 
                                 Text {
-                                    text: "PRESET TEMPLATES"
+                                    text: "Preset Templates"
                                     color: Theme.alpha(Theme.accent, 0.90)
                                     font.family: "Outfit"
                                     font.pixelSize: 9
                                     font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -740,8 +768,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: hoursCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: hoursCol
@@ -750,12 +778,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "HOURS TYPOGRAPHY"
+                                    text: "Hours Typography"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -835,8 +863,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: minsCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: minsCol
@@ -845,12 +873,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "MINUTES TYPOGRAPHY"
+                                    text: "Minutes Typography"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -930,8 +958,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: sepCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: sepCol
@@ -940,12 +968,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "SEPARATOR & COLON"
+                                    text: "Separator & Colon"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -1029,8 +1057,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: linesCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: linesCol
@@ -1042,12 +1070,12 @@ Item {
                                     Layout.fillWidth: true
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "DIVIDER LINES"
+                                        text: "Divider Lines"
                                         color: Theme.accent
                                         font.family: "Outfit"
                                         font.pixelSize: 10
                                         font.weight: Font.Bold
-                                        font.letterSpacing: 1.2
+                                        font.letterSpacing: 0.5
                                     }
                                     CapsuleSwitch {
                                         checked: inspectorRoot.getClockProp("show_line", true)
@@ -1144,8 +1172,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: circCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: circCol
@@ -1157,12 +1185,12 @@ Item {
                                     Layout.fillWidth: true
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "CIRCLES & DOTS"
+                                        text: "Accent Circles & Dots"
                                         color: Theme.accent
                                         font.family: "Outfit"
                                         font.pixelSize: 10
                                         font.weight: Font.Bold
-                                        font.letterSpacing: 1.2
+                                        font.letterSpacing: 0.5
                                     }
                                     CapsuleSwitch {
                                         checked: inspectorRoot.getClockProp("show_circle", false)
@@ -1234,8 +1262,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: dateCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: dateCol
@@ -1247,12 +1275,12 @@ Item {
                                     Layout.fillWidth: true
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "DATE & CALENDAR"
+                                        text: "Date & Calendar"
                                         color: Theme.accent
                                         font.family: "Outfit"
                                         font.pixelSize: 10
                                         font.weight: Font.Bold
-                                        font.letterSpacing: 1.2
+                                        font.letterSpacing: 0.5
                                     }
                                     CapsuleSwitch {
                                         checked: inspectorRoot.getDateProp("enabled", true)
@@ -1351,8 +1379,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: ampmCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: ampmCol
@@ -1361,12 +1389,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "AM / PM MARKER & 24H"
+                                    text: "AM / PM & 24-Hour"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -1416,8 +1444,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: surfCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: surfCol
@@ -1429,12 +1457,12 @@ Item {
                                     Layout.fillWidth: true
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "OBSIDIAN GLASS PLATE"
+                                        text: "Glass Surface Plate"
                                         color: Theme.accent
                                         font.family: "Outfit"
                                         font.pixelSize: 10
                                         font.weight: Font.Bold
-                                        font.letterSpacing: 1.2
+                                        font.letterSpacing: 0.5
                                     }
                                     CapsuleSwitch {
                                         checked: inspectorRoot.getWidgetBackground("clock")
@@ -1506,8 +1534,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: avCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: avCol
@@ -1516,12 +1544,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "AVATAR SIZE & CELESTIAL AURA"
+                                    text: "Avatar Dimensions & Aura"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 ColumnLayout {
@@ -1583,8 +1611,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: unCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: unCol
@@ -1593,12 +1621,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "USERNAME TYPOGRAPHY"
+                                    text: "Username Typography"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -1664,8 +1692,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: inCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: inCol
@@ -1674,12 +1702,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "PASSWORD INPUT CAPSULE"
+                                    text: "Password Input Capsule"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 ColumnLayout {
@@ -1748,8 +1776,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: wtCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: wtCol
@@ -1758,12 +1786,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "WEATHER CAPSULE"
+                                    text: "Weather Capsule"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -1812,8 +1840,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: vizCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: vizCol
@@ -1822,12 +1850,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "AUDIO VISUALIZER"
+                                    text: "Audio Spectrum Visualizer"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -1902,8 +1930,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: statsCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: statsCol
@@ -1912,12 +1940,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "SYSTEM STATS GRAPH"
+                                    text: "System Stats Telemetry"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -1983,8 +2011,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: quoteCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: quoteCol
@@ -1993,12 +2021,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "INSPIRATIONAL QUOTE"
+                                    text: "Inspirational Quote Pill"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 ColumnLayout {
@@ -2062,8 +2090,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: lockCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: lockCol
@@ -2072,12 +2100,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "SESSION LOCK BADGE"
+                                    text: "Session Lock Badge"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 RowLayout {
@@ -2124,8 +2152,8 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: bdCol.implicitHeight + 16
                             radius: 10
-                            color: Theme.alpha(Theme.surface, 0.40)
-                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.18)
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
 
                             ColumnLayout {
                                 id: bdCol
@@ -2134,12 +2162,12 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "BACKDROP ATMOSPHERE"
+                                    text: "Backdrop & Atmosphere"
                                     color: Theme.accent
                                     font.family: "Outfit"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.2
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
                                 }
 
                                 ColumnLayout {

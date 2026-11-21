@@ -55,6 +55,11 @@ if pgrep -f "qs -c settings" >/dev/null 2>&1; then
             focus_settings
             exit 0
             ;;
+        --lockscreen|-l)
+            qs ipc -c settings call settings openLockscreen 2>/dev/null
+            focus_settings
+            exit 0
+            ;;
         --plugins|-p|--plugin)
             qs ipc -c settings call settings openPlugins 2>/dev/null
             focus_settings
@@ -108,6 +113,10 @@ case "$1" in
         ;;
     --weather)
         export QS_SETTINGS_SECTION="weather"
+        shift
+        ;;
+    --lockscreen|-l)
+        export QS_SETTINGS_SECTION="lockscreen"
         shift
         ;;
     --plugins|-p|--plugin)
