@@ -12,6 +12,14 @@ import Quickshell.Io
 Scope {
     id: root
 
+    property real wallpaperTimestamp: Date.now()
+
+    FileView {
+        id: lockscreenWallWatcher
+        path: root.homeDir + "/.hyprconf/hypr/.cache/.wallpaper"
+        onFileChanged: root.wallpaperTimestamp = Date.now()
+    }
+
     readonly property string userName: {
         var u = Quickshell.env("USER")
         return (u && u.length > 0) ? u : "user"
@@ -31,8 +39,8 @@ Scope {
                 alignment: "center",
                 vertical_offset: 0,
                 module_spacing: 20,
-                corner_power_buttons: true,
-                corner_session_badge: true
+                corner_power_buttons: false,
+                corner_session_badge: false
             },
             positions: {
                 clock: { x: 0.50, y: 0.18, scale: 1.0, preset: "top-center" },
@@ -92,9 +100,9 @@ Scope {
                 separator: "•"
             },
             backdrop: {
-                blur: 0.65,
-                vignette: 0.60,
-                dimming: 0.20
+                blur: 0.0,
+                vignette: 0.0,
+                dimming: 0.0
             },
             widget_backgrounds: {
                 clock: false,
@@ -735,10 +743,11 @@ Scope {
                             Image {
                                 id: wallpaperImage
                                 anchors.fill: parent
-                                source: "file://" + root.homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png"
+                                source: "file://" + root.homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + root.wallpaperTimestamp
+                                cache: false
                                 fillMode: Image.PreserveAspectCrop
                                 smooth: true
-                                asynchronous: true
+                                asynchronous: false
                                 scale: 1.05 - (root.entranceProgress * 0.05)
                                 Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
 
@@ -750,152 +759,32 @@ Scope {
 
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
-                                    saturation: -0.20
-                                    blurEnabled: true
-                                    blur: ((root.cfg && root.cfg.backdrop && root.cfg.backdrop.blur !== undefined) ? root.cfg.backdrop.blur : 0.55) * root.islandProgress
-                                    blurMax: 42
-                                    brightness: -0.15
-                                    contrast: 0.08
+                                    readonly property real blurVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.blur !== undefined) ? root.cfg.backdrop.blur : 0.0
+                                    readonly property real dimVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.dimming !== undefined) ? root.cfg.backdrop.dimming : 0.0
+
+                                    blurEnabled: blurVal > 0.001
+                                    blur: blurVal * root.islandProgress
+                                    blurMax: 32
+                                    brightness: -dimVal
+                                    saturation: 0.0
+                                    contrast: 0.0
                                 }
                             }
 
-                            // Multi-stop cinematic dark vignette
+                            // Optional subtle dark vignette (only visible when vignette > 0)
                             Rectangle {
                                 anchors.fill: parent
+                                readonly property real vigVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.vignette !== undefined) ? root.cfg.backdrop.vignette : 0.0
+                                visible: vigVal > 0.001
+                                opacity: root.islandProgress
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.40) }
-                                    GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.12) }
-                                    GradientStop {
-                                        position: 1.0
-                                        color: Qt.rgba(0, 0, 0, (root.cfg && root.cfg.backdrop && root.cfg.backdrop.vignette !== undefined) ? root.cfg.backdrop.vignette : 0.60)
-                                    }
+                                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, vigVal * 0.40) }
+                                    GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.0) }
+                                    GradientStop { position: 0.6; color: Qt.rgba(0, 0, 0, 0.0) }
+                                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, vigVal * 0.60) }
                                 }
                             }
                         }
-
-                // Bottom-Left Session Badge
-                Row {
-                    anchors.bottom: parent.bottom
-                    anchors.left: parent.left
-                    anchors.margins: 32
-                    spacing: 8
-                    visible: (root.cfg && root.cfg.layout) ? root.cfg.layout.corner_session_badge : true
-                    opacity: (1.0 - root.uiHideProgress) * (root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 3.5) : root.islandEntranceProgress)
-
-                    Rectangle {
-                        height: 32
-                        width: sessionRow.implicitWidth + 24
-                        radius: 16
-                        color: Theme.alpha(Theme.surface, 0.50)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.30)
-
-                        Row {
-                            id: sessionRow
-                            anchors.centerIn: parent
-                            spacing: 8
-
-                            Image {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 13
-                                height: 13
-                                source: root.lockBodySvg
-                                sourceSize: Qt.size(26, 26)
-                                opacity: 0.85
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Hyprland  •  Wayland"
-                                color: Theme.alpha(Theme.foreground, 0.75)
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                                font.letterSpacing: 1.2
-                            }
-                        }
-                    }
-                }
-
-                // Bottom-Right Power & Restart Buttons
-                Row {
-                    anchors.bottom: parent.bottom
-                    anchors.right: parent.right
-                    anchors.margins: 32
-                    spacing: 12
-                    visible: (root.cfg && root.cfg.layout) ? root.cfg.layout.corner_power_buttons : true
-                    opacity: (1.0 - root.uiHideProgress) * (root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 3.5) : root.islandEntranceProgress)
-
-                    // Reboot Button
-                    Rectangle {
-                        width: 42
-                        height: 42
-                        radius: 21
-                        color: restartMouse.containsMouse
-                            ? Theme.alpha(Theme.accent, 0.35)
-                            : Theme.alpha(Theme.surface, 0.45)
-                        border.width: 1
-                        border.color: restartMouse.containsMouse
-                            ? Theme.alpha(Theme.accent, 0.70)
-                            : Theme.alpha(Theme.accent, 0.25)
-                        scale: restartMouse.pressed ? 0.94 : (restartMouse.containsMouse ? 1.06 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 18
-                            height: 18
-                            source: root.restartSvg
-                            sourceSize: Qt.size(36, 36)
-                            opacity: 0.9
-                        }
-
-                        MouseArea {
-                            id: restartMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/uptime-tracker.py", "--reboot"])
-                        }
-                    }
-
-                    // Power Button
-                    Rectangle {
-                        width: 42
-                        height: 42
-                        radius: 21
-                        color: powerMouse.containsMouse
-                            ? Theme.alpha(Theme.error, 0.40)
-                            : Theme.alpha(Theme.surface, 0.45)
-                        border.width: 1
-                        border.color: powerMouse.containsMouse
-                            ? Theme.alpha(Theme.error, 0.85)
-                            : Theme.alpha(Theme.accent, 0.25)
-                        scale: powerMouse.pressed ? 0.94 : (powerMouse.containsMouse ? 1.06 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 18
-                            height: 18
-                            source: root.powerSvg
-                            sourceSize: Qt.size(36, 36)
-                            opacity: 0.9
-                        }
-
-                        MouseArea {
-                            id: powerMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/uptime-tracker.py", "--shutdown"])
-                        }
-                    }
-                }
 
                 // Modules Area Container (Freeform & Reactive Placement)
                 Item {

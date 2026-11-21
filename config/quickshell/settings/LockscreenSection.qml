@@ -532,20 +532,28 @@ Item {
 
                             layer.enabled: true
                             layer.effect: MultiEffect {
-                                blurEnabled: true
-                                blur: (window.config.backdrop ? window.config.backdrop.blur : 0.65)
+                                readonly property real blurVal: (window.config.backdrop && window.config.backdrop.blur !== undefined) ? window.config.backdrop.blur : 0.0
+                                readonly property real dimVal: (window.config.backdrop && window.config.backdrop.dimming !== undefined) ? window.config.backdrop.dimming : 0.0
+
+                                blurEnabled: blurVal > 0.001
+                                blur: blurVal
                                 blurMax: 32
-                                brightness: -(window.config.backdrop && window.config.backdrop.dimming !== undefined ? window.config.backdrop.dimming : 0.20)
+                                brightness: -dimVal
+                                saturation: 0.0
+                                contrast: 0.0
                             }
                         }
 
-                        // Vignette Overlay
+                        // Vignette Overlay (only visible when vignette > 0)
                         Rectangle {
                             anchors.fill: parent
+                            readonly property real vigVal: (window.config.backdrop && window.config.backdrop.vignette !== undefined) ? window.config.backdrop.vignette : 0.0
+                            visible: vigVal > 0.001
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, (window.config.backdrop ? window.config.backdrop.vignette : 0.65) * 0.75) }
-                                GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.15) }
-                                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, window.config.backdrop ? window.config.backdrop.vignette : 0.65) }
+                                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, vigVal * 0.40) }
+                                GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.0) }
+                                GradientStop { position: 0.6; color: Qt.rgba(0, 0, 0, 0.0) }
+                                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, vigVal * 0.60) }
                             }
                         }
                     }
@@ -2667,7 +2675,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 from: 0.0
                                                 to: 1.0
-                                                value: (window.config.backdrop && window.config.backdrop.blur !== undefined) ? window.config.backdrop.blur : 0.65
+                                                value: (window.config.backdrop && window.config.backdrop.blur !== undefined) ? window.config.backdrop.blur : 0.0
                                                 onMoved: {
                                                     if (!window.config.backdrop) window.config.backdrop = {}
                                                     window.config.backdrop.blur = value
@@ -2691,7 +2699,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 from: 0.0
                                                 to: 1.0
-                                                value: (window.config.backdrop && window.config.backdrop.vignette !== undefined) ? window.config.backdrop.vignette : 0.60
+                                                value: (window.config.backdrop && window.config.backdrop.vignette !== undefined) ? window.config.backdrop.vignette : 0.0
                                                 onMoved: {
                                                     if (!window.config.backdrop) window.config.backdrop = {}
                                                     window.config.backdrop.vignette = value
@@ -2715,7 +2723,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 from: 0.0
                                                 to: 0.80
-                                                value: (window.config.backdrop && window.config.backdrop.dimming !== undefined) ? window.config.backdrop.dimming : 0.20
+                                                value: (window.config.backdrop && window.config.backdrop.dimming !== undefined) ? window.config.backdrop.dimming : 0.0
                                                 onMoved: {
                                                     if (!window.config.backdrop) window.config.backdrop = {}
                                                     window.config.backdrop.dimming = value

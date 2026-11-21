@@ -2182,7 +2182,7 @@ Item {
                                         id: bdBlurSlider
                                         Layout.fillWidth: true
                                         from: 0.0; to: 1.0
-                                        value: inspectorRoot.getBackdropProp("blur", 0.65)
+                                        value: inspectorRoot.getBackdropProp("blur", 0.0)
                                         onMoved: inspectorRoot.setBackdropProp("blur", Number(value.toFixed(2)))
                                     }
                                 }
@@ -2199,7 +2199,7 @@ Item {
                                         id: bdVigSlider
                                         Layout.fillWidth: true
                                         from: 0.0; to: 1.0
-                                        value: inspectorRoot.getBackdropProp("vignette", 0.60)
+                                        value: inspectorRoot.getBackdropProp("vignette", 0.0)
                                         onMoved: inspectorRoot.setBackdropProp("vignette", Number(value.toFixed(2)))
                                     }
                                 }
@@ -2216,7 +2216,7 @@ Item {
                                         id: bdDimSlider
                                         Layout.fillWidth: true
                                         from: 0.0; to: 0.80
-                                        value: inspectorRoot.getBackdropProp("dimming", 0.20)
+                                        value: inspectorRoot.getBackdropProp("dimming", 0.0)
                                         onMoved: inspectorRoot.setBackdropProp("dimming", Number(value.toFixed(2)))
                                     }
                                 }

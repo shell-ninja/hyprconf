@@ -171,8 +171,8 @@ FloatingWindow {
                 alignment: "center",
                 vertical_offset: 0,
                 module_spacing: 20,
-                corner_power_buttons: true,
-                corner_session_badge: true
+                corner_power_buttons: false,
+                corner_session_badge: false
             },
             positions: {
                 clock: { x: 0.50, y: 0.20, preset: "top-center" },
@@ -221,9 +221,9 @@ FloatingWindow {
                 separator: "•"
             },
             backdrop: {
-                blur: 0.65,
-                vignette: 0.65,
-                dimming: 0.20
+                blur: 0.0,
+                vignette: 0.0,
+                dimming: 0.0
             }
         }
     }

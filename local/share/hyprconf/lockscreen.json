@@ -160,7 +160,7 @@
         "separator": "\u2022"
     },
     "backdrop": {
-        "blur": 0.6501399002157497,
+        "blur": 0,
         "vignette": 0,
         "dimming": 0
     },
