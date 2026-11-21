@@ -1,0 +1,33 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "arch",
+        "color": { "1": "34", "2": "35" },
+        "padding": { "top": 2, "left": 1 }
+    },
+    "display": {
+        "separator": " ",
+        "color": { "keys": "34" }
+    },
+    "modules": [
+        { "type": "title", "format": " \u001b[35m󰣇 \u001b[1;34mARCH LINUX \u001b[0m\u001b[90m──────────────" },
+        "break",
+        { "type": "custom", "format": " \u001b[34m\u001b[44;30m  SYSTEM \u001b[0m\u001b[34m" },
+        { "type": "os", "key": " \u001b[44;30m󰣇 OS \u001b[0m\u001b[34m", "format": "{3}" },
+        { "type": "kernel", "key": " \u001b[44;30m󰒋 KE \u001b[0m\u001b[34m", "format": "{2}" },
+        { "type": "uptime", "key": " \u001b[44;30m󰔛 UP \u001b[0m\u001b[34m", "format": "{2}h {3}m" },
+        { "type": "packages", "key": " \u001b[44;30m󰏖 PK \u001b[0m\u001b[34m", "format": "{1} (pacman)" },
+        "break",
+        { "type": "custom", "format": " \u001b[35m\u001b[45;30m 󰧨 SOFTWARE \u001b[0m\u001b[35m" },
+        { "type": "wm", "key": " \u001b[45;30m WM \u001b[0m\u001b[35m", "format": "{1}" },
+        { "type": "shell", "key": " \u001b[45;30m SH \u001b[0m\u001b[35m", "format": "{1}" },
+        { "type": "terminal", "key": " \u001b[45;30m TR \u001b[0m\u001b[35m", "format": "{5}" },
+        { "type": "font", "key": " \u001b[45;30m󰛖 FT \u001b[0m\u001b[35m", "format": "{2}" },
+        "break",
+        { "type": "custom", "format": " \u001b[36m\u001b[46;30m 󰍛 HARDWARE \u001b[0m\u001b[36m" },
+        { "type": "cpu", "key": " \u001b[46;30m CP \u001b[0m\u001b[36m", "format": "{1}" },
+        { "type": "memory", "key": " \u001b[46;30m󰍛 RA \u001b[0m\u001b[36m", "format": "{1} / {2}" },
+        "break",
+        { "type": "colors", "symbol": "circle", "block": { "range": [1, 6] } }
+    ]
+}

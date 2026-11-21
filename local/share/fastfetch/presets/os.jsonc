@@ -1,0 +1,60 @@
+//   _____ _____ _____ _____ _____ _____ _____ _____ _____ 
+//  |   __|  _  |   __|_   _|   __|   __|_   _|     |  |  |
+//  |   __|     |__   | | | |   __|   __| | | |   --|     |
+//  |__|  |__|__|_____| |_| |__|  |_____| |_| |_____|__|__|  OS
+//
+//  by Bina
+
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "arch_small",
+        "padding": {
+            "top": 1
+        },
+        "color": {
+            "1": "34"
+        }
+    },
+    "display": {
+        "separator": "  "
+    },
+    "modules": [
+        "break",
+        "title",
+        {
+            "type": "os",
+            "key": "os    ",
+            "keyColor": "34"
+        },
+        {
+            "type": "kernel",
+            "key": "kernel",
+            "keyColor": "35"
+        },
+        {
+            "type": "host",
+            "format": "{5} {1}",
+            "key": "host  ",
+            "keyColor": "36"
+        },
+        {
+            "type": "packages",
+            "format": "{} (pacman)",
+            "key": "pkgs  ",
+            "keyColor": "32"
+        },
+        {
+            "type": "uptime",
+            "format": "{2}h {3}m",
+            "key": "uptime",
+            "keyColor": "33"
+        },
+        {
+            "type": "memory",
+            "key": "memory",
+            "keyColor": "34"
+        },
+        "break"
+    ]
+}

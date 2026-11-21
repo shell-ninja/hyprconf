@@ -1,0 +1,88 @@
+//   _____ _____ _____ _____ _____ _____ _____ _____ _____ 
+//  |   __|  _  |   __|_   _|   __|   __|_   _|     |  |  |
+//  |   __|     |__   | | | |   __|   __| | | |   --|     |
+//  |__|  |__|__|_____| |_| |__|  |_____| |_| |_____|__|__|  CYBERPUNK-HUD
+//
+//  Cyberpunk Netrunner Interface - Dynamic Wallpaper Palette
+
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "arch",
+        "padding": {
+            "top": 1,
+            "right": 2
+        },
+        "color": {
+            "1": "34",
+            "2": "36"
+        }
+    },
+    "display": {
+        "separator": "  \u001b[36m░\u001b[0m  "
+    },
+    "modules": [
+        "break",
+        "break",
+        {
+            "type": "custom",
+            "format": "\u001b[1;34m▰▰▰ [ \u001b[35mNETRUNNER // ARCH PROTOCOL \u001b[34m] ▰▰▰\u001b[0m"
+        },
+        {
+            "type": "custom",
+            "format": "\u001b[36m⚡ STATUS: \u001b[1;32mONLINE \u001b[0m\u001b[90m│ \u001b[36mSEC-LEVEL: \u001b[31mMAXIMUM\u001b[0m"
+        },
+        "break",
+        {
+            "type": "os",
+            "key": "\u001b[34m◈ SYSTEM   \u001b[0m",
+            "format": "{3} [{12}]"
+        },
+        {
+            "type": "kernel",
+            "key": "\u001b[36m◈ KERNEL   \u001b[0m",
+            "format": "{2}"
+        },
+        {
+            "type": "uptime",
+            "key": "\u001b[35m◈ TIME-SYNC\u001b[0m",
+            "format": "{2}h {3}m ACTIVE"
+        },
+        {
+            "type": "packages",
+            "key": "\u001b[33m◈ MODULES  \u001b[0m",
+            "format": "{all} LOADED"
+        },
+        {
+            "type": "wm",
+            "key": "\u001b[34m◈ INTERFACE\u001b[0m",
+            "format": "{1} (WAYLAND)"
+        },
+        {
+            "type": "shell",
+            "key": "\u001b[36m◈ TERMINAL \u001b[0m",
+            "format": "{1} @ kitty"
+        },
+        {
+            "type": "cpu",
+            "key": "\u001b[31m◈ CPU-CORE \u001b[0m",
+            "format": "{1}"
+        },
+        {
+            "type": "memory",
+            "key": "\u001b[35m◈ RAM-POOL \u001b[0m",
+            "format": "{1} / {2} [{3}]"
+        },
+        {
+            "type": "disk",
+            "key": "\u001b[32m◈ NVME-DAT \u001b[0m",
+            "folders": "/",
+            "format": "{1} / {2} [{3}]"
+        },
+        "break",
+        {
+            "type": "custom",
+            "format": "\u001b[34m▰▰▰▰\u001b[36m▰▰▰▰\u001b[35m▰▰▰▰\u001b[32m▰▰▰▰\u001b[33m▰▰\u001b[34m▰▰\u001b[36m▰▰\u001b[35m▰▰\u001b[32m▰▰▰▰\u001b[34m▰▰▰▰\u001b[0m"
+        }
+    ]
+}

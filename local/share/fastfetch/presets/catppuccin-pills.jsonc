@@ -1,0 +1,93 @@
+//   _____ _____ _____ _____ _____ _____ _____ _____ _____ 
+//  |   __|  _  |   __|_   _|   __|   __|_   _|     |  |  |
+//  |   __|     |__   | | | |   __|   __| | | |   --|     |
+//  |__|  |__|__|_____| |_| |__|  |_____| |_| |_____|__|__|  CATPPUCCIN-PILLS
+//
+//  Capsule Pills Theme - Dynamic Wallpaper Palette
+
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "arch",
+        "padding": {
+            "top": 1,
+            "right": 2
+        },
+        "color": {
+            "1": "34",
+            "2": "35"
+        }
+    },
+    "display": {
+        "separator": "  "
+    },
+    "modules": [
+        "break",
+        "break",
+        {
+            "type": "title",
+            "format": " \u001b[35m󰣇 \u001b[1;37m{user-name}\u001b[0m\u001b[90m@\u001b[0m\u001b[34m{host-name}\u001b[0m"
+        },
+        {
+            "type": "custom",
+            "format": " \u001b[90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\u001b[0m"
+        },
+        {
+            "type": "os",
+            "key": " \u001b[34m\u001b[44;30m󰣇 OS    \u001b[0m\u001b[34m\u001b[0m",
+            "format": "{3}"
+        },
+        {
+            "type": "kernel",
+            "key": " \u001b[35m\u001b[45;30m KERNEL\u001b[0m\u001b[35m\u001b[0m",
+            "format": "{2}"
+        },
+        {
+            "type": "uptime",
+            "key": " \u001b[36m\u001b[46;30m󰅐 UPTIME\u001b[0m\u001b[36m\u001b[0m",
+            "format": "{2}h {3}m"
+        },
+        {
+            "type": "packages",
+            "key": " \u001b[32m\u001b[42;30m󰏖 PKGS  \u001b[0m\u001b[32m\u001b[0m"
+        },
+        {
+            "type": "wm",
+            "key": " \u001b[33m\u001b[43;30m WM    \u001b[0m\u001b[33m\u001b[0m",
+            "format": "{1}"
+        },
+        {
+            "type": "shell",
+            "key": " \u001b[31m\u001b[41;30m SHELL \u001b[0m\u001b[31m\u001b[0m",
+            "format": "{1} {4}"
+        },
+        {
+            "type": "terminal",
+            "key": " \u001b[34m\u001b[44;30m TERM  \u001b[0m\u001b[34m\u001b[0m",
+            "format": "{3}"
+        },
+        {
+            "type": "terminalfont",
+            "key": " \u001b[35m\u001b[45;30m FONT  \u001b[0m\u001b[35m\u001b[0m"
+        },
+        {
+            "type": "memory",
+            "key": " \u001b[36m\u001b[46;30m RAM   \u001b[0m\u001b[36m\u001b[0m",
+            "format": "{1} / {2} ({3})"
+        },
+        {
+            "type": "disk",
+            "key": " \u001b[32m\u001b[42;30m󰋊 DISK  \u001b[0m\u001b[32m\u001b[0m",
+            "folders": "/",
+            "format": "{1} / {2} ({3})"
+        },
+        {
+            "type": "custom",
+            "format": " \u001b[90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\u001b[0m"
+        },
+        {
+            "type": "custom",
+            "format": "                 \u001b[90m● \u001b[31m● \u001b[32m● \u001b[33m● \u001b[34m● \u001b[35m● \u001b[36m● \u001b[37m● "
+        }
+    ]
+}
