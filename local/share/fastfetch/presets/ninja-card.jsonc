@@ -3,30 +3,30 @@
     "logo": {
         "source": "arch",
         "padding": { "top": 1, "right": 2 },
-        "color": { "1": "38;2;184;93;86", "2": "38;2;108;135;172" }
+        "color": { "1": "38;2;122;112;164", "2": "38;2;196;112;100" }
     },
     "display": {
-        "separator": "  \u001b[38;2;100;119;144m│\u001b[0m  "
+        "separator": "  \u001b[38;2;138;111;106m│\u001b[0m  "
     },
     "modules": [
         "break",
-        { "type": "custom", "format": "\u001b[1m\u001b[38;2;184;93;86m󰚌 SHELL NINJA \u001b[0m\u001b[38;2;100;119;144m── \u001b[38;2;108;135;172mARCH LINUX EDITION\u001b[0m" },
+        { "type": "custom", "format": "\u001b[1m\u001b[38;2;122;112;164m󰚌 SHELL NINJA \u001b[0m\u001b[38;2;138;111;106m── \u001b[38;2;196;112;100mARCH LINUX EDITION\u001b[0m" },
         "break",
-        { "type": "title", "key": " \u001b[38;2;184;93;86m user\u001b[0m", "format": "{user-name}" },
-        { "type": "os", "key": " \u001b[38;2;108;135;172m󰣇 os  \u001b[0m" },
-        { "type": "kernel", "key": " \u001b[38;2;205;132;191m krnl\u001b[0m" },
-        { "type": "uptime", "key": " \u001b[38;2;184;93;86m󰅐 time\u001b[0m" },
-        { "type": "packages", "key": " \u001b[38;2;108;135;172m󰏖 pkgs\u001b[0m" },
+        { "type": "title", "key": " \u001b[38;2;122;112;164m user\u001b[0m", "format": "{user-name}" },
+        { "type": "os", "key": " \u001b[38;2;196;112;100m󰣇 os  \u001b[0m" },
+        { "type": "kernel", "key": " \u001b[38;2;219;227;109m krnl\u001b[0m" },
+        { "type": "uptime", "key": " \u001b[38;2;122;112;164m󰅐 time\u001b[0m" },
+        { "type": "packages", "key": " \u001b[38;2;196;112;100m󰏖 pkgs\u001b[0m" },
         "break",
-        { "type": "wm", "key": " \u001b[38;2;184;93;86m wm  \u001b[0m" },
-        { "type": "shell", "key": " \u001b[38;2;108;135;172m sh  \u001b[0m" },
-        { "type": "terminal", "key": " \u001b[38;2;205;132;191m term\u001b[0m" },
-        { "type": "terminalfont", "key": " \u001b[38;2;184;93;86m font\u001b[0m" },
+        { "type": "wm", "key": " \u001b[38;2;122;112;164m wm  \u001b[0m" },
+        { "type": "shell", "key": " \u001b[38;2;196;112;100m sh  \u001b[0m" },
+        { "type": "terminal", "key": " \u001b[38;2;219;227;109m term\u001b[0m" },
+        { "type": "terminalfont", "key": " \u001b[38;2;122;112;164m font\u001b[0m" },
         "break",
-        { "type": "cpu", "key": " \u001b[38;2;108;135;172m cpu \u001b[0m", "showPeCoreCount": true },
-        { "type": "memory", "key": " \u001b[38;2;205;132;191m  ram\u001b[0m" },
-        { "type": "disk", "key": " \u001b[38;2;184;93;86m󰋊 disk\u001b[0m", "folders": "/" },
+        { "type": "cpu", "key": " \u001b[38;2;196;112;100m cpu \u001b[0m", "showPeCoreCount": true },
+        { "type": "memory", "key": " \u001b[38;2;219;227;109m  ram\u001b[0m" },
+        { "type": "disk", "key": " \u001b[38;2;122;112;164m󰋊 disk\u001b[0m", "folders": "/" },
         "break",
-        { "type": "custom", "format": "      \u001b[38;2;108;135;172m󰮯      \u001b[38;2;184;93;86m  \u001b[38;2;205;132;191m  \u001b[38;2;108;135;172m  \u001b[38;2;184;93;86m  \u001b[38;2;205;132;191m  \u001b[38;2;233;237;241m \u001b[0m" }
+        { "type": "custom", "format": "      \u001b[38;2;196;112;100m󰮯      \u001b[38;2;122;112;164m  \u001b[38;2;219;227;109m  \u001b[38;2;196;112;100m  \u001b[38;2;122;112;164m  \u001b[38;2;219;227;109m  \u001b[38;2;240;235;235m \u001b[0m" }
     ]
 }
