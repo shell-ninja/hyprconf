@@ -529,6 +529,15 @@ Scope {
             id: screenScope
             required property var modelData
 
+            Timer {
+                id: recreateTimer
+                interval: 35
+                repeat: false
+                onTriggered: {
+                    dockWinLoader.active = (root.config.enabled !== false)
+                }
+            }
+
             Loader {
                 id: dockWinLoader
                 active: root.config.enabled !== false
@@ -536,7 +545,7 @@ Scope {
                 onCurrentPosChanged: {
                     if (root.config.enabled !== false) {
                         active = false
-                        active = true
+                        recreateTimer.restart()
                     }
                 }
 
@@ -556,12 +565,15 @@ Scope {
                     repeat: false
                 }
                 onIsDockOpenChanged: {
-                    if (!isDockOpen) collapseDelay.restart()
+                    if (!isDockOpen) {
+                        dockTooltip.hide()
+                        collapseDelay.restart()
+                    }
                 }
 
-                // Full sizes for expanded state (extra room for multi-window hover peek tooltips)
-                readonly property int fullWidth: iconSz + dockPad * 2 + 210
-                readonly property int fullHeight: iconSz + dockPad * 2 + 110
+                // Full sizes for expanded state (tightly fitted to dock container + margin)
+                readonly property int fullWidth: (iconSz + dockPad * 2 + 16) + 20
+                readonly property int fullHeight: (iconSz + dockPad * 2 + 16) + 20
 
                 // Anchors according to position
                 anchors {
@@ -606,6 +618,7 @@ Scope {
                     target: root
                     function onCloseAllMenus() {
                         contextMenu.close()
+                        dockTooltip.hide()
                     }
                 }
 
@@ -748,7 +761,7 @@ Scope {
                         } else if (pos === "left") {
                             return dockWin.isDockOpen ? 10 : (-width - 15)
                         } else if (pos === "right") {
-                            return dockWin.isDockOpen ? (dockWin.fullWidth - width - 10) : (dockWin.fullWidth + 15)
+                            return dockWin.isDockOpen ? 10 : (dockWin.fullWidth + 15)
                         }
                         return 0
                     }
@@ -757,7 +770,7 @@ Scope {
                         if (!isHorizontal) {
                             return (dockWin.height - height) / 2
                         } else if (pos === "bottom") {
-                            return dockWin.isDockOpen ? (dockWin.fullHeight - height - 10) : (dockWin.fullHeight + 15)
+                            return dockWin.isDockOpen ? 10 : (dockWin.fullHeight + 15)
                         } else if (pos === "top") {
                             return dockWin.isDockOpen ? 10 : (-height - 15)
                         }
@@ -826,7 +839,15 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onContainsMouseChanged: {
+                                    if (containsMouse && showTips && !contextMenu.visible) {
+                                        dockTooltip.show({ name: "Applications", windows: [] }, parent, pos, dockWin, 0)
+                                    } else {
+                                        dockTooltip.hide()
+                                    }
+                                }
                                 onClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.openLauncher()
                                 }
@@ -861,16 +882,28 @@ Scope {
                                 pointerActive: dockContainer.pointerActive
                                 containerOrigin: dockContentRow.x
 
+                                onRequestTooltip: (item, visualItem, winCount) => {
+                                    if (showTips && !contextMenu.visible) {
+                                        dockTooltip.show(item, visualItem, pos, dockWin, winCount)
+                                    }
+                                }
+                                onHideTooltip: {
+                                    dockTooltip.hide()
+                                }
+
                                 onItemClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.focusAppWindow(modelData)
                                 }
 
                                 onReorderPinned: (fromIdx, toIdx) => {
+                                    dockTooltip.hide()
                                     root.movePinnedApp(fromIdx, toIdx)
                                 }
 
                                 onItemRightClicked: (visualItem) => {
+                                    dockTooltip.hide()
                                     if (contextMenu.visible && contextMenu.targetItem && contextMenu.targetItem.id === modelData.id) {
                                         contextMenu.close()
                                         return
@@ -905,12 +938,23 @@ Scope {
                                 pointerActive: dockContainer.pointerActive
                                 containerOrigin: dockContentRow.x
 
+                                onRequestTooltip: (item, visualItem, winCount) => {
+                                    if (showTips && !contextMenu.visible) {
+                                        dockTooltip.show(item, visualItem, pos, dockWin, winCount)
+                                    }
+                                }
+                                onHideTooltip: {
+                                    dockTooltip.hide()
+                                }
+
                                 onItemClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.focusAppWindow(modelData)
                                 }
 
                                 onItemRightClicked: (visualItem) => {
+                                    dockTooltip.hide()
                                     if (contextMenu.visible && contextMenu.targetItem && contextMenu.targetItem.id === modelData.id) {
                                         contextMenu.close()
                                         return
@@ -962,7 +1006,15 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onContainsMouseChanged: {
+                                    if (containsMouse && showTips && !contextMenu.visible) {
+                                        dockTooltip.show({ name: "Applications", windows: [] }, parent, pos, dockWin, 0)
+                                    } else {
+                                        dockTooltip.hide()
+                                    }
+                                }
                                 onClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.openLauncher()
                                 }
@@ -997,16 +1049,28 @@ Scope {
                                 pointerActive: dockContainer.pointerActive
                                 containerOrigin: dockContentCol.y
 
+                                onRequestTooltip: (item, visualItem, winCount) => {
+                                    if (showTips && !contextMenu.visible) {
+                                        dockTooltip.show(item, visualItem, pos, dockWin, winCount)
+                                    }
+                                }
+                                onHideTooltip: {
+                                    dockTooltip.hide()
+                                }
+
                                 onItemClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.focusAppWindow(modelData)
                                 }
 
                                 onReorderPinned: (fromIdx, toIdx) => {
+                                    dockTooltip.hide()
                                     root.movePinnedApp(fromIdx, toIdx)
                                 }
 
                                 onItemRightClicked: (visualItem) => {
+                                    dockTooltip.hide()
                                     if (contextMenu.visible && contextMenu.targetItem && contextMenu.targetItem.id === modelData.id) {
                                         contextMenu.close()
                                         return
@@ -1041,12 +1105,23 @@ Scope {
                                 pointerActive: dockContainer.pointerActive
                                 containerOrigin: dockContentCol.y
 
+                                onRequestTooltip: (item, visualItem, winCount) => {
+                                    if (showTips && !contextMenu.visible) {
+                                        dockTooltip.show(item, visualItem, pos, dockWin, winCount)
+                                    }
+                                }
+                                onHideTooltip: {
+                                    dockTooltip.hide()
+                                }
+
                                 onItemClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.focusAppWindow(modelData)
                                 }
 
                                 onItemRightClicked: (visualItem) => {
+                                    dockTooltip.hide()
                                     if (contextMenu.visible && contextMenu.targetItem && contextMenu.targetItem.id === modelData.id) {
                                         contextMenu.close()
                                         return
@@ -1074,6 +1149,11 @@ Scope {
                     onCloseWindow: (itemData) => {
                         root.closeAppWindow(itemData)
                     }
+                }
+
+                // ── HOVER PEEK TOOLTIP (POPOVER) ────────────────────────────
+                DockTooltip {
+                    id: dockTooltip
                 }
             }
         }

@@ -1870,6 +1870,7 @@ ControlCenterSection 1.0 ControlCenterSection.qml
 DockLayer 1.0 DockLayer.qml
 DockItem 1.0 DockItem.qml
 DockContextMenu 1.0 DockContextMenu.qml
+DockTooltip 1.0 DockTooltip.qml
 """,
             "launcher": """singleton Theme 1.0 Theme.qml
 Style1 1.0 Style1.qml
