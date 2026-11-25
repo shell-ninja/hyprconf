@@ -29,6 +29,9 @@ if [[ -f "$island_dir/qmldir" ]]; then
     if ! grep -q "WifiNetworkDialog" "$island_dir/qmldir"; then
         echo "WifiNetworkDialog 1.0 WifiNetworkDialog.qml" >> "$island_dir/qmldir"
     fi
+    if ! grep -q "EthernetNetworkDialog" "$island_dir/qmldir"; then
+        echo "EthernetNetworkDialog 1.0 EthernetNetworkDialog.qml" >> "$island_dir/qmldir"
+    fi
     if ! grep -q "WeatherPage" "$island_dir/qmldir"; then
         echo "WeatherPage 1.0 WeatherPage.qml" >> "$island_dir/qmldir"
     fi

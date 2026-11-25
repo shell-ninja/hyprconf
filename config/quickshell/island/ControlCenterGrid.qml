@@ -36,6 +36,7 @@ Item {
     signal volumeChanged(int val)
     signal muteToggled()
     signal openWifiDialogRequested()
+    signal openEthernetDialogRequested()
     signal cycleSystemModeRequested()
 
     function svgUrl(svgContent) {
@@ -577,8 +578,7 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     if (root.networkType === "ethernet") {
-                                        toggleCmd.command = ["kitty", "--title", "floating", "-e", "nmtui"]
-                                        toggleCmd.running = true
+                                        root.openEthernetDialogRequested()
                                     } else {
                                         root.openWifiDialogRequested()
                                     }
@@ -594,8 +594,7 @@ Item {
                             onClicked: {
                                 if (tileId === "network") {
                                     if (root.networkType === "ethernet") {
-                                        toggleCmd.command = ["kitty", "--title", "floating", "-e", "nmtui"]
-                                        toggleCmd.running = true
+                                        root.openEthernetDialogRequested()
                                     } else {
                                         root.openWifiDialogRequested()
                                     }

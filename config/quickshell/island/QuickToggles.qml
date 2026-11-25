@@ -19,6 +19,7 @@ Item {
     }
 
     signal openWifiDialogRequested()
+    signal openEthernetDialogRequested()
 
     readonly property string ethernetRaw: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2h-4v2h2v2H6v-2h2v-2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M7 9h2v4H7zM11 9h2v4h-2zM15 9h2v4h-2z"/></svg>'
     readonly property string chevronRightRaw: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'
@@ -334,8 +335,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (root.networkType === "ethernet") {
-                            toggleCmd.command = ["kitty", "--title", "floating", "-e", "nmtui"]
-                            toggleCmd.running = true
+                            root.openEthernetDialogRequested()
                         } else {
                             root.toggleWifi()
                         }
@@ -385,8 +385,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (root.networkType === "ethernet") {
-                            toggleCmd.command = ["kitty", "--title", "floating", "-e", "nmtui"]
-                            toggleCmd.running = true
+                            root.openEthernetDialogRequested()
                         } else {
                             root.openWifiDialogRequested()
                         }

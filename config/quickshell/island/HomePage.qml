@@ -7,7 +7,7 @@ Item {
     id: root
 
     implicitWidth: 444
-    implicitHeight: Math.max(160, mainCol.implicitHeight)
+    implicitHeight: Math.max((wifiDialog.isOpen || ethernetDialog.isOpen) ? 496 : 160, mainCol.implicitHeight)
 
     property bool active: false
     signal powerClicked()
@@ -28,9 +28,12 @@ Item {
     property real animProgress: 1.0
 
     property alias isWifiDialogOpen: wifiDialog.isOpen
+    property alias isEthernetDialogOpen: ethernetDialog.isOpen
     property var profileBanner: null
-    function openWifiDialog() { wifiDialog.open() }
+    function openWifiDialog() { ethernetDialog.close(); wifiDialog.open() }
     function closeWifiDialog() { wifiDialog.close() }
+    function openEthernetDialog() { wifiDialog.close(); ethernetDialog.open() }
+    function closeEthernetDialog() { ethernetDialog.close() }
 
     function svgUrl(svgContent) {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
@@ -475,6 +478,7 @@ Item {
             onVolumeChanged: function(val) { root.setVolume(val) }
             onMuteToggled: root.toggleMute()
             onOpenWifiDialogRequested: root.openWifiDialog()
+            onOpenEthernetDialogRequested: root.openEthernetDialog()
             onCycleSystemModeRequested: {
                 if (root.profileBanner && typeof root.profileBanner.cycleSystemMode === "function") {
                     root.profileBanner.cycleSystemMode()
@@ -648,8 +652,12 @@ Item {
         }
     }
 
-    // ── WI-FI NETWORKS DIALOGUE OVERLAY ──────────────────────────────────────
+    // ── WI-FI & ETHERNET NETWORK DIALOGUE OVERLAYS ───────────────────────────
     WifiNetworkDialog {
         id: wifiDialog
+    }
+
+    EthernetNetworkDialog {
+        id: ethernetDialog
     }
 }

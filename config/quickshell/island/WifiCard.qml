@@ -13,6 +13,7 @@ Rectangle {
 
     signal toggleWifi()
     signal openWifiRequested()
+    signal openEthernetRequested()
 
     implicitWidth: 270
     implicitHeight: 80
@@ -183,18 +184,12 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (root.deviceType === "ethernet") {
-                            termProcess.running = false
-                            termProcess.running = true
+                            root.openEthernetRequested()
                         } else {
                             root.openWifiRequested()
                         }
                     }
                 }
-            }
-
-            Process {
-                id: termProcess
-                command: ["kitty", "--title", "floating", "-e", "nmtui"]
             }
         }
     }

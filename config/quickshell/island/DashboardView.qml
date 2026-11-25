@@ -78,9 +78,10 @@ Item {
                 }
             }
         } else if (root.currentView === 0) {
-            if (root.dashboardPage === 1 && homePage.isWifiDialogOpen) {
+            if (root.dashboardPage === 1 && (homePage.isWifiDialogOpen || homePage.isEthernetDialogOpen)) {
                 if (event.key === Qt.Key_Escape) {
-                    homePage.closeWifiDialog()
+                    if (homePage.isEthernetDialogOpen) homePage.closeEthernetDialog()
+                    if (homePage.isWifiDialogOpen) homePage.closeWifiDialog()
                     event.accepted = true
                     return true
                 }

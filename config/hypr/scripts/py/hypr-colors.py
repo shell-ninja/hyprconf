@@ -1933,6 +1933,7 @@ AudioVisualizer 1.0 AudioVisualizer.qml
 EmojiView 1.0 EmojiView.qml
 KeybindsView 1.0 KeybindsView.qml
 WifiNetworkDialog 1.0 WifiNetworkDialog.qml
+EthernetNetworkDialog 1.0 EthernetNetworkDialog.qml
 WeatherPage 1.0 WeatherPage.qml
 IslandBatteryIndicator 1.0 IslandBatteryIndicator.qml
 IslandMediaIndicators 1.0 IslandMediaIndicators.qml

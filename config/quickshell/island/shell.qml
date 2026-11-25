@@ -1280,6 +1280,23 @@ PanelWindow {
                 expandedContent.homePage.closeWifiDialog()
             }
         }
+        function openEthernet() {
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
+            root.expanded = true
+            if (expandedContent) {
+                expandedContent.currentView = 0
+                expandedContent.dashboardPage = 1
+                if (expandedContent.homePage) {
+                    expandedContent.homePage.openEthernetDialog()
+                }
+            }
+        }
+        function closeEthernet() {
+            if (expandedContent && expandedContent.homePage) {
+                expandedContent.homePage.closeEthernetDialog()
+            }
+        }
         function collapse() {
             root.closeIsland()
         }
