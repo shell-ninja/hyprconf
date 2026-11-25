@@ -33,10 +33,12 @@ Item {
     }
 
     readonly property string avatarPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face"
+    property real avatarTimestamp: Date.now()
 
     // Focus password field on active
-    onActiveChanged: {
+        onActiveChanged: {
         if (active) {
+            avatarTimestamp = Date.now()
             passwordInput.text = ""
             focusTimer.restart()
         }
@@ -98,11 +100,11 @@ Item {
 
     SequentialAnimation {
         id: shakeAnim
-        NumberAnimation { target: cardBody; property: "x"; to: -14; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: cardBody; property: "x"; to: 14; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: cardBody; property: "x"; to: -8; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: cardBody; property: "x"; to: 8; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: cardBody; property: "x"; to: 0; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: -14; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: 14; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: -8; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: 8; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: 0; duration: 40; easing.type: Easing.OutQuad }
     }
 
     function svgUrl(svgContent) {
@@ -130,6 +132,7 @@ Item {
         id: cardBody
         anchors.fill: parent
         anchors.margins: 22
+        transform: Translate { id: cardShake; x: 0 }
         opacity: (!root.isClosing && root.animProgress >= 0.75) ? 1.0 : 0.0
         Behavior on opacity {
             NumberAnimation { duration: root.isClosing ? 90 : 150; easing.type: Easing.OutCubic }
@@ -236,8 +239,20 @@ Item {
                 Image {
                     id: avatarImg
                     anchors.fill: parent
-                    source: root.avatarPath
+                    source: root.avatarPath + "?t=" + root.avatarTimestamp
+                    cache: false
+                    asynchronous: false
                     fillMode: Image.PreserveAspectCrop
+                    visible: status === Image.Ready
+                }
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    sourceSize: Qt.size(32, 32)
+                    source: root.userSvg
+                    visible: avatarImg.status !== Image.Ready
                 }
 
                 Rectangle {
@@ -273,7 +288,7 @@ Item {
         // Error message pill (if failure occurred)
         Rectangle {
             id: errorPill
-            visible: flow && flow.supplementaryMessage && flow.supplementaryMessage.length > 0
+            visible: Boolean(flow && flow.supplementaryMessage && flow.supplementaryMessage.length > 0)
             anchors.top: userRow.bottom
             anchors.topMargin: 8
             anchors.left: parent.left

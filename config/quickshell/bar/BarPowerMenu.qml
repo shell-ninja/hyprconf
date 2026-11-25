@@ -52,7 +52,6 @@ Item {
     property int countdownSeconds: 3
     readonly property bool isCountingDown: pendingAction !== ""
     property real countdownProgress: 1.0
-    property real pulseGlow: 0.8
 
     readonly property string pendingActionLabel: {
         if (pendingAction === "shutdown") return "Power Off"
@@ -95,21 +94,9 @@ Item {
         easing.type: Easing.Linear
     }
 
-    SequentialAnimation {
-        running: root.isCountingDown
-        loops: Animation.Infinite
-        NumberAnimation { target: root; property: "pulseGlow"; from: 0.40; to: 1.0; duration: 450; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: root; property: "pulseGlow"; from: 1.0; to: 0.40; duration: 450; easing.type: Easing.InOutQuad }
-    }
-
-    function openFromHover() {
-        openMenu()
-    }
-
-    function updateHover() {}
-
     function openMenu() {
         root.manualOpen = true
+        root.forceActiveFocus()
     }
 
     function closeMenu() {
@@ -249,7 +236,12 @@ Item {
         radius: 20
         color: Theme.alpha(Theme.surface, 0.94)
         border.width: 1.2
-        border.color: Theme.alpha(Theme.accent, 0.25)
+        border.color: root.isCountingDown ? Theme.alpha(root.pendingActionColor, 0.55) : Theme.alpha(Theme.accent, 0.25)
+
+        // Absorb clicks on card padding so they do not bubble to popupDismissArea
+        MouseArea {
+            anchors.fill: parent
+        }
     }
 
     // ── INNER CONTENT CONTAINER ───────────────────────────────────────────────

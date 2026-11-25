@@ -194,11 +194,12 @@ Item {
     }
 
     // 30fps animation loop with harmonic audio physics (stops completely when silent to save CPU)
+    property bool decaying: false
     Timer {
         id: animTimer
         interval: 33
         repeat: true
-        running: root.active && (root.hasRealAudio || (root.barHeights.length > 0 && root.barHeights[0] > 3.3))
+        running: root.active && (root.hasRealAudio || root.decaying)
 
         onTriggered: {
             var minH = 3.2
@@ -207,6 +208,7 @@ Item {
             var updated = []
 
             if (root.active && root.hasRealAudio && root.cavaValues && root.cavaValues.length > 0) {
+                root.decaying = true
                 // Real audio frequency sync from Cava with aaabbbccccbbbaaa symmetrical envelope
                 for (var i = 0; i < bCount; i++) {
                     var u = root.getU(i, bCount, root.wingMode)
@@ -238,8 +240,8 @@ Item {
                     updated.push(nextH)
                 }
                 root.barHeights = updated
-                if (!isStillMoving && (!root.hasRealAudio || !root.active)) {
-                    animTimer.stop()
+                if (!isStillMoving) {
+                    root.decaying = false
                 }
             }
 
@@ -249,7 +251,7 @@ Item {
 
     onActiveChanged: {
         if (active) {
-            animTimer.restart()
+            root.decaying = true
         }
     }
 }

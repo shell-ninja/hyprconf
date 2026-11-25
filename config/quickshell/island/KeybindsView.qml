@@ -46,10 +46,10 @@ Item {
     // ── DATA LOADER ──────────────────────────────────────────────────────────
     Process {
         id: catalogLoader
-        command: ["bash", "-c", "$HOME/.hyprconf/hypr/scripts/sh/keybinds.sh --json"]
+        command: [root.homeDir + "/.hyprconf/hypr/scripts/sh/keybinds.sh", "--json"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text.trim())
@@ -64,14 +64,10 @@ Item {
     }
 
     // ── ACTION EXECUTOR ──────────────────────────────────────────────────────
-    Process { id: execProc }
-
     function executeKeybind(item) {
         if (!item) return
         var act = item.action || ""
-        execProc.command = ["bash", "-c", "$HOME/.hyprconf/hypr/scripts/sh/keybinds.sh \"" + act + "\""]
-        execProc.running = false
-        execProc.running = true
+        Quickshell.execDetached([root.homeDir + "/.hyprconf/hypr/scripts/sh/keybinds.sh", act])
         root.closeRequested()
     }
 
@@ -461,9 +457,11 @@ Item {
                                 spacing: 2
 
                                 Row {
+                                    width: parent.width
                                     spacing: 8
 
                                     Text {
+                                        width: Math.min(implicitWidth, Math.max(40, parent.width - tagBox.width - 8))
                                         text: itemData.action || ""
                                         font.family: "Outfit"
                                         font.pixelSize: 13
@@ -474,6 +472,7 @@ Item {
 
                                     // Category Tag
                                     Rectangle {
+                                        id: tagBox
                                         anchors.verticalCenter: parent.verticalCenter
                                         height: 16
                                         radius: 4
@@ -493,6 +492,7 @@ Item {
                                 }
 
                                 Text {
+                                    width: parent.width
                                     text: itemData.desc || ""
                                     font.family: "Outfit"
                                     font.pixelSize: 11

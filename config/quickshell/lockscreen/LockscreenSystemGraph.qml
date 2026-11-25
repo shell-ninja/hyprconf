@@ -321,7 +321,7 @@ Item {
                 ctx.bezierCurveTo(midX, pY, midX, sy, sx, sy)
             }
         }
-        ctx.lineWidth = 1.6
+        ctx.lineWidth = Math.max(1.0, root.graphThickness)
         ctx.strokeStyle = strokeColor
         ctx.stroke()
 

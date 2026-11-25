@@ -85,7 +85,15 @@ Item {
                     event.accepted = true
                     return true
                 }
-                return true
+                return false
+            }
+            if (root.dashboardPage === 0 && weatherPage && weatherPage.isEditingLocation) {
+                if (event.key === Qt.Key_Escape) {
+                    weatherPage.isEditingLocation = false
+                    event.accepted = true
+                    return true
+                }
+                return false
             }
             if (root.dashboardPage === 2 && statusPage && statusPage.showingNetworkDetail) {
                 if (event.key === Qt.Key_Escape || event.key === Qt.Key_Left) {

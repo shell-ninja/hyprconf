@@ -46,6 +46,9 @@ PanelWindow {
     property bool hidePkgWhenEmpty: false
     property int frameThickness: 18
     property int frameCornerRadius: 24
+    property string workspaceStyle: "kanji"
+    property bool dndActive: false
+    property var wsTooltipItem: null
 
     readonly property int totalBarHeight: barH + marginTop + 4
 
@@ -160,21 +163,22 @@ PanelWindow {
                 Qt.quit()
                 return
             }
-            if (cfg.height !== undefined) bar.barH = parseInt(cfg.height, 10) || 36
-            if (cfg.margin_top !== undefined) bar.marginTop = parseInt(cfg.margin_top, 10) || 0
-            if (cfg.margin_left !== undefined) bar.marginLeft = parseInt(cfg.margin_left, 10) || 0
-            if (cfg.margin_right !== undefined) bar.marginRight = parseInt(cfg.margin_right, 10) || 0
-            if (cfg.padding !== undefined) bar.padding = parseInt(cfg.padding, 10) || 6
-            if (cfg.widget_spacing !== undefined) bar.widgetSpacing = parseInt(cfg.widget_spacing, 10) || 8
-            if (cfg.capsule_radius !== undefined) bar.capsuleRadius = parseInt(cfg.capsule_radius, 10) || 12
-            if (cfg.capsule_padding !== undefined) bar.capsulePadding = parseInt(cfg.capsule_padding, 10) || 10
+            if (cfg.height !== undefined && !isNaN(parseInt(cfg.height, 10))) bar.barH = parseInt(cfg.height, 10)
+            if (cfg.margin_top !== undefined && !isNaN(parseInt(cfg.margin_top, 10))) bar.marginTop = parseInt(cfg.margin_top, 10)
+            if (cfg.margin_left !== undefined && !isNaN(parseInt(cfg.margin_left, 10))) bar.marginLeft = parseInt(cfg.margin_left, 10)
+            if (cfg.margin_right !== undefined && !isNaN(parseInt(cfg.margin_right, 10))) bar.marginRight = parseInt(cfg.margin_right, 10)
+            if (cfg.padding !== undefined && !isNaN(parseInt(cfg.padding, 10))) bar.padding = parseInt(cfg.padding, 10)
+            if (cfg.widget_spacing !== undefined && !isNaN(parseInt(cfg.widget_spacing, 10))) bar.widgetSpacing = parseInt(cfg.widget_spacing, 10)
+            if (cfg.capsule_radius !== undefined && !isNaN(parseInt(cfg.capsule_radius, 10))) bar.capsuleRadius = parseInt(cfg.capsule_radius, 10)
+            if (cfg.capsule_padding !== undefined && !isNaN(parseInt(cfg.capsule_padding, 10))) bar.capsulePadding = parseInt(cfg.capsule_padding, 10)
             if (cfg.capsule_style !== undefined) bar.capsuleStyle = cfg.capsule_style
             if (cfg.trail_style !== undefined) bar.trailStyle = cfg.trail_style
-            if (cfg.opacity !== undefined) bar.barOpacity = parseFloat(cfg.opacity) || 0.85
+            if (cfg.workspace_style !== undefined) bar.workspaceStyle = cfg.workspace_style
+            if (cfg.opacity !== undefined && !isNaN(parseFloat(cfg.opacity))) bar.barOpacity = parseFloat(cfg.opacity)
             if (cfg.screen_frame !== undefined) bar.enableScreenFrame = !!cfg.screen_frame
             if (cfg.hide_pkg_empty !== undefined) bar.hidePkgWhenEmpty = !!cfg.hide_pkg_empty
-            if (cfg.frame_thickness !== undefined) bar.frameThickness = parseInt(cfg.frame_thickness, 10) || 18
-            if (cfg.frame_corner_radius !== undefined) bar.frameCornerRadius = parseInt(cfg.frame_corner_radius, 10) || 24
+            if (cfg.frame_thickness !== undefined && !isNaN(parseInt(cfg.frame_thickness, 10))) bar.frameThickness = parseInt(cfg.frame_thickness, 10)
+            if (cfg.frame_corner_radius !== undefined && !isNaN(parseInt(cfg.frame_corner_radius, 10))) bar.frameCornerRadius = parseInt(cfg.frame_corner_radius, 10)
 
             if (cfg.start && Array.isArray(cfg.start)) bar.startWidgets = cfg.start
             if (cfg.center && Array.isArray(cfg.center)) bar.centerWidgets = cfg.center
@@ -189,10 +193,9 @@ PanelWindow {
 
     Process {
         id: configReader
-        command: ["sh", "-c", "cat " + bar.homeDir + "/.local/share/hyprconf/bar.json 2>/dev/null || cat " + bar.homeDir + "/.hyprconf/quickshell/bar/config.json 2>/dev/null || echo '{}'"]
+        command: ["sh", "-c", "cat \"$1/.local/share/hyprconf/bar.json\" 2>/dev/null || cat \"$1/.hyprconf/quickshell/bar/config.json\" 2>/dev/null || echo '{}'", "_", bar.homeDir]
         running: true
         stdout: StdioCollector {
-            onTextChanged: bar.parseBarConfig(text)
             onStreamFinished: bar.parseBarConfig(text)
         }
     }
@@ -209,6 +212,7 @@ PanelWindow {
             bar.toggleLauncher()
         }
         function openLauncher() {
+            bar.closeAllPopups(launcherPop)
             launcherPop.shown = true
         }
         function closeLauncher() {
@@ -287,6 +291,8 @@ PanelWindow {
                 bar.nightLight = (value === "1")
             } else if (type === "caffeine") {
                 bar.caffeine = (value === "1")
+            } else if (type === "dnd") {
+                bar.dndActive = (value === "1")
             }
             osd.show(type, value, label, icon, subLabel)
         }
@@ -315,7 +321,9 @@ PanelWindow {
             Region { item: (bar.capsuleStyle === "islands") ? endIsland : null },
             Region { item: osd.shown ? osd : null },
             Region { item: notifToast.shown ? notifToast : null },
-            Region { item: (bar.rightPowerMenuShown || togglesPop.shown) ? popupDismissArea : null },
+            Region { item: (bar.rightPowerMenuShown || togglesPop.shown || launcherPop.shown || pkgPop.shown || mediaPop.shown) ? popupDismissArea : null },
+            Region { item: (bar.wsTooltipItem && bar.wsTooltipItem.visible) ? bar.wsTooltipItem : null },
+            Region { item: launcherPop.shown ? launcherPop : null },
             Region { item: trayPop.shown ? trayPop : null },
             Region { item: weatherPop.shown ? weatherPop : null },
             Region { item: perfPop.shown ? perfPop : null },
@@ -325,6 +333,7 @@ PanelWindow {
             Region { item: monitorPop.shown ? monitorPop : null },
             Region { item: volumePop.shown ? volumePop : null },
             Region { item: netPop.shown ? netPop : null },
+            Region { item: mediaPop.shown ? mediaPop : null },
             Region { item: bar.rightPowerMenuShown ? rightPowerMenu : null },
             Region { item: pkgPop.shown ? pkgPop : null }
         ]
@@ -448,28 +457,43 @@ PanelWindow {
         onTriggered: if (!clipCountProc.running) clipCountProc.running = true
     }
 
-    // Game & System Mode State Watcher
+    // Game & System Mode State Watcher (FileView + initial fallback)
+    function applyModeState(raw) {
+        if (!raw) return
+        var m = parseInt(raw.trim(), 10)
+        if (!isNaN(m)) {
+            bar.systemMode = m
+            bar.gameModeActive = (m === 1)
+        }
+    }
+
+    FileView {
+        id: systemModeFile
+        path: bar.homeDir + "/.local/share/hyprconf/.cache/system_mode.state"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: bar.applyModeState(text())
+    }
+
     Process {
         id: gameModeChecker
-        command: ["sh", "-c", "cat " + bar.homeDir + "/.local/share/hyprconf/.cache/system_mode.state 2>/dev/null || cat " + bar.homeDir + "/.local/share/hyprconf/.cache/gamemode.state 2>/dev/null || echo '0'"]
+        command: ["sh", "-c", "cat \"$1/.local/share/hyprconf/.cache/system_mode.state\" 2>/dev/null || cat \"$1/.local/share/hyprconf/.cache/gamemode.state\" 2>/dev/null || echo '0'", "_", bar.homeDir]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
-                if (!text) return
-                var m = parseInt(text.trim())
-                if (!isNaN(m)) {
-                    bar.systemMode = m
-                    bar.gameModeActive = (m === 1)
-                }
-            }
-            onStreamFinished: {
-                if (!text) return
-                var m = parseInt(text.trim())
-                if (!isNaN(m)) {
-                    bar.systemMode = m
-                    bar.gameModeActive = (m === 1)
-                }
-            }
+            onStreamFinished: bar.applyModeState(text)
+        }
+    }
+
+    // DND State Watcher
+    FileView {
+        id: dndStateFile
+        path: bar.homeDir + "/.hyprconf/hypr/.cache/dnd_state.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            var txt = text()
+            if (!txt || txt.trim().length === 0) return
+            try { bar.dndActive = !!JSON.parse(txt.trim()).dnd } catch(e) {}
         }
     }
 
@@ -511,15 +535,6 @@ PanelWindow {
         running: true
         repeat: true
         onTriggered: if (!barCaffeineWatcher.running) barCaffeineWatcher.running = true
-    }
-    Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        onTriggered: {
-            gameModeChecker.running = false
-            gameModeChecker.running = true
-        }
     }
 
     // System stats (CPU / RAM / Disk) via sys-monitor.py
@@ -563,22 +578,13 @@ PanelWindow {
     // Package updates checker
     Process {
         id: pkgProc
-        command: [
-            "python3", "-c",
-            "import subprocess, json, os; " +
-            "cnt = 0; " +
-            "try:\n" +
-            "    r = subprocess.run(['checkupdates'], capture_output=True, text=True, timeout=8)\n" +
-            "    if r.returncode == 0:\n" +
-            "        cnt += len([l for l in r.stdout.splitlines() if l.strip()])\n" +
-            "except Exception: pass\n" +
-            "print(json.dumps({'count': cnt}))"
-        ]
+        command: ["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/pkg-check.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     var d = JSON.parse(text)
-                    if (d && d.count !== undefined) bar.pkgCount = d.count
+                    if (d && d.total !== undefined) bar.pkgCount = d.total
+                    else if (d && d.count !== undefined) bar.pkgCount = d.count
                 } catch(e) {}
             }
         }
@@ -625,10 +631,10 @@ PanelWindow {
             onStreamFinished: {
                 try {
                     const data = JSON.parse(text)
-                    if (data.temp_C) {
-                        bar.weatherTemp = data.temp_C
+                    if (data.temp_C !== undefined && data.temp_C !== null) {
+                        bar.weatherTemp = data.temp_C.toString()
                         if (data.condition) bar.weatherCond = data.condition.trim()
-                        if (data.feels_like_C) bar.weatherFeels = data.feels_like_C
+                        if (data.feels_like_C !== undefined && data.feels_like_C !== null) bar.weatherFeels = data.feels_like_C.toString()
                     } else if (data.current) {
                         if (data.current.temp !== undefined) bar.weatherTemp = Math.round(data.current.temp).toString()
                         if (data.current.condition) bar.weatherCond = data.current.condition.trim()
@@ -636,30 +642,32 @@ PanelWindow {
                     }
                     if (data.city) bar.weatherCity = data.city
                     if (data.country) bar.weatherCountry = data.country
-                    if (data.humidity) bar.weatherHumidity = data.humidity.toString()
-                    if (data.wind_speed) bar.weatherWind = data.wind_speed + " km/h " + (data.wind_dir || "")
-                    if (data.pressure) bar.weatherPressure = data.pressure + " hPa"
-                    if (data.uv_index) bar.weatherUv = data.uv_index.toString()
+                    if (data.humidity !== undefined && data.humidity !== null) bar.weatherHumidity = data.humidity.toString()
+                    if (data.wind_speed !== undefined && data.wind_speed !== null) bar.weatherWind = data.wind_speed + " km/h " + (data.wind_dir || "")
+                    if (data.pressure !== undefined && data.pressure !== null) bar.weatherPressure = data.pressure + " hPa"
+                    if (data.uv_index !== undefined && data.uv_index !== null) bar.weatherUv = data.uv_index.toString()
                     if (data.weather_category) bar.weatherCategory = data.weather_category
-                    if (data.weather_code) bar.weatherCode = data.weather_code.toString()
+                    if (data.weather_code !== undefined && data.weather_code !== null) bar.weatherCode = data.weather_code.toString()
                     if (data.is_day !== undefined) bar.weatherIsDay = !!data.is_day
                     if (data.forecast_7days && Array.isArray(data.forecast_7days)) {
                         bar.weatherForecast = data.forecast_7days.slice(0, 4)
                     }
 
                     var c = bar.weatherCond.toLowerCase()
-                    if (c.indexOf("sun") !== -1 || c.indexOf("clear") !== -1) {
-                        bar.weatherIconName = clock.date.getHours() >= 18 || clock.date.getHours() < 6 ? "moon" : "sun"
-                    } else if (c.indexOf("rain") !== -1 || c.indexOf("drizzle") !== -1) {
+                    if (c.indexOf("thunder") !== -1 || c.indexOf("storm") !== -1) {
+                        bar.weatherIconName = "thunder"
+                    } else if (c.indexOf("rain") !== -1 || c.indexOf("drizzle") !== -1 || c.indexOf("shower") !== -1) {
                         bar.weatherIconName = "rain"
                     } else if (c.indexOf("snow") !== -1) {
                         bar.weatherIconName = "snow"
-                    } else if (c.indexOf("thunder") !== -1 || c.indexOf("storm") !== -1) {
-                        bar.weatherIconName = "thunder"
-                    } else if (c.indexOf("cloud") !== -1) {
+                    } else if (c.indexOf("partly") !== -1 || c.indexOf("mainly clear") !== -1) {
+                        bar.weatherIconName = bar.weatherIsDay ? "cloudSun" : "cloud"
+                    } else if (c.indexOf("cloud") !== -1 || c.indexOf("overcast") !== -1 || c.indexOf("fog") !== -1) {
                         bar.weatherIconName = "cloud"
+                    } else if (c.indexOf("sun") !== -1 || c.indexOf("clear") !== -1) {
+                        bar.weatherIconName = bar.weatherIsDay ? "sun" : "moon"
                     } else {
-                        bar.weatherIconName = "moon"
+                        bar.weatherIconName = bar.weatherIsDay ? "sun" : "moon"
                     }
                 } catch(e) {}
             }
@@ -673,29 +681,41 @@ PanelWindow {
         onTriggered: weatherProc.running = true
     }
 
-    // ── Caps Lock Hardware Watcher ──────────────────────────────────
+    // ── Caps Lock Hardware Watcher (discover sysfs path once, read via FileView without forking) ──
     property int _lastCapsState: -1
+    property string _capsPath: ""
     Process {
-        id: capsWatcher
-        command: ["sh", "-c", "cat /sys/class/leds/*caps*/brightness 2>/dev/null | head -n 1"]
+        id: capsPathFinder
+        command: ["sh", "-c", "ls /sys/class/leds/*caps*/brightness 2>/dev/null | head -n 1"]
+        running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!text || text.trim().length === 0) return
-                var val = parseInt(text.trim(), 10)
-                if (isNaN(val)) return
-                if (bar._lastCapsState !== -1 && bar._lastCapsState !== val) {
-                    var on = val > 0
-                    osd.show("capslock", val.toString(), on ? "Caps Lock ON" : "Caps Lock OFF", "lock", on ? "Uppercase Typing Active" : "Standard Lowercase Active")
+                if (text && text.trim().length > 0) {
+                    bar._capsPath = text.trim()
                 }
-                bar._lastCapsState = val
             }
+        }
+    }
+    FileView {
+        id: capsFile
+        path: bar._capsPath
+        onLoaded: {
+            var raw = text()
+            if (!raw || raw.trim().length === 0) return
+            var val = parseInt(raw.trim(), 10)
+            if (isNaN(val)) return
+            if (bar._lastCapsState !== -1 && bar._lastCapsState !== val) {
+                var on = val > 0
+                osd.show("capslock", val.toString(), on ? "Caps Lock ON" : "Caps Lock OFF", "lock", on ? "Uppercase Typing Active" : "Standard Lowercase Active")
+            }
+            bar._lastCapsState = val
         }
     }
     Timer {
         interval: 350
-        running: true
+        running: bar._capsPath.length > 0
         repeat: true
-        onTriggered: if (!capsWatcher.running) capsWatcher.running = true
+        onTriggered: capsFile.reload()
     }
 
     // ── Notifications Helper Handlers ────────────────────────────────
@@ -718,8 +738,10 @@ PanelWindow {
         bar.notificationList = [item].concat(filtered.slice(0, 49))
         bar.notifCount = bar.notificationList.length
 
-        // Pop up modern floating toast notification
-        notifToast.show(item)
+        // Pop up modern floating toast notification unless Do Not Disturb is active
+        if (!bar.dndActive) {
+            notifToast.show(item)
+        }
     }
 
     function clearNotifications() {
@@ -756,37 +778,100 @@ PanelWindow {
     }
 
     // ── Methods & Action Handlers ────────────────────────────────────
-    function toggleTray() { trayPop.shown = !trayPop.shown }
-    function toggleLauncher() { launcherPop.shown = !launcherPop.shown }
-    function toggleWeather() { weatherPop.shown = !weatherPop.shown }
-    function toggleClock() { clockPop.shown = !clockPop.shown }
-    function toggleNotif() { notifPop.shown = !notifPop.shown }
-    function toggleToggles() { togglesPop.shown = !togglesPop.shown }
+    function closeAllPopups(exceptPop) {
+        var pops = [launcherPop, trayPop, weatherPop, perfPop, clockPop, notifPop, pkgPop, togglesPop, monitorPop, volumePop, netPop, mediaPop]
+        for (var i = 0; i < pops.length; i++) {
+            if (pops[i] && pops[i] !== exceptPop && pops[i].shown) {
+                pops[i].close()
+            }
+        }
+        if (exceptPop !== rightPowerMenu && typeof rightPowerMenu !== "undefined" && rightPowerMenu && rightPowerMenu.shown) {
+            rightPowerMenu.closeMenu()
+        }
+    }
+
+    function toggleTray() {
+        var next = !trayPop.shown
+        if (next) closeAllPopups(trayPop)
+        trayPop.shown = next
+    }
+    function toggleLauncher() {
+        var next = !launcherPop.shown
+        if (next) closeAllPopups(launcherPop)
+        launcherPop.shown = next
+    }
+    function toggleWeather() {
+        var next = !weatherPop.shown
+        if (next) closeAllPopups(weatherPop)
+        weatherPop.shown = next
+    }
+    function toggleClock() {
+        var next = !clockPop.shown
+        if (next) closeAllPopups(clockPop)
+        clockPop.shown = next
+    }
+    function toggleNotif() {
+        var next = !notifPop.shown
+        if (next) closeAllPopups(notifPop)
+        notifPop.shown = next
+    }
+    function toggleToggles() {
+        var next = !togglesPop.shown
+        if (next) closeAllPopups(togglesPop)
+        togglesPop.shown = next
+    }
     function toggleClipboard(triggerItem) {
         if (triggerItem) bar.togglesTrigger = triggerItem
         clipProc.running = true
         clipCountProc.running = true
-        togglesPop.shown = !togglesPop.shown
+        var next = !togglesPop.shown
+        if (next) closeAllPopups(togglesPop)
+        togglesPop.shown = next
     }
     readonly property bool rightPowerMenuShown: (typeof rightPowerMenu !== "undefined" && rightPowerMenu) ? rightPowerMenu.shown : false
 
-    function toggleMonitor() { monitorPop.shown = !monitorPop.shown }
-    function toggleVolume() { volumePop.shown = !volumePop.shown }
-    function toggleNetwork() { netPop.shown = !netPop.shown }
+    function toggleMonitor() {
+        var next = !monitorPop.shown
+        if (next) closeAllPopups(monitorPop)
+        monitorPop.shown = next
+    }
+    function toggleVolume() {
+        var next = !volumePop.shown
+        if (next) closeAllPopups(volumePop)
+        volumePop.shown = next
+    }
+    function toggleNetwork() {
+        var next = !netPop.shown
+        if (next) closeAllPopups(netPop)
+        netPop.shown = next
+    }
     function togglePower() {
-        if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) rightPowerMenu.toggleMenu()
+        if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) {
+            if (!rightPowerMenu.shown) closeAllPopups(rightPowerMenu)
+            rightPowerMenu.toggleMenu()
+        }
     }
     function openPower() {
+        closeAllPopups(rightPowerMenu)
         if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) rightPowerMenu.openMenu()
     }
     function openPowerFromHover() {
+        closeAllPopups(rightPowerMenu)
         if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) rightPowerMenu.openFromHover()
     }
     function closePower() {
         if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) rightPowerMenu.closeMenu()
     }
-    function togglePkg() { pkgPop.shown = !pkgPop.shown }
-    function toggleMediaDownloader() { mediaPop.shown = !mediaPop.shown }
+    function togglePkg() {
+        var next = !pkgPop.shown
+        if (next) closeAllPopups(pkgPop)
+        pkgPop.shown = next
+    }
+    function toggleMediaDownloader() {
+        var next = !mediaPop.shown
+        if (next) closeAllPopups(mediaPop)
+        mediaPop.shown = next
+    }
 
     function toggleCaffeine() {
         bar.caffeine = !bar.caffeine
@@ -858,40 +943,6 @@ PanelWindow {
         Quickshell.execDetached(["pamixer", "--default-source", "-t"])
     }
 
-    function parseStats(txt) {
-        const lines = txt.trim().split("\n")
-        if (lines.length < 3) return
-
-        // CPU
-        const cpuParts = lines[0].trim().split(/\s+/).slice(1).map(Number)
-        if (cpuParts.length >= 4) {
-            const idle = cpuParts[3] + (cpuParts[4] || 0)
-            const total = cpuParts.reduce((a, b) => a + b, 0)
-            if (bar.lastCpu) {
-                const dTotal = total - bar.lastCpu.total
-                const dIdle = idle - bar.lastCpu.idle
-                if (dTotal > 0) {
-                    bar.cpuUsage = Math.max(0, Math.min(100, Math.round((1 - dIdle / dTotal) * 100)))
-                }
-            }
-            bar.lastCpu = { total: total, idle: idle }
-        }
-
-        // Memory
-        const memParts = lines[1].trim().split(/\s+/).map(Number)
-        if (memParts.length >= 2) {
-            bar.memTotalGiB = memParts[0] / 1048576
-            bar.memUsedGiB = memParts[1] / 1048576
-        }
-
-        // Disk
-        const diskParts = lines[2].trim().split(/\s+/).map(Number)
-        if (diskParts.length >= 2) {
-            bar.diskTotalGiB = diskParts[0] / 1073741824
-            bar.diskUsedGiB = diskParts[1] / 1073741824
-        }
-    }
-
     // ── MAIN BAR VISUAL SURFACE ─────────────────────────────────────
     Item {
         id: topStrip
@@ -932,7 +983,7 @@ PanelWindow {
             color: Theme.alpha(Theme.surface, bar.barOpacity)
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.24)
-            visible: bar.capsuleStyle === "islands"
+            visible: bar.capsuleStyle === "islands" && startRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
@@ -970,7 +1021,7 @@ PanelWindow {
             color: Theme.alpha(Theme.surface, bar.barOpacity)
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.24)
-            visible: bar.capsuleStyle === "islands"
+            visible: bar.capsuleStyle === "islands" && centerRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
@@ -1007,7 +1058,7 @@ PanelWindow {
             color: Theme.alpha(Theme.surface, bar.barOpacity)
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.24)
-            visible: bar.capsuleStyle === "islands"
+            visible: bar.capsuleStyle === "islands" && endRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
@@ -1220,17 +1271,14 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     }
 
-    // Fullscreen dismiss backdrop for click-activated popups (Power, Toggles/Clipboard)
+    // Fullscreen dismiss backdrop for click-activated popups (Power, Toggles/Clipboard, Launcher, Updates, Media)
     MouseArea {
         id: popupDismissArea
         anchors.fill: parent
         z: 15
-        enabled: bar.rightPowerMenuShown || togglesPop.shown
+        enabled: bar.rightPowerMenuShown || togglesPop.shown || launcherPop.shown || pkgPop.shown || mediaPop.shown
         visible: enabled
-        onClicked: {
-            bar.closePower()
-            togglesPop.close()
-        }
+        onClicked: bar.closeAllPopups(null)
     }
 
     // 1. LAUNCHER POPUP
@@ -1244,6 +1292,23 @@ PanelWindow {
 
         property var allApps: []
         property var apps: []
+
+        Timer {
+            id: launcherFocusTimer
+            interval: 60
+            repeat: false
+            onTriggered: {
+                searchInput.forceActiveFocus()
+                searchInput.selectAll()
+            }
+        }
+
+        onShownChanged: {
+            if (shown) {
+                launcherAppsLoader.running = true
+                launcherFocusTimer.restart()
+            }
+        }
 
         Process {
             id: launcherAppsLoader
@@ -1261,23 +1326,14 @@ PanelWindow {
 
         function filterApps() {
             const q = searchInput.text.toLowerCase().trim()
-            if (!q) {
-                apps = launcherPop.allApps.slice(0, 7).map(a => ({
-                    name: a.name,
-                    icon: a.icon || "",
-                    execute: () => {
-                        Quickshell.execDetached(a.exec ? a.exec.split(" ") : [a.name.toLowerCase()])
-                    }
-                }))
-            } else {
-                apps = launcherPop.allApps.filter(a => a.name.toLowerCase().includes(q)).slice(0, 7).map(a => ({
-                    name: a.name,
-                    icon: a.icon || "",
-                    execute: () => {
-                        Quickshell.execDetached(a.exec ? a.exec.split(" ") : [a.name.toLowerCase()])
-                    }
-                }))
-            }
+            var list = q ? launcherPop.allApps.filter(a => (a.name || "").toLowerCase().includes(q)) : launcherPop.allApps
+            apps = list.slice(0, 7).map(a => ({
+                name: a.name || "App",
+                iconPath: a.icon_path || "",
+                execute: () => {
+                    Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/launch-app.sh", a.id || "", a.exec || (a.name || "").toLowerCase()])
+                }
+            }))
         }
 
         Rectangle {
@@ -1345,10 +1401,23 @@ PanelWindow {
                     anchors.leftMargin: 10
                     anchors.rightMargin: 10
                     spacing: 10
-                    SvgIcon {
-                        name: "app"
-                        size: 16
-                        color: appMouse.containsMouse ? Theme.accent : Theme.foreground
+                    Item {
+                        width: 18; height: 18
+                        Image {
+                            id: appRowImg
+                            anchors.fill: parent
+                            source: appRow.modelData.iconPath ? ("file://" + appRow.modelData.iconPath) : ""
+                            sourceSize: Qt.size(36, 36)
+                            fillMode: Image.PreserveAspectFit
+                            visible: appRow.modelData.iconPath && status === Image.Ready
+                        }
+                        SvgIcon {
+                            anchors.centerIn: parent
+                            name: "app"
+                            size: 16
+                            color: appMouse.containsMouse ? Theme.accent : Theme.foreground
+                            visible: appRowImg.status !== Image.Ready
+                        }
                     }
                     MonoText {
                         Layout.fillWidth: true
@@ -1389,10 +1458,19 @@ PanelWindow {
             color: Theme.muted
         }
 
+        Text {
+            visible: SystemTray.items.values.length === 0
+            text: "No active background tray icons"
+            font.family: "Outfit"
+            font.pixelSize: 11
+            color: Theme.muted
+        }
+
         Flow {
             id: trayFlow
             Layout.fillWidth: true
             spacing: 8
+            visible: SystemTray.items.values.length > 0
 
             Repeater {
                 model: SystemTray.items.values
@@ -1411,6 +1489,7 @@ PanelWindow {
                         width: 20
                         height: 20
                         source: trayItemBox.modelData.icon || ""
+                        sourceSize: Qt.size(40, 40)
                         fillMode: Image.PreserveAspectFit
                     }
 
@@ -1422,7 +1501,12 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
-                                trayItemBox.modelData.secondaryActivate()
+                                if (trayItemBox.modelData.hasMenu && typeof trayItemBox.modelData.display === "function") {
+                                    var g = trayItemBox.mapToGlobal(0, trayItemBox.height)
+                                    trayItemBox.modelData.display(bar, Math.round(g.x), Math.round(g.y))
+                                } else {
+                                    trayItemBox.modelData.secondaryActivate()
+                                }
                             } else {
                                 trayItemBox.modelData.activate()
                             }
@@ -1441,9 +1525,27 @@ PanelWindow {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            ActionButton { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "wifi"; label: "Wi-Fi"; onClicked: Quickshell.execDetached(["nm-connection-editor"]) }
-            ActionButton { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "bluetooth"; label: "BT"; onClicked: Quickshell.execDetached(["blueman-manager"]) }
-            ActionButton { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "folder"; label: "Files"; onClicked: Quickshell.execDetached(["thunar"]) }
+            ActionButton {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; vertical: false; icon: "wifi"; label: "Wi-Fi"
+                onClicked: {
+                    trayPop.close()
+                    Quickshell.execDetached(["sh", "-c", "if pgrep -f 'qs -c island' >/dev/null 2>&1; then qs ipc -c island call island openWifi; else exec nm-connection-editor; fi"])
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; vertical: false; icon: "bluetooth"; label: "BT"
+                onClicked: {
+                    trayPop.close()
+                    Quickshell.execDetached(["blueman-manager"])
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; vertical: false; icon: "folder"; label: "Files"
+                onClicked: {
+                    trayPop.close()
+                    Quickshell.execDetached(["thunar"])
+                }
+            }
         }
     }
 
@@ -1454,6 +1556,20 @@ PanelWindow {
         popupWidth: 350
         surface: bar.surface
         align: "left"
+
+        readonly property bool unitF: !!(bar.widgetSettings && bar.widgetSettings.weather && bar.widgetSettings.weather.unit_f)
+        function formatTempVal(cVal) {
+            var n = parseFloat(cVal)
+            if (isNaN(n)) return "--"
+            if (unitF) return Math.round((n * 9.0 / 5.0) + 32.0).toString()
+            return Math.round(n).toString()
+        }
+
+        Process {
+            id: weatherForceProc
+            command: ["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/weather.py", "--force"]
+            onExited: weatherProc.running = true
+        }
 
         ColumnLayout {
             Layout.fillWidth: true
@@ -1580,7 +1696,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/weather.py", "--force"])
+                                onClicked: if (!weatherForceProc.running) weatherForceProc.running = true
                             }
                         }
                     }
@@ -1593,7 +1709,7 @@ PanelWindow {
 
                         // Big Temperature
                         Text {
-                            text: bar.weatherTemp + "°C"
+                            text: weatherPop.formatTempVal(bar.weatherTemp) + "°" + (weatherPop.unitF ? "F" : "C")
                             font.family: "Outfit"
                             font.pixelSize: 34
                             font.weight: Font.Bold
@@ -1614,7 +1730,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                             }
                             Text {
-                                text: "Feels like " + bar.weatherFeels + "°C"
+                                text: "Feels like " + weatherPop.formatTempVal(bar.weatherFeels) + "°" + (weatherPop.unitF ? "F" : "C")
                                 font.family: "Outfit"
                                 font.pixelSize: 10
                                 color: Theme.alpha(Theme.foreground, 0.65)
@@ -1752,7 +1868,7 @@ PanelWindow {
                                 Layout.alignment: Qt.AlignHCenter
                             }
                             Text {
-                                text: (modelData.temp_max_C || "--") + "° / " + (modelData.temp_min_C || "--") + "°"
+                                text: ((modelData.temp_max_C !== undefined && modelData.temp_max_C !== null) ? weatherPop.formatTempVal(modelData.temp_max_C) : "--") + "° / " + ((modelData.temp_min_C !== undefined && modelData.temp_min_C !== null) ? weatherPop.formatTempVal(modelData.temp_min_C) : "--") + "°"
                                 font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 9; color: Theme.foreground
                                 Layout.alignment: Qt.AlignHCenter
                             }
@@ -1940,6 +2056,7 @@ PanelWindow {
                 ActionButton {
                     icon: "trash"
                     label: "Clear All"
+                    vertical: false
                     visible: bar.notifCount > 0
                     onClicked: bar.clearNotifications()
                 }
@@ -1976,6 +2093,13 @@ PanelWindow {
                         color: notifMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.55)
                         border.width: 1
                         border.color: notifMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.06)
+
+                        MouseArea {
+                            id: notifMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: bar.dismissNotification(modelData.id)
+                        }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -2019,13 +2143,6 @@ PanelWindow {
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
-                        }
-
-                        MouseArea {
-                            id: notifMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: bar.dismissNotification(modelData.id)
                         }
                     }
                 }
@@ -2125,6 +2242,7 @@ PanelWindow {
                 ActionButton {
                     icon: "trash"
                     label: "Clear All"
+                    vertical: false
                     visible: bar.clipCount > 0
                     onClicked: bar.clearClipboardHistory()
                 }
@@ -2266,7 +2384,7 @@ PanelWindow {
                     Column {
                         anchors.centerIn: parent; spacing: 2
                         Text {
-                            text: "RAM (DDR4)"
+                            text: "SYSTEM MEMORY"
                             font.family: "Outfit"; font.pixelSize: 9; font.bold: true; color: Theme.muted
                             anchors.horizontalCenter: parent.horizontalCenter
                         }
@@ -2460,7 +2578,8 @@ PanelWindow {
                         color: Theme.alpha(Theme.surface, 0.90)
 
                         Rectangle {
-                            width: parent.width * Math.min(1.0, Math.max(0.04, (bar.gpuStats ? (bar.gpuStats.vram_percent || bar.gpuStats.load) : 0) / 100))
+                            readonly property real gpuPct: bar.gpuStats ? ((bar.gpuStats.vram_percent !== undefined && bar.gpuStats.vram_percent !== null) ? bar.gpuStats.vram_percent : (bar.gpuStats.load || 0)) : 0
+                            width: gpuPct <= 0 ? 0 : parent.width * Math.min(1.0, Math.max(0.04, gpuPct / 100))
                             height: parent.height; radius: 2.5
                             color: Theme.accent
                         }
@@ -2703,11 +2822,10 @@ PanelWindow {
                                 width: 22; height: 22; radius: 5
                                 color: streamCol.modelData.muted ? Theme.alpha(Theme.error, 0.20) : Theme.alpha(Theme.accent, 0.15)
 
-                                Text {
+                                SvgIcon {
                                     anchors.centerIn: parent
-                                    text: streamCol.modelData.muted ? "󰝟" : "󰕾"
-                                    font.family: "JetBrainsMono Nerd Font, monospace"
-                                    font.pixelSize: 11
+                                    name: streamCol.modelData.muted ? "volumeMute" : "volume"
+                                    size: 12
                                     color: streamCol.modelData.muted ? Theme.error : Theme.accent
                                 }
 
@@ -2754,11 +2872,13 @@ PanelWindow {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 hoverEnabled: true
-                                onClicked: mouse => {
-                                    var pct = Math.round((mouse.x / width) * 100)
+                                function applyPos(mx) {
+                                    var pct = Math.max(0, Math.min(100, Math.round((mx / Math.max(1, width)) * 100)))
                                     Quickshell.execDetached(["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/audio-streams.py", "--set-vol", streamCol.modelData.id.toString(), pct.toString()])
                                     streamRefreshTimer.restart()
                                 }
+                                onClicked: mouse => applyPos(mouse.x)
+                                onPositionChanged: mouse => { if (pressed) applyPos(mouse.x) }
                                 onWheel: wheel => {
                                     var delta = wheel.angleDelta.y > 0 ? 5 : -5
                                     var newPct = Math.max(0, Math.min(150, Math.round(streamCol.modelData.volume * 100) + delta))
@@ -2794,10 +2914,12 @@ PanelWindow {
                         color: bar.showDeviceSwitcher ? Theme.accent : Theme.muted
                     }
                     Item { Layout.fillWidth: true }
-                    Text {
-                        text: bar.showDeviceSwitcher ? "▲" : "▼"
-                        font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 9
+                    SvgIcon {
+                        name: "chevronDown"
+                        size: 12
                         color: bar.showDeviceSwitcher ? Theme.accent : Theme.muted
+                        rotation: bar.showDeviceSwitcher ? 180 : 0
+                        Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     }
                 }
 
@@ -2811,6 +2933,13 @@ PanelWindow {
                         if (bar.showDeviceSwitcher) audioDevicesProc.running = true
                     }
                 }
+            }
+
+            Timer {
+                id: audioDeviceRefreshTimer
+                interval: 150
+                repeat: false
+                onTriggered: audioDevicesProc.running = true
             }
 
             // Expanded Audio Device List (Output Sinks & Input Sources)
@@ -2864,7 +2993,7 @@ PanelWindow {
                             hoverEnabled: true
                             onClicked: {
                                 Quickshell.execDetached(["wpctl", "set-default", sinkItem.modelData.id.toString()])
-                                audioDevicesProc.running = true
+                                audioDeviceRefreshTimer.restart()
                             }
                         }
                     }
@@ -2916,7 +3045,7 @@ PanelWindow {
                             hoverEnabled: true
                             onClicked: {
                                 Quickshell.execDetached(["wpctl", "set-default", srcItem.modelData.id.toString()])
-                                audioDevicesProc.running = true
+                                audioDeviceRefreshTimer.restart()
                             }
                         }
                     }
@@ -3113,17 +3242,19 @@ PanelWindow {
 
             ActionButton {
                 Layout.fillWidth: true
+                vertical: false
                 icon: "download"
                 label: "Open Media Downloader Studio"
                 active: true
                 onClicked: {
                     mediaPop.close()
-                    Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/qs-media-downloader.sh"])
+                    Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/qs-island.sh", "--media"])
                 }
             }
 
             ActionButton {
                 Layout.fillWidth: true
+                vertical: false
                 icon: "folder"
                 label: "Open Downloads Folder"
                 active: false

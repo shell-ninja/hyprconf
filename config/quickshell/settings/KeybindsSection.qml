@@ -291,11 +291,14 @@ Item {
             if (item.action_type === "window_float") formWindowSubAction = "float"
             else if (item.action_type === "window_fullscreen") formWindowSubAction = "fullscreen"
             else if (item.action_type === "window_pseudo") formWindowSubAction = "pseudo"
+            else if (item.action_type === "window_cycle") formWindowSubAction = "cycle"
             else formWindowSubAction = "close"
-        } else if (item.action_type === "workspace") {
+        } else if (item.action_type && item.action_type.indexOf("workspace") !== -1) {
             formActionType = "workspace"
-            formWorkspaceSubAction = "switch"
-            formWorkspaceNum = 1
+            var rawAct = item.raw_action || item.action || ""
+            formWorkspaceSubAction = (item.action_type === "move_to_workspace" || rawAct.indexOf("move") !== -1) ? "move" : "switch"
+            var wsMatch = rawAct.match(/\d+/)
+            formWorkspaceNum = wsMatch ? Math.max(1, Math.min(10, parseInt(wsMatch[0], 10))) : 1
         } else {
             formActionType = "custom"
             formCustomLua = item.raw_action || item.action || ""
@@ -319,10 +322,10 @@ Item {
         }
 
         showModal = false
-        if (typeof window !== "undefined") {
+        if (typeof window !== "undefined" && window) {
             window.toastMessage = isEditing ? "Keybind edit queued! Click Apply to save." : "New keybind queued! Click Apply to save."
             window.showSaveToast = true
-            if (typeof toastTimer !== "undefined") toastTimer.restart()
+            if (window.toastTimer) window.toastTimer.restart()
         }
     }
 
@@ -400,19 +403,19 @@ Item {
         if (!cmd || cmd.trim().length === 0) return
         var execTarget = resolveExecutablePath(cmd)
         Quickshell.execDetached(["bash", "-c", execTarget])
-        if (typeof window !== "undefined") {
+        if (typeof window !== "undefined" && window) {
             window.toastMessage = "Executed: " + execTarget.substring(0, 40)
             window.showSaveToast = true
-            if (typeof toastTimer !== "undefined") toastTimer.restart()
+            if (window.toastTimer) window.toastTimer.restart()
         }
     }
 
     function openIslandKeybindsCheatsheet() {
         Quickshell.execDetached(["bash", "-c", root.homeDir + "/.hyprconf/hypr/scripts/sh/qs-keybinds.sh"])
-        if (typeof window !== "undefined") {
+        if (typeof window !== "undefined" && window) {
             window.toastMessage = "Opening Keybinds Shortcut Viewer (SUPER + SHIFT + H)..."
             window.showSaveToast = true
-            if (typeof toastTimer !== "undefined") toastTimer.restart()
+            if (window.toastTimer) window.toastTimer.restart()
         }
     }
 

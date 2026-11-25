@@ -281,7 +281,7 @@ Item {
                 } else if (line.indexOf("mic_active:") === 0) {
                     root.isMicActive = (line.substring(11).trim() === "1")
                 }
-                if (!root.audioMonitorInitialized && root.lastSinkState.length > 0 && root.lastSourceState.length > 0) {
+                if (!root.audioMonitorInitialized && root.lastSinkState.length > 0) {
                     root.audioMonitorInitialized = true
                 }
             }
@@ -670,7 +670,7 @@ Item {
                     AudioVisualizer {
                         id: prismLeftViz
                         anchors.verticalCenter: parent.verticalCenter
-                        active: root.isAudioPlaying && root.visualizerEnabled && !root.expanded && root.visible && (root.islandStyle !== "orbital" && root.islandStyle !== "minimal_rail")
+                        active: root.isAudioPlaying && root.visualizerEnabled && root.visible && (root.islandStyle !== "orbital" && root.islandStyle !== "minimal_rail")
                         wingMode: "left"
                         barCount: Math.max(2, Math.floor(root.visualizerBarCount / 2))
                         style: root.effectiveVizStyle
@@ -755,7 +755,7 @@ Item {
                     AudioVisualizer {
                         id: prismRightViz
                         anchors.verticalCenter: parent.verticalCenter
-                        active: root.isAudioPlaying && root.visualizerEnabled && !root.expanded && root.visible && (root.islandStyle !== "orbital" && root.islandStyle !== "minimal_rail")
+                        active: root.isAudioPlaying && root.visualizerEnabled && root.visible && (root.islandStyle !== "orbital" && root.islandStyle !== "minimal_rail")
                         wingMode: "right"
                         barCount: Math.max(2, Math.floor(root.visualizerBarCount / 2))
                         style: root.effectiveVizStyle
@@ -1383,7 +1383,7 @@ Item {
                         to: 1.0
                         duration: bridgeItem.streamDuration
                         loops: Animation.Infinite
-                        running: root.matrixStreamEnabled && minimalRailItem.visible && !root.expanded && root.visible
+                        running: root.matrixStreamEnabled && minimalRailItem.visible && root.visible
                         easing.type: Easing.Linear
                     }
 
@@ -1693,7 +1693,7 @@ Item {
                 // ── Module 3: Internet Bandwidth Badge (Capsule 3) ─────────
                 Rectangle {
                     id: minimalNetBadge
-                    width: 140
+                    width: Math.max(120, netContentRow.implicitWidth + 20)
                     height: 28
                     radius: 14
                     color: Theme.alpha(Theme.background, 0.84)

@@ -89,7 +89,9 @@ Item {
     property string sunset: "--"
     property var forecast7Days: []
     property bool isRefreshing: false
-    property bool editingLocation: false
+    property bool isEditingLocation: false
+    // Keep alias for template consistency with locationEditorCard
+    property alias editingLocation: root.isEditingLocation
 
     readonly property string displayCurrentTemp: root.useFahrenheit ? (root.currentTempF + "°") : (root.currentTempC + "°")
     readonly property string displayFeelsLike: root.useFahrenheit ? (root.feelsLikeF + "°") : (root.feelsLikeC + "°")
@@ -850,8 +852,10 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     clip: true
 
-                                    readonly property real dayMin: Number(root.useFahrenheit ? modelData.temp_min_F : modelData.temp_min_C) || root.weekTempBounds.min
-                                    readonly property real dayMax: Number(root.useFahrenheit ? modelData.temp_max_F : modelData.temp_max_C) || root.weekTempBounds.max
+                                    readonly property var rawMinVal: root.useFahrenheit ? modelData.temp_min_F : modelData.temp_min_C
+                                    readonly property var rawMaxVal: root.useFahrenheit ? modelData.temp_max_F : modelData.temp_max_C
+                                    readonly property real dayMin: (rawMinVal !== undefined && rawMinVal !== null && rawMinVal !== "" && !isNaN(Number(rawMinVal))) ? Number(rawMinVal) : root.weekTempBounds.min
+                                    readonly property real dayMax: (rawMaxVal !== undefined && rawMaxVal !== null && rawMaxVal !== "" && !isNaN(Number(rawMaxVal))) ? Number(rawMaxVal) : root.weekTempBounds.max
                                     readonly property real weekSpan: Math.max(1, root.weekTempBounds.max - root.weekTempBounds.min)
                                     readonly property real startFrac: Math.max(0.0, Math.min(0.82, (dayMin - root.weekTempBounds.min) / weekSpan))
                                     readonly property real endFrac: Math.max(startFrac + 0.16, Math.min(1.0, (dayMax - root.weekTempBounds.min) / weekSpan))

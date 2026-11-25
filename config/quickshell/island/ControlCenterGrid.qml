@@ -200,15 +200,13 @@ Item {
     function toggleBt() {
         var next = !root.btActive
         root.btActive = next
-        toggleCmd.command = ["bluetoothctl", "power", next ? "on" : "off"]
-        toggleCmd.running = true
+        Quickshell.execDetached(["bluetoothctl", "power", next ? "on" : "off"])
     }
 
     function toggleCaffeine() {
         var next = !root.caffeineActive
         root.caffeineActive = next
-        toggleCmd.command = [root.homeDir + "/.hyprconf/hypr/scripts/sh/caffeine-manager.sh", "set", next ? "on" : "off"]
-        toggleCmd.running = true
+        Quickshell.execDetached([root.homeDir + "/.hyprconf/hypr/scripts/sh/caffeine-manager.sh", "set", next ? "on" : "off"])
     }
 
     function toggleNightLight() {
@@ -217,8 +215,7 @@ Item {
         else if (root.nightLightMode === "on") next = "scheduled"
         else next = "off"
         root.nightLightMode = next
-        toggleCmd.command = [root.homeDir + "/.hyprconf/hypr/scripts/sh/hyprsunset-manager.sh", "set", next]
-        toggleCmd.running = true
+        Quickshell.execDetached([root.homeDir + "/.hyprconf/hypr/scripts/sh/hyprsunset-manager.sh", "set", next])
     }
 
     function toggleDnd() {
@@ -229,8 +226,7 @@ Item {
                      "os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
                      "with open(p, 'w') as f:\n" +
                      "    json.dump({'dnd': " + (next ? "True" : "False") + "}, f)\n"
-        toggleCmd.command = ["python3", "-c", pyCode]
-        toggleCmd.running = true
+        Quickshell.execDetached(["python3", "-c", pyCode])
     }
 
     function togglePerformance() {
@@ -239,18 +235,15 @@ Item {
         else if (root.perfMode === "balanced") next = "power-saver"
         else next = "performance"
         root.perfMode = next
-        toggleCmd.command = ["powerprofilesctl", "set", next]
-        toggleCmd.running = true
+        Quickshell.execDetached(["powerprofilesctl", "set", next])
     }
 
     function executeLock() {
-        toggleCmd.command = ["bash", "-c", "hyprlock 2>/dev/null || loginctl lock-session"]
-        toggleCmd.running = true
+        Quickshell.execDetached(["bash", root.homeDir + "/.hyprconf/hypr/scripts/sh/qs-lock.sh"])
     }
 
     function executeWallpaper() {
-        toggleCmd.command = ["bash", "-c", "$HOME/.hyprconf/hypr/scripts/sh/Wallpaper.sh"]
-        toggleCmd.running = true
+        Quickshell.execDetached(["bash", root.homeDir + "/.hyprconf/hypr/scripts/sh/Wallpaper.sh"])
     }
 
     // ── GEOMETRY COMPUTATION ─────────────────────────────────────────────────

@@ -201,7 +201,7 @@ Pill {
     }
 
     onClicked: {
-        if (typeof bar !== "undefined" && bar && bar.perfTrigger) {
+        if (typeof bar !== "undefined" && bar) {
             bar.togglePower()
         }
     }

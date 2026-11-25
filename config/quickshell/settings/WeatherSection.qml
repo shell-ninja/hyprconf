@@ -155,7 +155,7 @@ Item {
         to: 360
         duration: 20000
         loops: Animation.Infinite
-        running: true
+        running: weatherRoot.visible && (typeof window === "undefined" || !window || window.activeRootNav === 3)
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -1136,13 +1136,13 @@ Item {
 
                         Repeater {
                             model: [
-                                { label: "⚡ Auto (Live)", cat: "" },
-                                { label: "☀️ Clear Sun", cat: "sunny" },
-                                { label: "🌧️ Rain on Glass", cat: "rain" },
-                                { label: "⛈️ Thunderstorm", cat: "thunder" },
-                                { label: "❄️ Snow & Frost", cat: "snow" },
-                                { label: "☁️ Dark Clouds", cat: "cloudy" },
-                                { label: "🌫️ Glass Fog", cat: "fog" }
+                                { label: "Auto (Live)", cat: "" },
+                                { label: "Clear Sun", cat: "sunny" },
+                                { label: "Rain on Glass", cat: "rain" },
+                                { label: "Thunderstorm", cat: "thunder" },
+                                { label: "Snow & Frost", cat: "snow" },
+                                { label: "Dark Clouds", cat: "cloudy" },
+                                { label: "Glass Fog", cat: "fog" }
                             ]
 
                             Rectangle {

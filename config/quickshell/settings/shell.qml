@@ -23,7 +23,9 @@ FloatingWindow {
     readonly property string configPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
     property real avatarTimestamp: 1
     readonly property string avatarPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face" + (avatarTimestamp > 1 ? ("?t=" + avatarTimestamp) : "")
-    readonly property string wallpaperPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png"
+    property real wallpaperTimestamp: Date.now()
+    readonly property string wallpaperPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + wallpaperTimestamp
+    readonly property alias toastTimer: toastTimer
 
     IpcHandler {
         target: "settings"
@@ -381,12 +383,6 @@ FloatingWindow {
         var remaining = Object.keys(window.liveCurves)
         if (remaining.length > 0) {
             window.selectBezierPreset(remaining[0])
-            if (typeof bezierVisualizer !== "undefined" && bezierVisualizer) {
-                bezierVisualizer.p1x = window.animInspectorP1x
-                bezierVisualizer.p1y = window.animInspectorP1y
-                bezierVisualizer.p2x = window.animInspectorP2x
-                bezierVisualizer.p2y = window.animInspectorP2y
-            }
             if (typeof runnerAnimation !== "undefined" && runnerAnimation) {
                 runnerAnimation.restart()
             }
@@ -706,7 +702,7 @@ FloatingWindow {
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/system-stats.py"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         window.sysStatsData = JSON.parse(text.trim())
@@ -719,7 +715,7 @@ FloatingWindow {
     Timer {
         interval: 2500
         repeat: true
-        running: true
+        running: window.visible && (window.activeRootNav === 0 || window.activeRootNav === 2 || window.activeRootNav === 4)
         onTriggered: {
             if (!sysStatsProc.running) {
                 sysStatsProc.running = true
@@ -733,11 +729,12 @@ FloatingWindow {
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/hypr-settings-backend.py", "get"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)
                         window.syncBackendData(parsed)
+                        window.wallpaperTimestamp = Date.now()
                     } catch(e) {
                         console.log("[settings] Error parsing backend data:", e)
                     }
@@ -4813,10 +4810,6 @@ FloatingWindow {
                                                         cursorShape: Qt.PointingHandCursor
                                                         onClicked: {
                                                             window.selectBezierPreset(modelData)
-                                                            bezierVisualizer.p1x = window.animInspectorP1x
-                                                            bezierVisualizer.p1y = window.animInspectorP1y
-                                                            bezierVisualizer.p2x = window.animInspectorP2x
-                                                            bezierVisualizer.p2y = window.animInspectorP2y
                                                             runnerAnimation.restart()
                                                         }
                                                     }
@@ -5407,10 +5400,17 @@ FloatingWindow {
                                     RowLayout {
                                         width: parent.width
                                         spacing: 8
-                                        Text {
-                                            text: window.liveSddm.is_silent_sddm ? "✓" : "⚠️"
-                                            color: window.liveSddm.is_silent_sddm ? Theme.accent : Theme.error
-                                            font.pixelSize: 14
+                                        Rectangle {
+                                            width: 20; height: 20; radius: 10
+                                            color: Theme.alpha(window.liveSddm.is_silent_sddm ? Theme.accent : Theme.error, 0.22)
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: window.liveSddm.is_silent_sddm ? "OK" : "!"
+                                                color: window.liveSddm.is_silent_sddm ? Theme.accent : Theme.error
+                                                font.family: "Outfit"
+                                                font.pixelSize: 10
+                                                font.weight: Font.Bold
+                                            }
                                         }
                                         Text {
                                             text: window.liveSddm.is_silent_sddm
@@ -5450,7 +5450,7 @@ FloatingWindow {
 
                                             Text {
                                                 anchors.centerIn: parent
-                                                text: "🔒 Set SilentSDDM as Active Theme"
+                                                text: "Set SilentSDDM as Active Theme"
                                                 color: Theme.on_primary
                                                 font.family: "Outfit"
                                                 font.pixelSize: 11

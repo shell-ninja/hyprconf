@@ -172,12 +172,6 @@ Item {
                     updateFromCoord(mouse.x, mouse.y)
                 }
             }
-
-            onWheel: function(wheel) {
-                var delta = wheel.angleDelta.y > 0 ? 5 : -5
-                var newVal = Math.max(root.minValue, Math.min(root.maxValue, root.value + delta))
-                root.sliderMoved(newVal)
-            }
         }
 
         WheelHandler {

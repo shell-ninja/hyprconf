@@ -25,7 +25,7 @@ Item {
 
     readonly property string configPath: homeDir + "/.local/share/hyprconf/launcher.json"
     property real wallpaperTimestamp: Date.now()
-    readonly property string quadWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/wall.quad"
+    readonly property string quadWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/wall.quad?t=" + root.wallpaperTimestamp
     readonly property string fallbackWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + root.wallpaperTimestamp
 
     // Active Theme: "style-1" (Slanted Split 880x420) or "style-2" (Panoramic Grid 820x560)
@@ -49,7 +49,7 @@ Item {
         command: ["cat", root.configPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text.trim())
@@ -200,15 +200,10 @@ Item {
     }
 
     // ── APPLICATION EXECUTION ────────────────────────────────────────────────
-    Process {
-        id: execProc
-    }
-
     function launchApp(app) {
         if (!app) return
         var script = homeDir + "/.hyprconf/hypr/scripts/sh/launch-app.sh"
-        execProc.command = [script, app.id || "", app.exec || ""]
-        execProc.running = true
+        Quickshell.execDetached([script, app.id || "", app.exec || ""])
         root.closeRequested()
     }
 

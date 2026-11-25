@@ -10,6 +10,11 @@ Item {
     implicitWidth: 920
     implicitHeight: 650
 
+    readonly property string homeDir: {
+        var h = (typeof window !== "undefined" && window && window.homeDir) ? window.homeDir : Quickshell.env("HOME")
+        return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
+    }
+
     property bool isDirty: false
     signal changesStaged()
 
@@ -2776,8 +2781,9 @@ Item {
                             onPressed: function(mouse) {
                                 root.selectedItemIndex = tileItem.index
                                 root.draggingIndex = tileItem.index
-                                root.dragStartX = mouse.x
-                                root.dragStartY = mouse.y
+                                var pt = tileMouse.mapToItem(gridWrapper, mouse.x, mouse.y)
+                                root.dragStartX = pt.x - tileItem.x
+                                root.dragStartY = pt.y - tileItem.y
                                 dragGhostObj.x = tileItem.x
                                 dragGhostObj.y = tileItem.y
                                 root.isDraggingActive = true
@@ -2785,10 +2791,9 @@ Item {
 
                             onPositionChanged: function(mouse) {
                                 if (pressed && root.isDraggingActive) {
-                                    var dx = mouse.x - root.dragStartX
-                                    var dy = mouse.y - root.dragStartY
-                                    dragGhostObj.x = Math.max(0, Math.min(gridWrapper.width - tileItem.width, dragGhostObj.x + dx))
-                                    dragGhostObj.y = Math.max(0, Math.min(gridWrapper.height - tileItem.height, dragGhostObj.y + dy))
+                                    var pt = tileMouse.mapToItem(gridWrapper, mouse.x, mouse.y)
+                                    dragGhostObj.x = Math.max(0, Math.min(gridWrapper.width - tileItem.width, pt.x - root.dragStartX))
+                                    dragGhostObj.y = Math.max(0, Math.min(gridWrapper.height - tileItem.height, pt.y - root.dragStartY))
 
                                     var snapCol = Math.round(dragGhostObj.x / (gridWrapper.colW + gridWrapper.gap))
                                     var snapRow = Math.round(dragGhostObj.y / (gridWrapper.rowH + gridWrapper.gap))

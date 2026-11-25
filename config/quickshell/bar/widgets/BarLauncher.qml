@@ -18,6 +18,7 @@ Pill {
     }
 
     onClicked: {
-        Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/qs-launcher.sh"])
+        var h = (typeof bar !== "undefined" && bar && bar.homeDir) ? bar.homeDir : (Quickshell.env("HOME") || "/home")
+        Quickshell.execDetached([h + "/.hyprconf/hypr/scripts/sh/qs-launcher.sh"])
     }
 }

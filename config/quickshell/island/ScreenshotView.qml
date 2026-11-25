@@ -143,8 +143,12 @@ Item {
     }
 
     function captureMode(mode) {
-        var delaySec = (mode === "timer") ? 5 : (root.delaySeconds > 0 ? root.delaySeconds : 0.25)
-        var target = (mode === "timer") ? "screen" : (mode === "active" ? "active" : (mode === "screen" ? "screen" : "area"))
+        if (mode === "timer") {
+            root.startTimerScreenshot(5, "screen", root.useSatty, root.playSound)
+            return
+        }
+        var delaySec = (root.delaySeconds > 0) ? root.delaySeconds : 0.35
+        var target = (mode === "active") ? "active" : (mode === "screen" ? "screen" : "area")
 
         var args = ["bash", root.homeDir + "/.hyprconf/hypr/scripts/sh/screenshot.sh", "--delay", delaySec.toString()]
         if (!root.useSatty) args.push("--no-satty")

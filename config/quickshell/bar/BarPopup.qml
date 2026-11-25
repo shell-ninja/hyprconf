@@ -13,7 +13,7 @@ Item {
     property int popupWidth: 320
     property int maxContentHeight: 540
     property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
-    readonly property bool isFloating: (typeof bar !== "undefined" && bar && (bar.capsuleStyle === "islands" || bar.marginTop > 2))
+    readonly property bool isFloating: (typeof bar !== "undefined" && bar && bar.capsuleStyle === "islands")
     property int barHeight: (typeof bar !== "undefined" && bar) ? bar.barH : 36
     property int edge: 12
     property int bottomRadius: 18
@@ -39,6 +39,7 @@ Item {
     onShownChanged: {
         if (shown) {
             reposition()
+            popup.forceActiveFocus()
         }
     }
 

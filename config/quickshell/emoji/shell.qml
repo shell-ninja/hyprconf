@@ -38,6 +38,7 @@ PanelWindow {
     property var filteredEmojis: []
     property string currentCategory: "all" // "recent", "all", "people", "nature", "food", "activity", "travel", "objects", "symbols", "flags"
     property string searchQuery: ""
+    property int selectedIndex: 0
     property var hoveredEmojiData: null
 
     function svgUrl(svgContent) {
@@ -45,8 +46,40 @@ PanelWindow {
     }
 
     readonly property string searchSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>')
+    readonly property string searchAccentSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>')
     readonly property string closeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>')
     readonly property string sparkleSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>')
+    readonly property string bulbSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>')
+
+    function getCatSvg(catId, active) {
+        var col = active ? Theme.accent : Theme.alpha(Theme.foreground, 0.72)
+        var inner = ""
+        switch (catId) {
+            case "recent": inner = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'; break
+            case "all": inner = '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'; break
+            case "people": inner = '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>'; break
+            case "nature": inner = '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>'; break
+            case "food": inner = '<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>'; break
+            case "activity": inner = '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>'; break
+            case "travel": inner = '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>'; break
+            case "objects": inner = '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>'; break
+            case "symbols": inner = '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>'; break
+            case "flags": inner = '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'; break
+            default: inner = '<circle cx="12" cy="12" r="9"/>'
+        }
+        return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>')
+    }
+
+    Timer {
+        id: focusTimer
+        interval: 80
+        running: true
+        repeat: false
+        onTriggered: {
+            searchInput.forceActiveFocus()
+            searchInput.selectAll()
+        }
+    }
 
     // ── DATA LOADERS ─────────────────────────────────────────────────────────
     Process {
@@ -54,7 +87,7 @@ PanelWindow {
         command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/recent_emojis.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '[]')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text) return
                 try {
                     var parsed = JSON.parse(text.trim())
@@ -72,7 +105,7 @@ PanelWindow {
         command: ["cat", root.emojisJsonPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text) return
                 try {
                     var parsed = JSON.parse(text.trim())
@@ -135,6 +168,7 @@ PanelWindow {
         }
 
         root.filteredEmojis = results
+        root.selectedIndex = 0
     }
 
     function matchesQuery(item, q) {
@@ -338,14 +372,48 @@ PanelWindow {
                             root.updateFilter()
                         }
 
-                        Keys.onReturnPressed: {
+                        Keys.onDownPressed: {
+                            var cols = Math.max(1, Math.floor(grid.width / grid.cellWidth))
                             if (root.filteredEmojis.length > 0) {
-                                root.chooseEmoji(root.filteredEmojis[0].emoji)
+                                root.selectedIndex = Math.min(root.filteredEmojis.length - 1, root.selectedIndex + cols)
+                                root.hoveredEmojiData = root.filteredEmojis[root.selectedIndex]
+                                grid.positionViewAtIndex(root.selectedIndex, GridView.Contain)
+                            }
+                        }
+                        Keys.onUpPressed: {
+                            var cols = Math.max(1, Math.floor(grid.width / grid.cellWidth))
+                            if (root.filteredEmojis.length > 0) {
+                                root.selectedIndex = Math.max(0, root.selectedIndex - cols)
+                                root.hoveredEmojiData = root.filteredEmojis[root.selectedIndex]
+                                grid.positionViewAtIndex(root.selectedIndex, GridView.Contain)
+                            }
+                        }
+                        Keys.onRightPressed: function(event) {
+                            if (searchInput.text.length > 0 && searchInput.cursorPosition < searchInput.text.length) return
+                            event.accepted = true
+                            if (root.filteredEmojis.length > 0) {
+                                root.selectedIndex = Math.min(root.filteredEmojis.length - 1, root.selectedIndex + 1)
+                                root.hoveredEmojiData = root.filteredEmojis[root.selectedIndex]
+                                grid.positionViewAtIndex(root.selectedIndex, GridView.Contain)
+                            }
+                        }
+                        Keys.onLeftPressed: function(event) {
+                            if (searchInput.text.length > 0 && searchInput.cursorPosition > 0) return
+                            event.accepted = true
+                            if (root.filteredEmojis.length > 0) {
+                                root.selectedIndex = Math.max(0, root.selectedIndex - 1)
+                                root.hoveredEmojiData = root.filteredEmojis[root.selectedIndex]
+                                grid.positionViewAtIndex(root.selectedIndex, GridView.Contain)
+                            }
+                        }
+                        Keys.onReturnPressed: {
+                            if (root.filteredEmojis.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.filteredEmojis.length) {
+                                root.chooseEmoji(root.filteredEmojis[root.selectedIndex].emoji)
                             }
                         }
                         Keys.onEnterPressed: {
-                            if (root.filteredEmojis.length > 0) {
-                                root.chooseEmoji(root.filteredEmojis[0].emoji)
+                            if (root.filteredEmojis.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.filteredEmojis.length) {
+                                root.chooseEmoji(root.filteredEmojis[root.selectedIndex].emoji)
                             }
                         }
                     }
@@ -393,16 +461,16 @@ PanelWindow {
                     spacing: 6
 
                     readonly property var categories: [
-                        { id: "recent", label: "Recent", icon: "⭐" },
-                        { id: "all", label: "All", icon: "🌐" },
-                        { id: "people", label: "Smileys", icon: "😀" },
-                        { id: "nature", label: "Nature", icon: "🌿" },
-                        { id: "food", label: "Food", icon: "🍔" },
-                        { id: "activity", label: "Activity", icon: "⚽" },
-                        { id: "travel", label: "Travel", icon: "🚀" },
-                        { id: "objects", label: "Objects", icon: "💡" },
-                        { id: "symbols", label: "Symbols", icon: "❤️" },
-                        { id: "flags", label: "Flags", icon: "🚩" }
+                        { id: "recent", label: "Recent" },
+                        { id: "all", label: "All" },
+                        { id: "people", label: "Smileys" },
+                        { id: "nature", label: "Nature" },
+                        { id: "food", label: "Food" },
+                        { id: "activity", label: "Activity" },
+                        { id: "travel", label: "Travel" },
+                        { id: "objects", label: "Objects" },
+                        { id: "symbols", label: "Symbols" },
+                        { id: "flags", label: "Flags" }
                     ]
 
                     Repeater {
@@ -411,7 +479,7 @@ PanelWindow {
                         delegate: Rectangle {
                             id: catPill
                             height: 28
-                            width: catText.implicitWidth + 24
+                            width: pillInnerRow.implicitWidth + 20
                             radius: 14
                             color: {
                                 if (root.currentCategory === modelData.id) return Theme.alpha(Theme.accent, 0.26)
@@ -429,13 +497,15 @@ PanelWindow {
                             Behavior on border.color { ColorAnimation { duration: 120 } }
 
                             Row {
+                                id: pillInnerRow
                                 anchors.centerIn: parent
                                 spacing: 5
 
-                                Text {
-                                    text: modelData.icon
-                                    font.family: "Noto Color Emoji"
-                                    font.pixelSize: 12
+                                Image {
+                                    width: 12
+                                    height: 12
+                                    source: root.getCatSvg(modelData.id, root.currentCategory === modelData.id)
+                                    sourceSize: Qt.size(24, 24)
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
@@ -459,6 +529,7 @@ PanelWindow {
                                     root.currentCategory = modelData.id
                                     root.updateFilter()
                                     grid.contentY = 0
+                                    searchInput.forceActiveFocus()
                                 }
                             }
                         }
@@ -484,6 +555,9 @@ PanelWindow {
                 GridView {
                     id: grid
                     anchors.fill: parent
+                    anchors.rightMargin: 6
+                    anchors.topMargin: 2
+                    anchors.bottomMargin: 2
                     cellWidth: 48
                     cellHeight: 48
                     boundsBehavior: Flickable.StopAtBounds
@@ -499,6 +573,9 @@ PanelWindow {
                         height: 48
 
                         required property var modelData
+                        required property int index
+
+                        readonly property bool isSelected: index === root.selectedIndex
 
                         Rectangle {
                             id: tile
@@ -506,10 +583,10 @@ PanelWindow {
                             width: 42
                             height: 42
                             radius: 10
-                            color: tileMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : "transparent"
-                            border.color: tileMouse.containsMouse ? Theme.alpha(Theme.accent, 0.60) : "transparent"
+                            color: (tileMouse.containsMouse || isSelected) ? Theme.alpha(Theme.accent, 0.25) : "transparent"
+                            border.color: (tileMouse.containsMouse || isSelected) ? Theme.alpha(Theme.accent, 0.60) : "transparent"
                             border.width: 1
-                            scale: tileMouse.pressed ? 0.90 : (tileMouse.containsMouse ? 1.18 : 1.0)
+                            scale: tileMouse.pressed ? 0.90 : ((tileMouse.containsMouse || isSelected) ? 1.12 : 1.0)
 
                             Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                             Behavior on color { ColorAnimation { duration: 110 } }
@@ -528,6 +605,7 @@ PanelWindow {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onEntered: {
+                                    root.selectedIndex = index
                                     root.hoveredEmojiData = modelData
                                 }
                                 onClicked: {
@@ -544,10 +622,12 @@ PanelWindow {
                     spacing: 8
                     visible: root.filteredEmojis.length === 0
 
-                    Text {
+                    Image {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: (root.currentCategory === "recent" && root.recentEmojiChars.length === 0) ? "⭐" : "🔍"
-                        font.pixelSize: 34
+                        width: 34
+                        height: 34
+                        sourceSize: Qt.size(68, 68)
+                        source: (root.currentCategory === "recent" && root.recentEmojiChars.length === 0) ? root.sparkleSvg : root.searchAccentSvg
                     }
 
                     Text {
@@ -589,11 +669,25 @@ PanelWindow {
                     spacing: 10
 
                     // Hovered Emoji Icon
-                    Text {
-                        text: root.hoveredEmojiData ? root.hoveredEmojiData.emoji : "💡"
-                        font.family: "Noto Color Emoji"
-                        font.pixelSize: 20
+                    Item {
+                        width: 24
+                        height: 24
                         Layout.alignment: Qt.AlignVCenter
+                        Text {
+                            anchors.centerIn: parent
+                            visible: Boolean(root.hoveredEmojiData && root.hoveredEmojiData.emoji)
+                            text: root.hoveredEmojiData ? root.hoveredEmojiData.emoji : ""
+                            font.family: "Noto Color Emoji"
+                            font.pixelSize: 20
+                        }
+                        Image {
+                            anchors.centerIn: parent
+                            visible: !root.hoveredEmojiData || !root.hoveredEmojiData.emoji
+                            width: 18
+                            height: 18
+                            source: root.bulbSvg
+                            sourceSize: Qt.size(36, 36)
+                        }
                     }
 
                     // Hovered Emoji Details
@@ -603,6 +697,7 @@ PanelWindow {
                         spacing: 1
 
                         Text {
+                            width: parent.width
                             text: {
                                 if (root.hoveredEmojiData) {
                                     var n = root.hoveredEmojiData.name || "Emoji"
@@ -618,6 +713,7 @@ PanelWindow {
                         }
 
                         Text {
+                            width: parent.width
                             text: {
                                 if (root.hoveredEmojiData && root.hoveredEmojiData.keywords) {
                                     return root.hoveredEmojiData.category + " • " + root.hoveredEmojiData.keywords.slice(0, 4).join(", ")

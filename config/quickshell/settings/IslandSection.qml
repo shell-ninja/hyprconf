@@ -50,7 +50,7 @@ Item {
         id: simTimer
         interval: 40
         repeat: true
-        running: root.isSimulating
+        running: root.isSimulating && root.visible && (typeof window === "undefined" || !window || window.activeRootNav === 1)
         onTriggered: {
             root.simPhase += 0.12
             var arr = []
@@ -73,7 +73,7 @@ Item {
         command: ["python3", "-c", "import json, os; p1=os.path.expanduser('~/.local/share/hyprconf/island.json'); p2=os.path.expanduser('~/.hyprconf/quickshell/island/config.json'); p=p1 if os.path.exists(p1) else p2; print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var data = JSON.parse(text.trim())
@@ -125,6 +125,10 @@ Item {
         command: ["qs", "ipc", "-c", "island", "call", "island", "reloadConfig"]
     }
 
+    Process {
+        id: islandPosProc
+    }
+
     function saveSettings() {
         var dynPayload = {
             "position": root.islandPosition,
@@ -142,9 +146,9 @@ Item {
             ? ccSection.getDraftPayload()
             : null
 
-        var pyScript = "import json, os\n" +
-                       "dyn = json.loads('''" + JSON.stringify(dynPayload) + "''')\n" +
-                       "cc = json.loads('''" + (ccPayload ? JSON.stringify(ccPayload) : "null") + "''')\n" +
+        var pyScript = "import json, os, sys\n" +
+                       "dyn = json.loads(sys.argv[1])\n" +
+                       "cc = json.loads(sys.argv[2])\n" +
                        "p = os.path.expanduser('~/.local/share/hyprconf/island.json')\n" +
                        "try:\n" +
                        "    os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
@@ -158,7 +162,7 @@ Item {
                        "    with open(p, 'w', encoding='utf-8') as f: json.dump(data, f, indent=2)\n" +
                        "except Exception as e: print(e)\n"
 
-        configWriter.command = ["python3", "-c", pyScript]
+        configWriter.command = ["python3", "-c", pyScript, JSON.stringify(dynPayload), ccPayload ? JSON.stringify(ccPayload) : "null"]
         configWriter.running = true
         root.localIslandDirty = false
     }
@@ -191,7 +195,7 @@ Item {
             return
         }
         root.islandPosition = "top"
-        root.islandAutoHide = true
+        root.islandAutoHide = false
         root.islandStyle = "prism_blade"
         root.matrixStreamEnabled = false
         root.visualizerEnabled = true
@@ -1079,8 +1083,8 @@ Item {
                                     if (root.islandPosition === "top") return
                                     root.islandPosition = "top"
                                     root.triggerAutoSave()
-                                    islandReloader.command = ["qs", "ipc", "-c", "island", "call", "island", "setPosition", "top"]
-                                    islandReloader.running = true
+                                    islandPosProc.command = ["qs", "ipc", "-c", "island", "call", "island", "setPosition", "top"]
+                                    islandPosProc.running = true
                                 }
                             }
                         }
@@ -1113,8 +1117,8 @@ Item {
                                     if (root.islandPosition === "bottom") return
                                     root.islandPosition = "bottom"
                                     root.triggerAutoSave()
-                                    islandReloader.command = ["qs", "ipc", "-c", "island", "call", "island", "setPosition", "bottom"]
-                                    islandReloader.running = true
+                                    islandPosProc.command = ["qs", "ipc", "-c", "island", "call", "island", "setPosition", "bottom"]
+                                    islandPosProc.running = true
                                 }
                             }
                         }

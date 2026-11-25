@@ -46,7 +46,7 @@ Pill {
                 color: Theme.alpha(Theme.foreground, 0.55)
             }
             Text {
-                text: rootPill.ramUsed > 0 ? (rootPill.ramUsed.toFixed(1) + "G") : "5.1G"
+                text: rootPill.ramUsed > 0 ? (rootPill.ramUsed.toFixed(1) + "G") : "--"
                 font.family: "JetBrainsMono Nerd Font, monospace"
                 font.pixelSize: 11
                 font.weight: Font.Medium
@@ -108,7 +108,7 @@ Pill {
                 color: Theme.alpha(Theme.foreground, 0.55)
             }
             Text {
-                text: rootPill.diskUsed > 0 ? (rootPill.diskUsed.toFixed(0) + "G") : "48G"
+                text: rootPill.diskUsed > 0 ? (rootPill.diskUsed.toFixed(0) + "G") : "--"
                 font.family: "JetBrainsMono Nerd Font, monospace"
                 font.pixelSize: 11
                 font.weight: Font.Medium

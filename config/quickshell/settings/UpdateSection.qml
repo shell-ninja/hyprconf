@@ -57,7 +57,7 @@ Item {
         id: checkProc
         command: ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/check-update-info.py"]
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 root.isChecking = false
                 try {

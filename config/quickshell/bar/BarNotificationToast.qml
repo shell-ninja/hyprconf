@@ -10,6 +10,7 @@ Item {
     property var bar: null
     property var notifItem: null
     property bool shown: false
+    property var queue: []
 
     readonly property int totalDuration: 4500
     property int remainingTime: totalDuration
@@ -47,10 +48,33 @@ Item {
 
     function show(item) {
         if (!item) return
+        if (shown) {
+            var q = queue.slice()
+            if (q.length < 10) {
+                q.push(item)
+                queue = q
+            }
+            return
+        }
+        queueTimer.stop()
         notifItem = item
         remainingTime = totalDuration
         shown = true
         tickTimer.restart()
+    }
+
+    Timer {
+        id: queueTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            if (!root.shown && root.queue.length > 0) {
+                var q = root.queue.slice()
+                var next = q.shift()
+                root.queue = q
+                root.show(next)
+            }
+        }
     }
 
     function dismiss() {
@@ -59,6 +83,7 @@ Item {
         if (notifItem && notifItem.rawNotif && typeof notifItem.rawNotif.dismiss === "function") {
             try { notifItem.rawNotif.dismiss() } catch(e) {}
         }
+        if (queue.length > 0) queueTimer.restart()
     }
 
     function invokeDefault() {
@@ -269,6 +294,7 @@ Item {
                         border.color: Theme.alpha(Theme.accent, 0.28)
 
                         Image {
+                            id: appIconImg
                             anchors.centerIn: parent
                             width: 16
                             height: 16
@@ -286,7 +312,7 @@ Item {
                             size: 14
                             name: "bell"
                             color: Theme.accent
-                            visible: parent.children[0].status !== Image.Ready
+                            visible: appIconImg.status !== Image.Ready
                         }
                     }
 

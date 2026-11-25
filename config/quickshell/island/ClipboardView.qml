@@ -482,7 +482,10 @@ Item {
                                 height: 38
                                 radius: 10
                                 color: {
-                                    if (modelData.type === "color") return modelData.preview
+                                    if (modelData.type === "color") {
+                                        var c = (modelData.preview || "").trim()
+                                        if (/^#[0-9a-fA-F]{3,8}$/.test(c) || /^(rgb|hsl)a?\(/i.test(c)) return c
+                                    }
                                     if (modelData.type === "url") return Theme.alpha("#38bdf8", 0.18)
                                     if (modelData.type === "code") return Theme.alpha("#a855f7", 0.18)
                                     return Theme.alpha(Theme.accent, 0.18)
@@ -531,7 +534,7 @@ Item {
                                         Text {
                                             id: typeText
                                             anchors.centerIn: parent
-                                            text: modelData.type.toUpperCase()
+                                            text: (modelData.type || "text").toUpperCase()
                                             color: Theme.alpha(Theme.foreground, 0.65)
                                             font.family: "Outfit"
                                             font.pixelSize: 9

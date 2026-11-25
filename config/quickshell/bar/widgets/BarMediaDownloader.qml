@@ -20,30 +20,21 @@ Pill {
     property string dlStatus: "idle"
     property real dlPercent: 0.0
 
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            stateReader.running = true
-        }
+    function parseState(txt) {
+        if (!txt || txt.trim().length === 0) return
+        try {
+            var d = JSON.parse(txt.trim())
+            if (d.status) rootPill.dlStatus = d.status
+            if (d.percent !== undefined) rootPill.dlPercent = d.percent
+        } catch(e) {}
     }
 
-    Process {
-        id: stateReader
-        command: ["cat", rootPill.statePath]
-        stdout: StdioCollector {
-            onTextChanged: {
-                if (text && text.trim().length > 0) {
-                    try {
-                        var d = JSON.parse(text.trim())
-                        if (d.status) rootPill.dlStatus = d.status
-                        if (d.percent !== undefined) rootPill.dlPercent = d.percent
-                    } catch(e) {}
-                }
-            }
-        }
+    FileView {
+        id: stateFile
+        path: rootPill.statePath
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: rootPill.parseState(text())
     }
 
     readonly property bool isDownloading: rootPill.dlStatus === "downloading" || rootPill.dlStatus === "processing"

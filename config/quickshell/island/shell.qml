@@ -675,12 +675,12 @@ PanelWindow {
     property bool screenshotTimerSound: true
 
     readonly property real defaultExpandedWidth: 480
-    readonly property real wallpaperExpandedWidth: 920
+    readonly property real wallpaperExpandedWidth: 960
     readonly property real screenshotExpandedWidth: 620
     readonly property real polkitExpandedWidth: 520
     readonly property real clipboardExpandedWidth: 780
     readonly property real defaultExpandedHeight: 560
-    readonly property real wallpaperExpandedHeight: 380
+    readonly property real wallpaperExpandedHeight: 395
     readonly property real screenshotExpandedHeight: 380
     readonly property real polkitExpandedHeight: 370
     readonly property real clipboardExpandedHeight: 520
@@ -698,6 +698,7 @@ PanelWindow {
         if (v === 7) return clipboardExpandedWidth
         if (v === 8) return (expandedContent && expandedContent.emojiView ? expandedContent.emojiView.preferredWidth : 620)
         if (v === 9) return (expandedContent && expandedContent.keybindsView ? expandedContent.keybindsView.preferredWidth : 780)
+        if (v === 10) return (expandedContent && expandedContent.mediaView ? expandedContent.mediaView.preferredWidth : 620)
         return defaultExpandedWidth
     }
     readonly property real activeExpandedHeight: {
@@ -710,6 +711,7 @@ PanelWindow {
         if (v === 7) return clipboardExpandedHeight
         if (v === 8) return (expandedContent && expandedContent.emojiView ? expandedContent.emojiView.preferredHeight : 460)
         if (v === 9) return (expandedContent && expandedContent.keybindsView ? expandedContent.keybindsView.preferredHeight : 520)
+        if (v === 10) return (expandedContent && expandedContent.mediaView ? expandedContent.mediaView.preferredHeight : 460)
         if (v === 0 && expandedContent && expandedContent.implicitHeight > 0) {
             var padTop = ((expandedContent.dashboardPage === 1 && (!root.isCcHeaderEnabled || !root.isCcHeaderAtTop)) ? 14 : 48)
             var targetH = expandedContent.implicitHeight + padTop + 16
@@ -2155,14 +2157,20 @@ PanelWindow {
                 }
             }
             onNotificationClicked: {
-                // Clicking the notification body just dismisses the popup —
-                // it must NOT expand the island home page.
-                notifPopupTimer.stop()
-                if (root.currentPopupNotification && root.currentPopupNotification.id !== undefined) {
-                    root.dismissNotification(root.currentPopupNotification.id)
+                if (root.hasNotificationPopup) {
+                    notifPopupTimer.stop()
+                    if (root.currentPopupNotification && root.currentPopupNotification.id !== undefined) {
+                        root.dismissNotification(root.currentPopupNotification.id)
+                    }
+                    root.hasNotificationPopup = false
+                    root.currentPopupNotification = null
+                } else {
+                    if (expandedContent) {
+                        expandedContent.currentView = 0
+                        expandedContent.dashboardPage = 1
+                    }
+                    root.expanded = true
                 }
-                root.hasNotificationPopup = false
-                root.currentPopupNotification = null
             }
             onDismissNotificationClicked: {
                 notifPopupTimer.stop()
@@ -2424,7 +2432,8 @@ PanelWindow {
 
     // Precise Wayland input mask: clicks outside the visible shape pass directly through to desktop
     mask: Region {
-        item: shapeContainer
+        Region { item: shapeContainer }
+        Region { item: edgeSensor.visible ? edgeSensor : null }
     }
 }
 }

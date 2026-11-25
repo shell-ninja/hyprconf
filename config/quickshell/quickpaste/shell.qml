@@ -1,8 +1,10 @@
+//@ pragma Env QS_NO_RELOAD_POPUP=1
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "."
 
 ShellRoot {
     id: root
@@ -101,6 +103,14 @@ ShellRoot {
         overlay.visible = true
         revealAnim.restart()
         focusScope.forceActiveFocus()
+        postMapFocusTimer.restart()
+    }
+
+    Timer {
+        id: postMapFocusTimer
+        interval: 45
+        repeat: false
+        onTriggered: if (overlay.visible) focusScope.forceActiveFocus()
     }
 
     function openAtCursor() {
@@ -149,6 +159,7 @@ ShellRoot {
             root.applyStateJson(text())
             if (root.pendingOpen || root.openRequested) {
                 root.openRequested = false
+                root.pendingOpen = false
                 openFallbackTimer.stop()
                 root.showTooltip()
             }
@@ -157,10 +168,11 @@ ShellRoot {
 
     Timer {
         id: openFallbackTimer
-        interval: 45
+        interval: 120
         repeat: false
         onTriggered: {
             if (root.pendingOpen) {
+                root.pendingOpen = false
                 root.applyStateJson(stateFile.text())
                 root.showTooltip()
             }
@@ -455,6 +467,8 @@ ShellRoot {
                                 Behavior on color { ColorAnimation { duration: 90 } }
                                 Behavior on border.color { ColorAnimation { duration: 90 } }
 
+                                readonly property bool validPreviewColor: rowItem.isColor && typeof rowItem.modelData.preview === "string" && /^(#[0-9a-fA-F]{3,8}|rgb\(|hsl\()/.test(rowItem.modelData.preview.trim())
+
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 8
@@ -466,16 +480,16 @@ ShellRoot {
                                         width: 24
                                         height: 24
                                         radius: 7
-                                        color: rowItem.isColor
-                                            ? rowItem.modelData.preview
+                                        color: rowItem.validPreviewColor
+                                            ? rowItem.modelData.preview.trim()
                                             : (rowItem.isUrl ? Theme.accentSoft : Theme.alpha(Theme.foreground, 0.06))
                                         border.width: 1
-                                        border.color: rowItem.isColor
+                                        border.color: rowItem.validPreviewColor
                                             ? Theme.alpha(Theme.foreground, 0.25)
                                             : (rowItem.isUrl ? Theme.alpha(Theme.accent, 0.28) : Theme.alpha(Theme.foreground, 0.08))
 
                                         Image {
-                                            visible: !rowItem.isColor
+                                            visible: !rowItem.validPreviewColor
                                             anchors.centerIn: parent
                                             width: 13
                                             height: 13

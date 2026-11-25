@@ -209,11 +209,11 @@ Item {
 
     SequentialAnimation {
         id: shakeAnim
-        NumberAnimation { target: authCard; property: "x"; to: -12; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: authCard; property: "x"; to: 12; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: authCard; property: "x"; to: -8; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: authCard; property: "x"; to: 8; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: authCard; property: "x"; to: 0; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: authShake; property: "x"; to: -12; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: authShake; property: "x"; to: 12; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: authShake; property: "x"; to: -8; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: authShake; property: "x"; to: 8; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: authShake; property: "x"; to: 0; duration: 40; easing.type: Easing.OutQuad }
     }
 
     // ── MAIN DIALOG CONTAINER ────────────────────────────────────────────────
@@ -300,10 +300,14 @@ Item {
                         anchors.centerIn: parent
                         width: 15
                         height: 15
+                        sourceSize: Qt.size(30, 30)
                         source: root.refreshSvg
-                        rotation: root.isScanning ? 360 : 0
-                        Behavior on rotation {
-                            NumberAnimation { duration: 700; loops: Animation.Infinite; running: root.isScanning }
+                        RotationAnimation on rotation {
+                            from: 0
+                            to: 360
+                            duration: 700
+                            loops: Animation.Infinite
+                            running: root.isScanning
                         }
                     }
 
@@ -629,10 +633,14 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: 24
                                 height: 24
+                                sourceSize: Qt.size(48, 48)
                                 source: root.refreshSvg
-                                rotation: root.isScanning ? 360 : 0
-                                Behavior on rotation {
-                                    NumberAnimation { duration: 700; loops: Animation.Infinite; running: root.isScanning }
+                                RotationAnimation on rotation {
+                                    from: 0
+                                    to: 360
+                                    duration: 700
+                                    loops: Animation.Infinite
+                                    running: root.isScanning
                                 }
                             }
 
@@ -676,6 +684,7 @@ Item {
             border.color: root.authError ? Theme.alpha("#ef4444", 0.6) : Theme.alpha(Theme.accent, 0.4)
             anchors.centerIn: parent
             clip: true
+            transform: Translate { id: authShake; x: 0 }
 
             Behavior on border.color { ColorAnimation { duration: 150 } }
 

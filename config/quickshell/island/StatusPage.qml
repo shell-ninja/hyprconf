@@ -255,7 +255,7 @@ Item {
                     height: 24
                     width: gpuTempRow.width + 12
                     radius: 12
-                    readonly property color gColor: root.gpuTemp >= 80 ? Theme.error : (root.gpuTemp >= 65 ? "#f59e0b" : "#f59e0b")
+                    readonly property color gColor: root.gpuTemp >= 80 ? Theme.error : (root.gpuTemp >= 65 ? "#f59e0b" : "#10b981")
                     color: Theme.alpha(gColor, 0.16)
                     border.width: 1
                     border.color: Theme.alpha(gColor, 0.40)
@@ -527,9 +527,10 @@ Item {
                     anchors.margins: 8
                     spacing: 2
 
-                    Row {
+                    RowLayout {
+                        Layout.fillWidth: true
                         spacing: 5
-                        Image { width: 12; height: 12; source: root.gpuSvg; anchors.verticalCenter: parent.verticalCenter }
+                        Image { Layout.preferredWidth: 12; Layout.preferredHeight: 12; sourceSize: Qt.size(24, 24); source: root.gpuSvg; Layout.alignment: Qt.AlignVCenter }
                         Text {
                             text: root.gpuName
                             font.family: "Outfit"
@@ -538,7 +539,7 @@ Item {
                             color: Theme.muted
                             elide: Text.ElideRight
                             Layout.fillWidth: true
-                            anchors.verticalCenter: parent.verticalCenter
+                            Layout.alignment: Qt.AlignVCenter
                         }
                     }
 

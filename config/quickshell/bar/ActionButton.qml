@@ -14,8 +14,8 @@ Rectangle {
     property int iconSize: 18
     signal clicked()
 
-    implicitWidth: 72
-    implicitHeight: vertical ? 64 : 40
+    implicitWidth: (label === "") ? (vertical ? 44 : 38) : Math.max(vertical ? 72 : 64, btnContent.implicitWidth + 20)
+    implicitHeight: vertical ? 64 : 36
     radius: 14
 
     color: root.armed ? Theme.alpha(Theme.error, 0.35)
@@ -45,6 +45,7 @@ Rectangle {
     Timer { id: disarm; interval: 3000; onTriggered: root.armed = false }
 
     GridLayout {
+        id: btnContent
         anchors.centerIn: parent
         columns: root.vertical ? 1 : 2
         rowSpacing: 5

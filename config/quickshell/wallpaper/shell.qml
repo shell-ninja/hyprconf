@@ -111,31 +111,25 @@ PanelWindow {
             id: wallpaperView
             anchors.fill: parent
             active: true
+            isClosing: root.isExiting
             animProgress: 1.0
             onBackClicked: root.closeWindow()
         }
     }
 
     // ── KEYBOARD SHORTCUTS & IPC ─────────────────────────────────────────────
-    Shortcut {
-        sequence: "Escape"
-        onActivated: root.closeWindow()
-    }
-
-    Shortcut {
-        sequence: "Ctrl+L"
-        onActivated: {
-            if (wallpaperView && typeof wallpaperView.focusSearch === "function") {
-                wallpaperView.focusSearch()
+    Item {
+        focus: true
+        Keys.onPressed: function(event) {
+            if (wallpaperView && typeof wallpaperView.handleKey === "function") {
+                if (wallpaperView.handleKey(event)) {
+                    event.accepted = true
+                    return
+                }
             }
-        }
-    }
-
-    Shortcut {
-        sequence: "Ctrl+F"
-        onActivated: {
-            if (wallpaperView && typeof wallpaperView.focusSearch === "function") {
-                wallpaperView.focusSearch()
+            if (event.key === Qt.Key_Escape) {
+                event.accepted = true
+                root.closeWindow()
             }
         }
     }

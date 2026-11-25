@@ -989,20 +989,22 @@ Rectangle {
                     Behavior on border.color { ColorAnimation { duration: 180 } }
 
                     Image {
+                        id: mediaArtImg
                         anchors.fill: parent
                         source: (root.activePlayer && root.activePlayer.trackArtUrl) ? root.activePlayer.trackArtUrl : ""
                         fillMode: Image.PreserveAspectCrop
                         sourceSize: Qt.size(128, 128)
                         asynchronous: true
                         cache: true
-                        visible: source.toString().length > 0
+                        visible: status === Image.Ready
                     }
 
                     Image {
                         anchors.centerIn: parent
                         width: 22; height: 22
+                        sourceSize: Qt.size(44, 44)
                         source: root.musicSvg
-                        visible: !(root.activePlayer && root.activePlayer.trackArtUrl && root.activePlayer.trackArtUrl.length > 0)
+                        visible: mediaArtImg.status !== Image.Ready
                     }
                 }
 

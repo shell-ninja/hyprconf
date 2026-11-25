@@ -10,6 +10,11 @@ Item {
     id: root
     anchors.fill: parent
 
+    readonly property string homeDir: {
+        var h = (typeof window !== "undefined" && window && window.homeDir) ? window.homeDir : Quickshell.env("HOME")
+        return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
+    }
+
     // ── Local State ─────────────────────────────────────────────────────────
     property bool isSaving: false
     property bool dockEnabled: true
@@ -55,7 +60,7 @@ Item {
         command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/apps.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '[]')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     root.allAppsList = JSON.parse(text.trim())
@@ -74,7 +79,7 @@ Item {
         command: ["python3", "-c", "import json, os; p1=os.path.expanduser('~/.local/share/hyprconf/dock.json'); p2=os.path.expanduser('~/.hyprconf/quickshell/dock/dock.json'); p=p1 if os.path.exists(p1) else p2; print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var data = JSON.parse(text.trim())
@@ -146,8 +151,8 @@ Item {
             "pinned_apps": root.pinnedApps
         }
         var jsonStr = JSON.stringify(payload, null, 2)
-        var pyScript = "import json, os\nfor p in [os.path.expanduser('~/.local/share/hyprconf/dock.json'), os.path.expanduser('~/.hyprconf/quickshell/dock/dock.json')]:\n    try:\n        os.makedirs(os.path.dirname(p), exist_ok=True)\n        with open(p, 'w', encoding='utf-8') as f: f.write('''" + jsonStr + "''')\n    except Exception as e: print(e)\n"
-        dockWriter.command = ["python3", "-c", pyScript]
+        var pyScript = "import os, sys\ndata_str = sys.argv[1]\nfor p in [os.path.expanduser('~/.local/share/hyprconf/dock.json'), os.path.expanduser('~/.hyprconf/quickshell/dock/dock.json')]:\n    try:\n        os.makedirs(os.path.dirname(p), exist_ok=True)\n        with open(p, 'w', encoding='utf-8') as f: f.write(data_str)\n    except Exception as e: print(e)\n"
+        dockWriter.command = ["python3", "-c", pyScript, jsonStr]
         dockWriter.running = true
     }
 
@@ -170,23 +175,25 @@ Item {
 
     function isAppPinned(cls, appId) {
         if (!root.pinnedApps) return false
-        var clsL = (cls || "").toLowerCase()
-        var idL = (appId || "").toLowerCase()
+        var clsL = (cls || "").toLowerCase().trim()
+        var idL = (appId || "").toLowerCase().trim()
+        if (!clsL && !idL) return false
         for (var i = 0; i < root.pinnedApps.length; i++) {
             var p = root.pinnedApps[i]
             var pid = (p.id || "").toLowerCase()
             var pexec = (p.exec || "").toLowerCase()
             var matches = p.match || []
-            if (pid === idL || pexec.indexOf(clsL) !== -1 || pid.indexOf(clsL) !== -1) return true
+            if ((idL && pid === idL) || (clsL && (pexec.indexOf(clsL) !== -1 || pid.indexOf(clsL) !== -1))) return true
             for (var m = 0; m < matches.length; m++) {
-                if (matches[m].toLowerCase() === clsL) return true
+                if (clsL && matches[m].toLowerCase() === clsL) return true
             }
         }
         return false
     }
 
     function pinOpenWindow(win) {
-        var cls = (win.lastIpcObject ? win.lastIpcObject["class"] : "") || ""
+        var cls = (win && win.lastIpcObject ? win.lastIpcObject["class"] : "") || ""
+        if (!cls.trim()) return
         var resolved = null
         for (var i = 0; i < root.allAppsList.length; i++) {
             var a = root.allAppsList[i]
@@ -230,13 +237,16 @@ Item {
     }
 
     function addAppToPins(app) {
+        var mList = []
+        if (app.id) mList.push(app.id.replace(".desktop", ""))
+        if (app.exec && app.exec.trim().length > 0) mList.push(app.exec.trim().split(" ")[0])
         var newPin = {
             "id": app.id || (app.name.toLowerCase() + ".desktop"),
             "name": app.name || "App",
             "exec": app.exec || "",
             "icon": app.icon || "",
             "icon_path": app.icon_path || "",
-            "match": [app.id.replace(".desktop", ""), app.exec.split(" ")[0]]
+            "match": mList
         }
         var list = [].concat(root.pinnedApps || [])
         list.push(newPin)

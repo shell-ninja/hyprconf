@@ -57,6 +57,7 @@ Item {
         { key: "weather", name: "Weather Capsule" },
         { key: "system_stats", name: "System Stats" },
         { key: "audio_visualizer", name: "Audio Visualizer" },
+        { key: "media_player", name: "Media Player" },
         { key: "quote", name: "Quote Pill" },
         { key: "session_lock", name: "Session Lock" },
         { key: "backdrop", name: "Atmosphere & Backdrop" }

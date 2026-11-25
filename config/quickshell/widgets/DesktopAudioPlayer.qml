@@ -96,7 +96,15 @@ Item {
         var dur = root.editMode ? 230 : root.trackLength
         if (dur <= 0) return
         var targetSec = Math.max(0, Math.min(dur, fraction * dur))
-        seekProc.command = ["playerctl", "position", Math.round(targetSec).toString()]
+        seekProc.running = false
+        var cmd = ["playerctl"]
+        if (root.activePlayer && root.activePlayer.identity) {
+            cmd.push("-p")
+            cmd.push(root.activePlayer.identity)
+        }
+        cmd.push("position")
+        cmd.push(Math.round(targetSec).toString())
+        seekProc.command = cmd
         seekProc.running = true
     }
 

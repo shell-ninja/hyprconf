@@ -15,7 +15,7 @@ Item {
         return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
     }
 
-    readonly property string configPath: homeDir + "/.hyprconf/quickshell/widgets/widgets.json"
+    readonly property string configPath: homeDir + "/.local/share/hyprconf/widgets.json"
 
     function svgUrl(svgContent) {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
@@ -63,10 +63,10 @@ Item {
     // Load widgets.json
     Process {
         id: jsonReader
-        command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/quickshell/widgets/widgets.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
+        command: ["python3", "-c", "import json, os; p1=os.path.expanduser('~/.local/share/hyprconf/widgets.json'); p2=os.path.expanduser('~/.hyprconf/quickshell/widgets/widgets.json'); p=p1 if os.path.exists(p1) else p2; print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var parsed = JSON.parse(text.trim())
@@ -104,13 +104,9 @@ Item {
             "    data = json.loads(data_str)\n" +
             "except Exception:\n" +
             "    data = {}\n" +
-            "p = os.path.expanduser('~/.hyprconf/quickshell/widgets/widgets.json')\n" +
-            "os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
-            "with open(p, 'w', encoding='utf-8') as f:\n" +
-            "    f.write(data_str)\n" +
-            "p_git = os.path.expanduser('~/hyprconf/config/quickshell/widgets/widgets.json')\n" +
-            "if os.path.exists(os.path.dirname(p_git)):\n" +
-            "    with open(p_git, 'w', encoding='utf-8') as f:\n" +
+            "for p in [os.path.expanduser('~/.local/share/hyprconf/widgets.json'), os.path.expanduser('~/.hyprconf/quickshell/widgets/widgets.json')]:\n" +
+            "    os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
+            "    with open(p, 'w', encoding='utf-8') as f:\n" +
             "        f.write(data_str)\n" +
             "is_enabled = data.get('enabled', True)\n" +
             "widgets = data.get('widgets', {})\n" +
@@ -129,18 +125,16 @@ Item {
             "if is_enabled and any_widget_enabled:\n" +
             "    if is_running:\n" +
             "        subprocess.run(['qs', 'ipc', '-c', 'widgets', 'call', 'widgets', 'setConfig', data_str], stderr=subprocess.DEVNULL)\n" +
-            "        subprocess.run(['qs', 'ipc', '-c', 'widgets', 'call', 'widgets', 'reloadConfig'], stderr=subprocess.DEVNULL)\n" +
             "    else:\n" +
             "        subprocess.run(['bash', os.path.expanduser('~/.hyprconf/hypr/scripts/sh/qs-widgets.sh'), '--reload'], stderr=subprocess.DEVNULL)\n" +
             "else:\n" +
             "    if is_running:\n" +
-            "        subprocess.run(['qs', 'ipc', '-c', 'widgets', 'call', 'widgets', 'setConfig', data_str], stderr=subprocess.DEVNULL)\n" +
-            "        subprocess.run(['qs', 'ipc', '-c', 'widgets', 'call', 'widgets', 'reloadConfig'], stderr=subprocess.DEVNULL)\n",
+            "        subprocess.run(['qs', 'ipc', '-c', 'widgets', 'call', 'widgets', 'setConfig', data_str], stderr=subprocess.DEVNULL)\n",
             jsonStr
         ]
         jsonWriter.running = true
         root.isDirty = false
-        if (typeof window !== "undefined") {
+        if (typeof window !== "undefined" && window) {
             window.isDirty = false
             window.toastMessage = "Desktop Widgets Saved & Applied"
             window.showSaveToast = true
@@ -152,13 +146,13 @@ Item {
         jsonReader.running = false
         jsonReader.running = true
         root.isDirty = false
-        if (typeof window !== "undefined" && window.activeRootNav === 3) {
+        if (typeof window !== "undefined" && window && window.activeRootNav === 3) {
             window.isDirty = false
         }
     }
 
     onIsDirtyChanged: {
-        if (typeof window !== "undefined" && window.activeRootNav === 3) {
+        if (typeof window !== "undefined" && window && window.activeRootNav === 3) {
             window.isDirty = root.isDirty
         }
     }
@@ -167,7 +161,7 @@ Item {
         id: toastHideTimer
         interval: 2200
         repeat: false
-        onTriggered: window.showSaveToast = false
+        onTriggered: if (typeof window !== "undefined" && window) window.showSaveToast = false
     }
 
     function updateWidgetPosition(key, newX, newY) {
@@ -286,6 +280,7 @@ Item {
                                 if (copy.widgets.weather) { copy.widgets.weather.x = 0.16; copy.widgets.weather.y = 0.65; copy.widgets.weather.scale = 1.0; }
                                 root.widgetsConfig = copy
                                 root.isDirty = true
+                                autoSaveTimer.restart()
                             }
                         }
                     }

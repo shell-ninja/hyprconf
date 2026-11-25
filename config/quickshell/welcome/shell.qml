@@ -331,6 +331,7 @@ FloatingWindow {
         function openKbModal() {
             window.activePage = 0
             window.kbSearchQuery = ""
+            if (typeof kbSearchInput !== "undefined" && kbSearchInput) kbSearchInput.text = ""
             window.updateFilteredLayouts()
             window.kbModalOpen = true
         }
@@ -356,6 +357,7 @@ FloatingWindow {
 
     Shortcut {
         sequence: "Left"
+        enabled: !window.kbModalOpen && !(typeof searchInput !== "undefined" && searchInput && searchInput.activeFocus) && !(typeof kbSearchInput !== "undefined" && kbSearchInput && kbSearchInput.activeFocus)
         onActivated: {
             if (window.activePage > 0) window.activePage--
         }
@@ -363,6 +365,7 @@ FloatingWindow {
 
     Shortcut {
         sequence: "Right"
+        enabled: !window.kbModalOpen && !(typeof searchInput !== "undefined" && searchInput && searchInput.activeFocus) && !(typeof kbSearchInput !== "undefined" && kbSearchInput && kbSearchInput.activeFocus)
         onActivated: {
             if (window.activePage < 4) window.activePage++
         }
@@ -374,7 +377,7 @@ FloatingWindow {
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/set-kb-layout.py", "--list"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var data = JSON.parse(text.trim())
@@ -527,7 +530,7 @@ FloatingWindow {
         ]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var d = JSON.parse(text.trim())
@@ -550,7 +553,7 @@ FloatingWindow {
         ]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var d = JSON.parse(text.trim())
@@ -576,7 +579,7 @@ FloatingWindow {
         ]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var d = JSON.parse(text.trim())
@@ -637,13 +640,13 @@ FloatingWindow {
     function setLauncherTheme(themeId) {
         window.currentLauncherTheme = themeId
         var jsonStr = JSON.stringify({ "theme": themeId }, null, 2)
-        var py = "import json, os\n" +
+        var py = "import os, sys\n" +
             "for p in [os.path.expanduser('~/.local/share/hyprconf/launcher.json'), os.path.expanduser('~/.hyprconf/quickshell/launcher/config.json')]:\n" +
             "    try:\n" +
             "        os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
-            "        with open(p, 'w') as f: f.write('''" + jsonStr + "''')\n" +
+            "        with open(p, 'w', encoding='utf-8') as f: f.write(sys.argv[1])\n" +
             "    except Exception as e: pass\n"
-        Quickshell.execDetached(["python3", "-c", py])
+        Quickshell.execDetached(["python3", "-c", py, jsonStr])
         window.launcherSavedNotification = true
         launcherSavedTimer.restart()
     }
@@ -1601,6 +1604,7 @@ FloatingWindow {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
                                                 window.kbSearchQuery = ""
+                                                if (typeof kbSearchInput !== "undefined" && kbSearchInput) kbSearchInput.text = ""
                                                 window.updateFilteredLayouts()
                                                 window.kbModalOpen = true
                                             }
@@ -2040,7 +2044,7 @@ FloatingWindow {
                     readonly property var rawBinds: [
                         { title: "Quick Paste Tooltip", desc: "Cursor popup of recent copied texts & links", keys: ["Super", "V"], cmd: "bash ~/.hyprconf/hypr/scripts/sh/qs-quickpaste.sh &" },
                         { title: "Terminal", desc: "Open Kitty terminal emulator", keys: ["Super", "Enter"], cmd: "kitty &" },
-                        { title: "Floating Terminal", desc: "Open Kitty in a floating window", keys: ["Super", "Shift", "Enter"], cmd: "hyprctl dispatch exec [float] kitty" },
+                        { title: "Floating Terminal", desc: "Open Kitty in a floating window", keys: ["Super", "Shift", "Enter"], cmd: "hyprctl eval 'hl.dispatch(hl.dsp.exec_cmd(\"[float] kitty\"))'" },
                         { title: "File Manager", desc: "Launch Dolphin file explorer", keys: ["Super", "E"], cmd: "dolphin &" },
                         { title: "Application Launcher", desc: "Toggle Dynamic Island panoramic launcher", keys: ["Super", "D"], cmd: "qs ipc -c island call island toggleLauncher" },
                         { title: "Wallpaper Studio", desc: "Browse and apply wallpapers with live palette generation", keys: ["Super", "W"], cmd: "bash ~/.hyprconf/hypr/scripts/sh/qs-wallpaper.sh &" },

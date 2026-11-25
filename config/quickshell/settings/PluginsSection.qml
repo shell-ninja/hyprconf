@@ -106,7 +106,7 @@ Item {
         id: loadProc
         command: ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/hyprconf-plugin.py", "json"]
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var data = JSON.parse(text.trim())
@@ -161,6 +161,7 @@ Item {
     }
 
     function installPlugin(id) {
+        if (actionProc.running) return
         root.isLoading = true
         root.statusMessage = "Installing " + id + "..."
         root.isError = false
@@ -169,6 +170,7 @@ Item {
     }
 
     function uninstallPlugin(id) {
+        if (actionProc.running) return
         root.isLoading = true
         root.statusMessage = "Uninstalling " + id + "..."
         root.isError = false
@@ -177,6 +179,7 @@ Item {
     }
 
     function togglePlugin(id, enable) {
+        if (actionProc.running) return
         root.isLoading = true
         root.statusMessage = (enable ? "Enabling " : "Disabling ") + id + "..."
         root.isError = false

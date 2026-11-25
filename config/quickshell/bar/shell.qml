@@ -70,19 +70,19 @@ ShellRoot {
             Reserve {
                 screen: scope.modelData
                 side: "left"
-                zone: (mainBar.capsuleStyle === "glass") ? mainBar.frameThickness : 12
+                zone: mainBar.frameThickness
                 visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
             }
             Reserve {
                 screen: scope.modelData
                 side: "right"
-                zone: (mainBar.capsuleStyle === "glass") ? mainBar.frameThickness : 12
+                zone: mainBar.frameThickness
                 visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
             }
             Reserve {
                 screen: scope.modelData
                 side: "bottom"
-                zone: (mainBar.capsuleStyle === "glass") ? mainBar.frameThickness : 12
+                zone: mainBar.frameThickness
                 visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
             }
         }

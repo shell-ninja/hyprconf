@@ -33,8 +33,8 @@ PanelWindow {
 
     readonly property string configPath: homeDir + "/.local/share/hyprconf/launcher.json"
     property real wallpaperTimestamp: Date.now()
-    readonly property string quadWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/wall.quad"
-    readonly property string fallbackWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png"
+    readonly property string quadWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/wall.quad?t=" + root.wallpaperTimestamp
+    readonly property string fallbackWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + root.wallpaperTimestamp
 
     // Active Theme: "style-1", "style-2", or "spotlight"
     property string currentTheme: {
@@ -66,7 +66,7 @@ PanelWindow {
         command: ["sh", "-c", "cat " + root.homeDir + "/.local/share/hyprconf/bar.json 2>/dev/null || cat " + root.homeDir + "/.hyprconf/quickshell/bar/config.json 2>/dev/null || echo '{}'"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var b = JSON.parse(text.trim())
@@ -92,7 +92,7 @@ PanelWindow {
         command: ["cat", root.configPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text.trim())
@@ -303,10 +303,9 @@ PanelWindow {
         if (!app) return
         root.isLaunching = true
         var script = homeDir + "/.hyprconf/hypr/scripts/sh/launch-app.sh"
-        execProc.command = [script, app.id || "", app.exec || ""]
-        execProc.running = true
+        Quickshell.execDetached([script, app.id || "", app.exec || ""])
         root.visible = false
-        quitTimer.start()
+        Qt.quit()
     }
 
     function launchCurrent() {
@@ -315,13 +314,8 @@ PanelWindow {
         }
     }
 
-    Process {
-        id: themeSwitcherProc
-        command: [homeDir + "/.hyprconf/hypr/scripts/sh/qs-launcher-theme.sh"]
-    }
-
     function openThemeSwitcher() {
-        themeSwitcherProc.running = true
+        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/qs-launcher-theme.sh"])
         root.visible = false
         Qt.quit()
     }
@@ -332,7 +326,7 @@ PanelWindow {
         command: [homeDir + "/.hyprconf/hypr/scripts/py/app-launcher-index.py"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)

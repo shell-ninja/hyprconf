@@ -44,13 +44,30 @@ Item {
     readonly property string searchSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>')
     readonly property string clearSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>')
     readonly property string closeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>')
+    readonly property string starSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>')
+
+    function getCatSvg(catId, active) {
+        var col = active ? Theme.accent : Theme.alpha(Theme.foreground, 0.72)
+        var d = ""
+        if (catId === "recent") d = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'
+        else if (catId === "all") d = '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'
+        else if (catId === "people") d = '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>'
+        else if (catId === "nature") d = '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>'
+        else if (catId === "food") d = '<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>'
+        else if (catId === "activity") d = '<circle cx="12" cy="12" r="10"/><path d="M6 12h12"/><path d="M12 6v12"/>'
+        else if (catId === "travel") d = '<polygon points="3 11 22 2 13 21 11 13 3 11"/>'
+        else if (catId === "objects") d = '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"/>'
+        else if (catId === "symbols") d = '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>'
+        else d = '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'
+        return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>')
+    }
 
     // ── DATA LOADERS ─────────────────────────────────────────────────────────
     Process {
         id: recentLoader
         command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/recent_emojis.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '[]')"]
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text) return
                 try {
                     var parsed = JSON.parse(text.trim())
@@ -68,7 +85,7 @@ Item {
         command: ["cat", root.emojisJsonPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text) return
                 try {
                     var parsed = JSON.parse(text.trim())
@@ -193,14 +210,15 @@ Item {
             return true
         }
         var cols = 10
-        if (event.key === Qt.Key_Right) {
+        var typingInSearch = searchField.activeFocus && searchField.text.length > 0
+        if (event.key === Qt.Key_Right && !typingInSearch) {
             if (filteredEmojis.length > 0) {
                 selectedIndex = Math.min(filteredEmojis.length - 1, selectedIndex + 1)
                 emojiGrid.positionViewAtIndex(selectedIndex, GridView.Contain)
                 root.hoveredEmojiData = filteredEmojis[selectedIndex]
                 return true
             }
-        } else if (event.key === Qt.Key_Left) {
+        } else if (event.key === Qt.Key_Left && !typingInSearch) {
             if (filteredEmojis.length > 0) {
                 selectedIndex = Math.max(0, selectedIndex - 1)
                 emojiGrid.positionViewAtIndex(selectedIndex, GridView.Contain)
@@ -419,16 +437,16 @@ Item {
                     spacing: 5
 
                     readonly property var categories: [
-                        { id: "recent", label: "Recent", icon: "⭐" },
-                        { id: "all", label: "All", icon: "🌐" },
-                        { id: "people", label: "Smileys", icon: "😀" },
-                        { id: "nature", label: "Nature", icon: "🌿" },
-                        { id: "food", label: "Food", icon: "🍔" },
-                        { id: "activity", label: "Activity", icon: "⚽" },
-                        { id: "travel", label: "Travel", icon: "🚀" },
-                        { id: "objects", label: "Objects", icon: "💡" },
-                        { id: "symbols", label: "Symbols", icon: "❤️" },
-                        { id: "flags", label: "Flags", icon: "🚩" }
+                        { id: "recent", label: "Recent" },
+                        { id: "all", label: "All" },
+                        { id: "people", label: "Smileys" },
+                        { id: "nature", label: "Nature" },
+                        { id: "food", label: "Food" },
+                        { id: "activity", label: "Activity" },
+                        { id: "travel", label: "Travel" },
+                        { id: "objects", label: "Objects" },
+                        { id: "symbols", label: "Symbols" },
+                        { id: "flags", label: "Flags" }
                     ]
 
                     Repeater {
@@ -437,7 +455,7 @@ Item {
                         delegate: Rectangle {
                             id: catPill
                             height: 28
-                            width: catText.implicitWidth + 24
+                            width: catRowInner.implicitWidth + 18
                             radius: 14
                             color: {
                                 if (root.activeCategory === modelData.id) return Theme.alpha(Theme.accent, 0.24)
@@ -451,13 +469,15 @@ Item {
                             Behavior on border.color { ColorAnimation { duration: 110 } }
 
                             Row {
+                                id: catRowInner
                                 anchors.centerIn: parent
                                 spacing: 5
 
-                                Text {
-                                    text: modelData.icon
-                                    font.family: "Noto Color Emoji"
-                                    font.pixelSize: 13
+                                Image {
+                                    width: 12
+                                    height: 12
+                                    sourceSize: Qt.size(24, 24)
+                                    source: root.getCatSvg(modelData.id, root.activeCategory === modelData.id)
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
@@ -578,10 +598,12 @@ Item {
                     spacing: 8
                     visible: root.filteredEmojis.length === 0
 
-                    Text {
+                    Image {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: (root.activeCategory === "recent" && root.recentEmojiChars.length === 0) ? "⭐" : "🔍"
-                        font.pixelSize: 32
+                        width: 28
+                        height: 28
+                        sourceSize: Qt.size(56, 56)
+                        source: (root.activeCategory === "recent" && root.recentEmojiChars.length === 0) ? root.starSvg : root.searchSvg
                     }
 
                     Text {
@@ -623,11 +645,27 @@ Item {
                     spacing: 10
 
                     // Hovered Icon
-                    Text {
-                        text: root.hoveredEmojiData ? root.hoveredEmojiData.emoji : "✨"
-                        font.family: "Noto Color Emoji"
-                        font.pixelSize: 26
+                    Item {
+                        Layout.preferredWidth: 30
+                        Layout.preferredHeight: 30
                         Layout.alignment: Qt.AlignVCenter
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.hoveredEmojiData ? root.hoveredEmojiData.emoji : ""
+                            font.family: "Noto Color Emoji"
+                            font.pixelSize: 24
+                            visible: Boolean(root.hoveredEmojiData && root.hoveredEmojiData.emoji)
+                        }
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 18
+                            height: 18
+                            sourceSize: Qt.size(36, 36)
+                            source: root.starSvg
+                            visible: !root.hoveredEmojiData || !root.hoveredEmojiData.emoji
+                        }
                     }
 
                     // Hovered Details

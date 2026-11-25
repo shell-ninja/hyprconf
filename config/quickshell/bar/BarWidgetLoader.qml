@@ -7,8 +7,9 @@ Item {
     property string widgetId: ""
     property string zone: "start"
 
-    implicitWidth: loader.item ? loader.item.implicitWidth : 0
-    implicitHeight: loader.item ? loader.item.implicitHeight : (typeof bar !== "undefined" && bar ? bar.barH : 36)
+    implicitWidth: (loader.item && loader.item.visible) ? loader.item.implicitWidth : 0
+    implicitHeight: (loader.item && loader.item.visible) ? loader.item.implicitHeight : (typeof bar !== "undefined" && bar ? bar.barH : 36)
+    visible: Boolean(loader.item && loader.item.visible)
 
     Loader {
         id: loader

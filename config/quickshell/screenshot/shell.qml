@@ -116,6 +116,7 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 12
             active: true
+            isClosing: root.isExiting
             onCloseRequested: root.closeWindow()
             onStartTimerScreenshot: function(seconds, targetMode, useSatty, playSound) {
                 root.closeWindow()

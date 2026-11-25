@@ -25,7 +25,7 @@ Item {
 
     readonly property string configPath: homeDir + "/.local/share/hyprconf/launcher.json"
     property real wallpaperTimestamp: Date.now()
-    readonly property string quadWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/wall.quad"
+    readonly property string quadWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/wall.quad?t=" + root.wallpaperTimestamp
     readonly property string wallpaperPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + root.wallpaperTimestamp
 
     property string currentTheme: "style-1"
@@ -38,7 +38,7 @@ Item {
         command: ["cat", root.configPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text.trim())
@@ -51,17 +51,11 @@ Item {
         }
     }
 
-    Process {
-        id: themeWriter
-        command: []
-    }
-
     // Save chosen theme to config.json
     function setTheme(themeId) {
         root.currentTheme = themeId
-        var jsonStr = JSON.stringify({ "theme": themeId }, null, 2)
-        themeWriter.command = ["bash", "-c", "echo '" + jsonStr + "' > " + root.configPath]
-        themeWriter.running = true
+        var pyCode = "import json, os, sys\np = sys.argv[1]\nos.makedirs(os.path.dirname(p), exist_ok=True)\nwith open(p, 'w') as f: json.dump({'theme': sys.argv[2]}, f, indent=2)\n"
+        Quickshell.execDetached(["python3", "-c", pyCode, root.configPath, themeId])
         root.toastText = "Launcher theme set to " + (themeId === "style-1" ? "Style 1 (Slanted Split)" : "Style 2 (Panoramic Grid)")
         root.showToast = true
         toastTimer.restart()
@@ -219,6 +213,7 @@ Item {
                                         source: root.quadWallPath
                                         fillMode: Image.Stretch
                                         cache: false
+                                        asynchronous: false
                                     }
 
                                     Rectangle {
@@ -391,6 +386,7 @@ Item {
                                         source: root.wallpaperPath
                                         fillMode: Image.PreserveAspectCrop
                                         cache: false
+                                        asynchronous: false
                                     }
 
                                     Rectangle {

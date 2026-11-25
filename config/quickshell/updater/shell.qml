@@ -319,7 +319,7 @@ FloatingWindow {
         id: checkProc
         command: ["python3", homeDir + "/.hyprconf/hypr/scripts/py/pkg-check.py"]
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var data = JSON.parse(text.trim())
@@ -1441,6 +1441,44 @@ FloatingWindow {
 
                             Item { Layout.fillWidth: true }
 
+                            // Action: Filter packages (Visible in tab 0)
+                            Rectangle {
+                                visible: window.activeBottomTab === 0
+                                Layout.preferredWidth: 210
+                                height: 24
+                                radius: 6
+                                color: Theme.alpha(Theme.surface, 0.70)
+                                border.width: 1
+                                border.color: pkgFilterInput.activeFocus ? Theme.accent : Theme.alpha(Theme.foreground, 0.10)
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8; anchors.rightMargin: 8
+                                    spacing: 6
+                                    Image { width: 11; height: 11; source: window.searchSvg }
+                                    TextInput {
+                                        id: pkgFilterInput
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        font.family: "Outfit"
+                                        font.pixelSize: 11
+                                        color: Theme.foreground
+                                        clip: true
+                                        selectByMouse: true
+                                        onTextChanged: window.searchFilter = text
+                                        Text {
+                                            anchors.fill: parent
+                                            verticalAlignment: Text.AlignVCenter
+                                            text: "Filter packages..."
+                                            font: parent.font
+                                            color: Theme.muted
+                                            visible: parent.text.length === 0
+                                        }
+                                    }
+                                }
+                            }
+
                             // Action: Clear Terminal (Visible in tab 1)
                             Rectangle {
                                 visible: window.activeBottomTab === 1 && logModel.count > 0
@@ -1480,8 +1518,10 @@ FloatingWindow {
 
                             // Filtered package list helper
                             readonly property var allItems: {
+                                var q = (window.searchFilter || "").toLowerCase().trim()
                                 var res = []
                                 for (var i = 0; i < window.nativePkgs.length; i++) {
+                                    if (q && (window.nativePkgs[i].name || "").toLowerCase().indexOf(q) === -1) continue
                                     res.push({
                                         source: window.nativeType,
                                         sourceLabel: window.nativeName.toUpperCase(),
@@ -1491,6 +1531,7 @@ FloatingWindow {
                                     })
                                 }
                                 for (var j = 0; j < window.aurPkgs.length; j++) {
+                                    if (q && (window.aurPkgs[j].name || "").toLowerCase().indexOf(q) === -1) continue
                                     res.push({
                                         source: "aur",
                                         sourceLabel: "AUR",
@@ -1500,6 +1541,7 @@ FloatingWindow {
                                     })
                                 }
                                 for (var k = 0; k < window.flatpakPkgs.length; k++) {
+                                    if (q && (window.flatpakPkgs[k].name || "").toLowerCase().indexOf(q) === -1) continue
                                     res.push({
                                         source: "flatpak",
                                         sourceLabel: "FLATPAK",
@@ -1583,8 +1625,8 @@ FloatingWindow {
                                             width: 58
                                             height: 18
                                             radius: 4
-                                            color: modelData.source === "pacman" ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha("#a855f7", 0.16)
-                                            border.color: modelData.source === "pacman" ? Theme.alpha(Theme.accent, 0.30) : Theme.alpha("#a855f7", 0.30)
+                                            color: modelData.source === window.nativeType ? Theme.alpha(Theme.accent, 0.16) : (modelData.source === "flatpak" ? Theme.alpha("#38bdf8", 0.16) : Theme.alpha("#a855f7", 0.16))
+                                            border.color: modelData.source === window.nativeType ? Theme.alpha(Theme.accent, 0.30) : (modelData.source === "flatpak" ? Theme.alpha("#38bdf8", 0.30) : Theme.alpha("#a855f7", 0.30))
                                             border.width: 1
 
                                             Text {
@@ -1592,7 +1634,7 @@ FloatingWindow {
                                                 text: modelData.sourceLabel
                                                 font.pixelSize: 8
                                                 font.bold: true
-                                                color: modelData.source === "pacman" ? Theme.accent : "#c084fc"
+                                                color: modelData.source === window.nativeType ? Theme.accent : (modelData.source === "flatpak" ? "#38bdf8" : "#c084fc")
                                             }
                                         }
 

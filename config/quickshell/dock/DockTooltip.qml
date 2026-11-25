@@ -162,7 +162,7 @@ PopupWindow {
                         }
 
                         Text {
-                            visible: modelData && modelData.workspace && modelData.workspace > 0
+                            visible: Boolean(modelData && modelData.workspace && modelData.workspace > 0)
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData ? ("WS" + modelData.workspace) : ""
                             font.family: "Outfit"

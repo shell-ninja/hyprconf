@@ -372,10 +372,12 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 1
 
-                                    Row {
+                                    RowLayout {
+                                        width: parent.width
                                         spacing: 6
                                         Text {
-                                            text: modelData.name
+                                            Layout.fillWidth: true
+                                            text: modelData.name || ""
                                             font.family: "Outfit"
                                             font.pixelSize: 12
                                             font.weight: Font.Bold
@@ -386,16 +388,17 @@ Item {
 
                                         // Active traffic pulsing dot
                                         Rectangle {
-                                            width: 6
-                                            height: 6
+                                            Layout.preferredWidth: 6
+                                            Layout.preferredHeight: 6
                                             radius: 3
                                             color: Theme.accent
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            visible: modelData.active
+                                            Layout.alignment: Qt.AlignVCenter
+                                            visible: Boolean(modelData.active)
                                         }
                                     }
 
                                     Text {
+                                        width: parent.width
                                         text: "PID " + modelData.pid + " • " + modelData.raw_name + (modelData.ext_conns > 0 ? (" • " + modelData.ext_conns + " connections") : "")
                                         font.family: "Outfit"
                                         font.pixelSize: 9

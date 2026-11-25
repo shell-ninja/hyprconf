@@ -52,13 +52,6 @@ Pill {
         }
     }
 
-    onWheelScrolled: function(wheel) {
-        if (typeof bar !== "undefined" && bar) {
-            var delta = wheel.angleDelta.y > 0 ? rootPill.scrollStep : -rootPill.scrollStep
-            bar.setVolume(bar.volume + delta)
-        }
-    }
-
     WheelHandler {
         onWheel: function(e) {
             if (typeof bar !== "undefined" && bar) {

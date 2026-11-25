@@ -269,6 +269,8 @@ Rectangle {
                     height: 60
                     source: "file://" + root.homeDir + "/.hyprconf/hypr/.cache/.face?t=" + root.avatarTimestamp
                     fillMode: Image.PreserveAspectCrop
+                    cache: false
+                    asynchronous: false
                     smooth: true
                     mipmap: true
                     sourceSize: Qt.size(120, 120)
@@ -467,8 +469,7 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        actionProc.command = ["bash", "-c", "$HOME/.hyprconf/hypr/scripts/sh/qs-settings.sh --island"]
-                        actionProc.running = true
+                        Quickshell.execDetached(["bash", root.homeDir + "/.hyprconf/hypr/scripts/sh/qs-settings.sh", "--island"])
                     }
                 }
             }

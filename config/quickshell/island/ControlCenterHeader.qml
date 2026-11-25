@@ -67,10 +67,6 @@ Rectangle {
         }
     }
 
-    Process {
-        id: settingsProc
-    }
-
     Item {
         anchors.fill: parent
         anchors.leftMargin: 12
@@ -163,8 +159,7 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        settingsProc.command = ["bash", "-c", "$HOME/.hyprconf/hypr/scripts/sh/qs-settings.sh --island"]
-                        settingsProc.running = true
+                        Quickshell.execDetached(["bash", Quickshell.env("HOME") ? (Quickshell.env("HOME") + "/.hyprconf/hypr/scripts/sh/qs-settings.sh") : "/home/" + Quickshell.env("USER") + "/.hyprconf/hypr/scripts/sh/qs-settings.sh", "--island"])
                     }
                 }
             }

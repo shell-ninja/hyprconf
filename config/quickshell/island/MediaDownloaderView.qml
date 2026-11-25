@@ -717,10 +717,13 @@ Rectangle {
                         clip: true
 
                         Image {
+                            id: thumbPreviewImg
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize: Qt.size(160, 112)
                             source: root.currentThumbnail
-                            visible: root.currentThumbnail.length > 0
+                            visible: root.currentThumbnail.length > 0 && status === Image.Ready
                         }
 
                         Image {
@@ -729,7 +732,7 @@ Rectangle {
                             height: 24
                             source: root.downloadMode === "video" ? root.videoSvg : root.musicSvg
                             sourceSize: Qt.size(24, 24)
-                            visible: !root.currentThumbnail || root.currentThumbnail.length === 0
+                            visible: thumbPreviewImg.status !== Image.Ready
                         }
                     }
 

@@ -30,7 +30,8 @@ Scope {
         return (h && h.length > 0) ? h : ("/home/" + userName)
     }
 
-    readonly property string configPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
+    readonly property string configPath: homeDir + "/.local/share/hyprconf/lockscreen.json"
+    readonly property string fallbackConfigPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
 
     function getDefaultConfig() {
         return {
@@ -150,7 +151,7 @@ Scope {
         command: ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/system-stats.py"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         root.sysStatsData = JSON.parse(text.trim())
@@ -237,13 +238,46 @@ Scope {
         return parts.join("  " + sep + "  ")
     }
 
+    // Live Weather State & Cache Watcher
+    property string weatherTempC: "24"
+    property string weatherCond: "Clear"
+    property string weatherCityCache: ""
+    property string weatherCountryCache: ""
+
+    FileView {
+        id: weatherCacheFile
+        path: root.homeDir + "/.local/share/hyprconf/.cache/weather.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.parseWeatherJson(text())
+    }
+    FileView {
+        id: weatherFallbackCacheFile
+        path: root.homeDir + "/.hyprconf/hypr/.cache/weather_cache.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { if (root.weatherCityCache === "") root.parseWeatherJson(text()) }
+    }
+    function parseWeatherJson(raw) {
+        if (!raw || raw.trim().length === 0) return
+        try {
+            var d = JSON.parse(raw.trim())
+            if (d.temp_C !== undefined && d.temp_C !== null) root.weatherTempC = String(d.temp_C)
+            else if (d.current && d.current.temp !== undefined) root.weatherTempC = String(Math.round(d.current.temp))
+            if (d.condition) root.weatherCond = String(d.condition).trim()
+            else if (d.current && d.current.condition) root.weatherCond = String(d.current.condition).trim()
+            if (d.city) root.weatherCityCache = String(d.city)
+            if (d.country) root.weatherCountryCache = String(d.country)
+        } catch(e) {}
+    }
+
     // Load configuration from JSON
     Process {
         id: loadCfgProc
-        command: ["cat", root.configPath]
+        command: ["sh", "-c", "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || echo '{}'", "_", root.configPath, root.fallbackConfigPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)
@@ -277,7 +311,8 @@ Scope {
         }).join(" ")
     }
 
-    readonly property string primaryAvatar: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face"
+    property real avatarTimestamp: Date.now()
+    readonly property string primaryAvatar: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face?t=" + avatarTimestamp
     readonly property string secondaryAvatar: "file:///var/lib/AccountsService/icons/" + userName
 
     property bool avatarFallback: false
@@ -2243,10 +2278,13 @@ Scope {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: {
-                                    var tempVal = weatherModule.wUnit === "F" ? "75°F" : "24°C"
-                                    var city = (root.cfg && root.cfg.modules && root.cfg.modules.weather_city) ? root.cfg.modules.weather_city : ""
-                                    var country = (root.cfg && root.cfg.modules && root.cfg.modules.weather_country) ? root.cfg.modules.weather_country : ""
-                                    var loc = (city.length > 0 && country.length > 0) ? (city + ", " + country) : (city.length > 0 ? city : (country.length > 0 ? country : "Weather"))
+                                    var cVal = parseFloat(root.weatherTempC)
+                                    var tempVal = isNaN(cVal)
+                                        ? (weatherModule.wUnit.toLowerCase() === "f" ? "75°F" : "24°C")
+                                        : (weatherModule.wUnit.toLowerCase() === "f" ? (Math.round(cVal * 9.0 / 5.0 + 32.0) + "°F") : (Math.round(cVal) + "°C"))
+                                    var city = (root.cfg && root.cfg.modules && root.cfg.modules.weather_city) ? root.cfg.modules.weather_city : root.weatherCityCache
+                                    var country = (root.cfg && root.cfg.modules && root.cfg.modules.weather_country) ? root.cfg.modules.weather_country : root.weatherCountryCache
+                                    var loc = (city.length > 0 && country.length > 0) ? (city + ", " + country) : (city.length > 0 ? city : (country.length > 0 ? country : root.weatherCond))
                                     return weatherModule.wShowCity ? (tempVal + "  •  " + loc) : tempVal
                                 }
                                 color: Theme.foreground

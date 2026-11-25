@@ -139,7 +139,7 @@ Item {
     // Bars Row
     Row {
         anchors.centerIn: parent
-        spacing: Math.max(3, Math.min(8, Math.floor((root.width - 40 - (root.barCount * 8)) / Math.max(1, root.barCount - 1))))
+        spacing: root.barSpacing
         height: parent.height - 18
 
         Repeater {
@@ -147,6 +147,7 @@ Item {
 
             Item {
                 id: barItem
+                required property int index
                 readonly property int barIndex: index
                 readonly property real u: root.getU(index, root.barCount)
                 readonly property real tier: root.getTierMultiplier(u)
@@ -164,7 +165,7 @@ Item {
                     return 0.08 * tier
                 }
 
-                width: 8
+                width: root.barWidth
                 height: parent.height
 
                 // Individual Rounded Bar
@@ -173,12 +174,12 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width
                     height: Math.max(parent.width, Math.round(parent.height * barItem.barHeightFactor))
-                    radius: width / 2 // Rounded corners!
+                    radius: Math.min(width / 2, root.barRadius)
 
                     gradient: Gradient {
                         GradientStop {
                             position: 0.0
-                            color: Theme.accent
+                            color: root.barColor
                         }
                         GradientStop {
                             position: 1.0

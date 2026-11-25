@@ -60,6 +60,12 @@ Scope {
         if (root.usingFallbackConfig) fallbackFileView.reload()
     }
 
+    function persistWidgetsConfig(cfg) {
+        if (!cfg) return
+        var py = "import os, sys\nfor p in [os.path.expanduser('~/.local/share/hyprconf/widgets.json'), os.path.expanduser('~/.hyprconf/quickshell/widgets/widgets.json')]:\n    os.makedirs(os.path.dirname(p), exist_ok=True)\n    with open(p, 'w', encoding='utf-8') as f: f.write(sys.argv[1])"
+        Quickshell.execDetached(["python3", "-c", py, JSON.stringify(cfg, null, 2)])
+    }
+
     // Native IPC Handler
     IpcHandler {
         target: "widgets"
@@ -80,6 +86,7 @@ Scope {
                 var copy = JSON.parse(JSON.stringify(root.widgetsConfig))
                 copy.enabled = !copy.enabled
                 root.widgetsConfig = copy
+                root.persistWidgetsConfig(copy)
             }
         }
         function disable() {
@@ -87,6 +94,7 @@ Scope {
                 var copy = JSON.parse(JSON.stringify(root.widgetsConfig))
                 copy.enabled = false
                 root.widgetsConfig = copy
+                root.persistWidgetsConfig(copy)
             }
         }
         function enable() {
@@ -94,6 +102,7 @@ Scope {
                 var copy = JSON.parse(JSON.stringify(root.widgetsConfig))
                 copy.enabled = true
                 root.widgetsConfig = copy
+                root.persistWidgetsConfig(copy)
             }
         }
     }

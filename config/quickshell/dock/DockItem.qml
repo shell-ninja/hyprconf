@@ -142,17 +142,20 @@ Item {
         Image {
             id: appImg
             anchors.fill: parent
-            source: itemData && itemData.icon_path ? itemData.icon_path : defaultSvg
+            source: (itemData && itemData.icon_path) ? itemData.icon_path : ""
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: true
             asynchronous: true
+            visible: status === Image.Ready
+        }
 
-            onStatusChanged: {
-                if (status === Image.Error) {
-                    source = defaultSvg
-                }
-            }
+        Image {
+            anchors.fill: parent
+            source: dockItemRoot.defaultSvg
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            visible: appImg.status !== Image.Ready
         }
     }
 

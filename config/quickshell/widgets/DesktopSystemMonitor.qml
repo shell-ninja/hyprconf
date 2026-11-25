@@ -106,7 +106,7 @@ Item {
         command: ["sh", "-c", "for tp in /sys/class/thermal/thermal_zone*/temp /sys/class/hwmon/hwmon*/temp*_input; do [ -r \"$tp\" ] && read -r v < \"$tp\" && [ \"$v\" -ge 20000 ] 2>/dev/null && [ \"$v\" -le 115000 ] 2>/dev/null && { echo \"$tp\"; break; }; done"]
         running: root._statsActive
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 var p = (text || "").trim()
                 if (p.length > 0) {
                     root._thermalPath = p
@@ -121,7 +121,7 @@ Item {
         command: ["df", "-kP", "/"]
         running: root._statsActive
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 var lines = (text || "").trim().split("\n")
                 if (lines.length < 2) return
                 var parts = lines[1].trim().split(/\s+/)

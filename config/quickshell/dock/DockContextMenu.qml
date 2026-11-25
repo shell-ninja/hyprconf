@@ -153,12 +153,22 @@ PopupWindow {
                     Layout.leftMargin: 4
 
                     Image {
+                        id: ctxHeaderIcon
                         anchors.fill: parent
                         source: targetItem && targetItem.icon_path ? targetItem.icon_path : ""
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         mipmap: true
                         asynchronous: true
+                        visible: status === Image.Ready
+                    }
+
+                    Image {
+                        anchors.fill: parent
+                        source: contextMenuRoot.newWindowSvg
+                        fillMode: Image.PreserveAspectFit
+                        sourceSize: Qt.size(20, 20)
+                        visible: ctxHeaderIcon.status !== Image.Ready
                     }
                 }
 
@@ -321,7 +331,7 @@ PopupWindow {
                 width: parent.width
                 height: 30
                 radius: 6
-                visible: targetItem && targetItem.isRunning
+                visible: Boolean(targetItem && targetItem.isRunning)
                 color: closeMouse.containsMouse ? Theme.alpha(Theme.error, 0.22) : "transparent"
 
                 RowLayout {

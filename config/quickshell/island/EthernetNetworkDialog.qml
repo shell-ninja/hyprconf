@@ -324,11 +324,11 @@ Item {
 
     SequentialAnimation {
         id: configShakeAnim
-        NumberAnimation { target: configCard; property: "x"; to: -10; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: configCard; property: "x"; to: 10; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: configCard; property: "x"; to: -6; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: configCard; property: "x"; to: 6; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: configCard; property: "x"; to: 0; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: configShake; property: "x"; to: -10; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: configShake; property: "x"; to: 10; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: configShake; property: "x"; to: -6; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: configShake; property: "x"; to: 6; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: configShake; property: "x"; to: 0; duration: 40; easing.type: Easing.OutQuad }
     }
 
     // ── MAIN CONTAINER ───────────────────────────────────────────────────────
@@ -1138,6 +1138,7 @@ Item {
             border.color: root.modalError ? Theme.alpha("#ef4444", 0.65) : Theme.alpha(Theme.accent, 0.42)
             anchors.centerIn: parent
             clip: true
+            transform: Translate { id: configShake; x: 0 }
 
             MouseArea {
                 anchors.fill: parent

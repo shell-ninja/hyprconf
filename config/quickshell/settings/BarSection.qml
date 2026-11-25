@@ -180,16 +180,16 @@ Item {
         try {
             var cfg = JSON.parse(rawText.trim())
             if (cfg.top_panel) root.topPanelMode = cfg.top_panel
-            if (cfg.height !== undefined) root.barHeight = parseInt(cfg.height, 10) || 36
-            if (cfg.margin_top !== undefined) root.marginTop = parseInt(cfg.margin_top, 10) || 0
-            if (cfg.margin_left !== undefined) root.marginSides = parseInt(cfg.margin_left, 10) || 0
-            if (cfg.padding !== undefined) root.barPadding = parseInt(cfg.padding, 10) || 6
-            if (cfg.widget_spacing !== undefined) root.widgetSpacing = parseInt(cfg.widget_spacing, 10) || 8
-            if (cfg.capsule_radius !== undefined) root.capsuleRadius = parseInt(cfg.capsule_radius, 10) || 12
-            if (cfg.capsule_padding !== undefined) root.capsulePadding = parseInt(cfg.capsule_padding, 10) || 10
+            if (cfg.height !== undefined && !isNaN(parseInt(cfg.height, 10))) root.barHeight = parseInt(cfg.height, 10)
+            if (cfg.margin_top !== undefined && !isNaN(parseInt(cfg.margin_top, 10))) root.marginTop = parseInt(cfg.margin_top, 10)
+            if (cfg.margin_left !== undefined && !isNaN(parseInt(cfg.margin_left, 10))) root.marginSides = parseInt(cfg.margin_left, 10)
+            if (cfg.padding !== undefined && !isNaN(parseInt(cfg.padding, 10))) root.barPadding = parseInt(cfg.padding, 10)
+            if (cfg.widget_spacing !== undefined && !isNaN(parseInt(cfg.widget_spacing, 10))) root.widgetSpacing = parseInt(cfg.widget_spacing, 10)
+            if (cfg.capsule_radius !== undefined && !isNaN(parseInt(cfg.capsule_radius, 10))) root.capsuleRadius = parseInt(cfg.capsule_radius, 10)
+            if (cfg.capsule_padding !== undefined && !isNaN(parseInt(cfg.capsule_padding, 10))) root.capsulePadding = parseInt(cfg.capsule_padding, 10)
             if (cfg.capsule_style !== undefined) root.capsuleStyle = cfg.capsule_style
             if (cfg.trail_style !== undefined) root.trailStyle = cfg.trail_style
-            if (cfg.opacity !== undefined) root.barOpacity = parseFloat(cfg.opacity) || 0.85
+            if (cfg.opacity !== undefined && !isNaN(parseFloat(cfg.opacity))) root.barOpacity = parseFloat(cfg.opacity)
             if (cfg.hide_pkg_empty !== undefined) root.hidePkgWhenEmpty = !!cfg.hide_pkg_empty
 
             if (cfg.start && Array.isArray(cfg.start)) root.startWidgets = cfg.start
@@ -279,6 +279,7 @@ Item {
             "capsule_padding": root.capsulePadding,
             "capsule_style": root.capsuleStyle,
             "trail_style": root.trailStyle,
+            "screen_frame": (root.capsuleStyle === "glass"),
             "opacity": root.barOpacity,
             "hide_pkg_empty": root.hidePkgWhenEmpty,
             "start": root.startWidgets,
@@ -287,13 +288,8 @@ Item {
             "widget_settings": root.widgetSettings
         }
         var jsonStr = JSON.stringify(payload, null, 2)
-        var pyScript = "import json, os\n" +
-            "for p in [os.path.expanduser('~/.local/share/hyprconf/bar.json'), os.path.expanduser('~/.hyprconf/quickshell/bar/config.json')]:\n" +
-            "    try:\n" +
-            "        os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
-            "        with open(p, 'w', encoding='utf-8') as f: f.write('''" + jsonStr + "''')\n" +
-            "    except Exception as e: print(e)\n"
-        barWriter.command = ["python3", "-c", pyScript]
+        var pyScript = "import os, sys\ndata_str = sys.argv[1]\nfor p in [os.path.expanduser('~/.local/share/hyprconf/bar.json'), os.path.expanduser('~/.hyprconf/quickshell/bar/config.json')]:\n    try:\n        os.makedirs(os.path.dirname(p), exist_ok=True)\n        with open(p, 'w', encoding='utf-8') as f: f.write(data_str)\n    except Exception as e: print(e)\n"
+        barWriter.command = ["python3", "-c", pyScript, jsonStr]
         barWriter.running = true
     }
 
@@ -411,7 +407,7 @@ Item {
             var meta = root.getWidgetMeta(removed)
             window.toastMessage = "Removed " + meta.name
             window.showSaveToast = true
-            if (typeof toastTimer !== "undefined") toastTimer.restart()
+            if (window.toastTimer) window.toastTimer.restart()
         }
     }
 
@@ -428,7 +424,7 @@ Item {
             var zoneLabel = zoneName === "start" ? "Start (Left)" : (zoneName === "center" ? "Center" : "End (Right)")
             window.toastMessage = "Added " + meta.name + " to " + zoneLabel + " zone"
             window.showSaveToast = true
-            if (typeof toastTimer !== "undefined") toastTimer.restart()
+            if (window.toastTimer) window.toastTimer.restart()
         }
     }
 
@@ -1395,7 +1391,7 @@ Item {
                                         spacing: 8
                                         Repeater {
                                             model: [
-                                                { id: "bottom", label: "Bottom Baseline (Upward Bounce) ✓" },
+                                                { id: "bottom", label: "Bottom Baseline (Upward Bounce)" },
                                                 { id: "center", label: "Centered (Outward Expansion)" },
                                                 { id: "top", label: "Top Baseline (Downward)" }
                                             ]
