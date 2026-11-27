@@ -415,7 +415,7 @@ Item {
                         width: catText.implicitWidth + 20
                         radius: 14
                         readonly property bool isSelected: root.activeCategory === modelData
-                        color: isSelected ? Theme.accent : Theme.alpha(Theme.surface, 0.60)
+                        color: isSelected ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                         border.width: 1
                         border.color: isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
 
@@ -423,7 +423,7 @@ Item {
                             id: catText
                             anchors.centerIn: parent
                             text: modelData
-                            color: parent.isSelected ? Theme.on_primary : Theme.foreground
+                            color: parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
                             font.family: "Outfit"
                             font.pixelSize: 11
                             font.weight: parent.isSelected ? Font.DemiBold : Font.Normal
@@ -562,8 +562,10 @@ Item {
                                     width: 68
                                     height: 30
                                     radius: 15
-                                    color: Theme.accent
-                                    opacity: copyMouse.containsMouse ? 0.90 : 1.0
+                                    color: copyMouse.containsMouse ? Theme.alpha(Theme.accent, 0.26) : Theme.alpha(Theme.accent, 0.16)
+                                    border.width: 1
+                                    border.color: Theme.accent
+                                    Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Row {
                                         anchors.centerIn: parent
@@ -577,7 +579,7 @@ Item {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "Copy"
-                                            color: Theme.on_primary
+                                            color: Theme.accent
                                             font.family: "Outfit"
                                             font.pixelSize: 10
                                             font.weight: Font.DemiBold

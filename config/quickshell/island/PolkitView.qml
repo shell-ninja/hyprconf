@@ -422,9 +422,12 @@ Item {
                 Layout.fillWidth: true
                 height: 38
                 radius: 19
-                color: authMouse.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
+                color: authMouse.containsMouse ? Theme.alpha(Theme.accent, 0.28) : Theme.alpha(Theme.accent, 0.18)
+                border.width: 1
+                border.color: Theme.accent
                 scale: authMouse.pressed ? 0.98 : 1.0
                 Behavior on scale { NumberAnimation { duration: 100 } }
+                Behavior on color { ColorAnimation { duration: 120 } }
 
                 Text {
                     anchors.centerIn: parent
@@ -432,7 +435,7 @@ Item {
                     font.family: "Outfit"
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
-                    color: Theme.background
+                    color: Theme.accent
                 }
 
                 MouseArea {

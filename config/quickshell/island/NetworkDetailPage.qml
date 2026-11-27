@@ -171,19 +171,19 @@ Item {
             // Right: Active Apps Count Badge
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
-                height: 26
-                width: appsCountTxt.width + 16
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: appsCountTxt.width + 16
                 radius: 13
-                color: Theme.alpha("#06b6d4", 0.18)
+                color: Theme.alpha("#06b6d4", 0.16)
                 border.width: 1
-                border.color: Theme.alpha("#06b6d4", 0.45)
+                border.color: Theme.alpha("#06b6d4", 0.40)
 
                 Text {
                     id: appsCountTxt
                     anchors.centerIn: parent
                     text: root.totalProcCount + " Sockets"
-                    font.family: "Outfit"
-                    font.pixelSize: 11
+                    font.family: "JetBrains Mono"
+                    font.pixelSize: 10
                     font.weight: Font.Bold
                     color: "#06b6d4"
                 }
@@ -193,11 +193,14 @@ Item {
         // ── 2. LIVE THROUGHPUT HERO CARD ─────────────────────────────────────
         Rectangle {
             width: parent.width
-            height: 52
+            height: 54
             radius: 14
-            color: Theme.alpha(Theme.surface, 0.55)
+            color: Theme.alpha(Theme.surface, 0.44)
             border.width: 1
-            border.color: Theme.alpha(Theme.foreground, 0.12)
+            border.color: Theme.alpha(Theme.foreground, 0.08)
+            clip: true
+
+            GlassRim { horizontalInset: 16; peakOpacity: 0.75 }
 
             RowLayout {
                 anchors.fill: parent
@@ -213,7 +216,9 @@ Item {
                         height: 28
                         radius: 14
                         color: Theme.alpha("#06b6d4", 0.16)
-                        Image { anchors.centerIn: parent; width: 14; height: 14; source: root.downSvg }
+                        border.width: 1
+                        border.color: Theme.alpha("#06b6d4", 0.30)
+                        Image { anchors.centerIn: parent; width: 14; height: 14; sourceSize: Qt.size(28, 28); source: root.downSvg }
                     }
                     Column {
                         spacing: 1
@@ -225,7 +230,7 @@ Item {
                         }
                         Text {
                             text: root.totalDownStr
-                            font.family: "Outfit"
+                            font.family: "JetBrains Mono"
                             font.pixelSize: 13
                             font.weight: Font.Bold
                             color: "#06b6d4"
@@ -237,8 +242,8 @@ Item {
 
                 // Divider line
                 Rectangle {
-                    width: 1
-                    height: 28
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: 28
                     color: Theme.alpha(Theme.foreground, 0.10)
                     Layout.alignment: Qt.AlignVCenter
                 }
@@ -254,7 +259,9 @@ Item {
                         height: 28
                         radius: 14
                         color: Theme.alpha("#f59e0b", 0.16)
-                        Image { anchors.centerIn: parent; width: 14; height: 14; source: root.upSvg }
+                        border.width: 1
+                        border.color: Theme.alpha("#f59e0b", 0.30)
+                        Image { anchors.centerIn: parent; width: 14; height: 14; sourceSize: Qt.size(28, 28); source: root.upSvg }
                     }
                     Column {
                         spacing: 1
@@ -266,7 +273,7 @@ Item {
                         }
                         Text {
                             text: root.totalUpStr
-                            font.family: "Outfit"
+                            font.family: "JetBrains Mono"
                             font.pixelSize: 13
                             font.weight: Font.Bold
                             color: "#f59e0b"
@@ -279,12 +286,14 @@ Item {
         // ── 3. LIST OF PROGRAMS / PROCESSES ──────────────────────────────────
         Rectangle {
             width: parent.width
-            height: 334
+            height: 336
             radius: 16
-            color: Theme.alpha(Theme.surface, 0.40)
+            color: Theme.alpha(Theme.surface, 0.44)
             border.width: 1
-            border.color: Theme.alpha(Theme.foreground, 0.10)
+            border.color: Theme.alpha(Theme.foreground, 0.08)
             clip: true
+
+            GlassRim { horizontalInset: 18; peakOpacity: 0.70 }
 
             // Empty state placeholder if no processes found
             Item {
@@ -399,8 +408,8 @@ Item {
 
                                     Text {
                                         width: parent.width
-                                        text: "PID " + modelData.pid + " • " + modelData.raw_name + (modelData.ext_conns > 0 ? (" • " + modelData.ext_conns + " connections") : "")
-                                        font.family: "Outfit"
+                                        text: "PID " + modelData.pid + " • " + modelData.raw_name + (modelData.ext_conns > 0 ? (" • " + modelData.ext_conns + " sockets") : "")
+                                        font.family: "JetBrains Mono"
                                         font.pixelSize: 9
                                         color: Theme.muted
                                         elide: Text.ElideRight
@@ -416,10 +425,10 @@ Item {
                                     Row {
                                         anchors.right: parent.right
                                         spacing: 4
-                                        Image { width: 11; height: 11; source: root.downSvg; anchors.verticalCenter: parent.verticalCenter }
+                                        Image { width: 11; height: 11; sourceSize: Qt.size(22, 22); source: root.downSvg; anchors.verticalCenter: parent.verticalCenter }
                                         Text {
                                             text: modelData.down_str
-                                            font.family: "Outfit"
+                                            font.family: "JetBrains Mono"
                                             font.pixelSize: 11
                                             font.weight: Font.Bold
                                             color: (modelData.down_bps > 0) ? "#06b6d4" : Theme.muted
@@ -430,10 +439,10 @@ Item {
                                     Row {
                                         anchors.right: parent.right
                                         spacing: 4
-                                        Image { width: 11; height: 11; source: root.upSvg; anchors.verticalCenter: parent.verticalCenter }
+                                        Image { width: 11; height: 11; sourceSize: Qt.size(22, 22); source: root.upSvg; anchors.verticalCenter: parent.verticalCenter }
                                         Text {
                                             text: modelData.up_str
-                                            font.family: "Outfit"
+                                            font.family: "JetBrains Mono"
                                             font.pixelSize: 10
                                             font.weight: Font.Medium
                                             color: (modelData.up_bps > 0) ? "#f59e0b" : Theme.muted
@@ -453,52 +462,105 @@ Item {
             }
         }
 
-        // ── 4. PAGINATION DOTS PILL ──────────────────────────────────────────
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 8
+        // ── 4. OBSIDIAN HUD GHOST FOOTER NAVIGATION ──────────────────────────
+        Item {
+            width: parent.width
+            height: 22
 
-            // Dot 1: Page 1 (Weather)
+            // Left: Ghost Back Button (System Metrics)
             Rectangle {
-                width: 6
-                height: 5
-                radius: 2.5
-                color: dot1Mouse.containsMouse ? "#38bdf8" : Theme.alpha(Theme.foreground, 0.25)
-                Behavior on color { ColorAnimation { duration: 150 } }
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                height: 22
+                width: metricsBackRow.width + 14
+                radius: 11
+                color: metricsBackMouse.containsMouse ? Theme.alpha("#06b6d4", 0.14) : "transparent"
+                border.width: metricsBackMouse.containsMouse ? 1 : 0
+                border.color: metricsBackMouse.containsMouse ? Theme.alpha("#06b6d4", 0.40) : "transparent"
+                scale: metricsBackMouse.pressed ? 0.94 : 1.0
+                Behavior on scale { NumberAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Row {
+                    id: metricsBackRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Image {
+                        width: 10
+                        height: 10
+                        sourceSize: Qt.size(20, 20)
+                        source: root.arrowLeftSvg
+                        opacity: metricsBackMouse.containsMouse ? 1.0 : 0.65
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: "System Metrics"
+                        font.family: "Outfit"
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                        color: metricsBackMouse.containsMouse ? "#06b6d4" : Theme.alpha(Theme.foreground, 0.65)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
 
                 MouseArea {
-                    id: dot1Mouse
+                    id: metricsBackMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.pageDotClicked(0)
+                    onClicked: root.backClicked()
                 }
             }
 
-            // Dot 2: Page 2 (Control Center)
-            Rectangle {
-                width: 6
-                height: 5
-                radius: 2.5
-                color: dot2Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.35)
-                Behavior on color { ColorAnimation { duration: 150 } }
+            // Centered 3 Pagination Dots
+            Row {
+                anchors.centerIn: parent
+                spacing: 7
 
-                MouseArea {
-                    id: dot2Mouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.pageDotClicked(1)
+                // Dot 1: Page 1 (Weather)
+                Rectangle {
+                    width: 5
+                    height: 4
+                    radius: 2
+                    color: dot1Mouse.containsMouse ? "#38bdf8" : Theme.alpha(Theme.foreground, 0.24)
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    MouseArea {
+                        id: dot1Mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.pageDotClicked(0)
+                    }
                 }
-            }
 
-            // Dot 3: Page 3 (System Info / App Speeds) - Active
-            Rectangle {
-                width: 18
-                height: 5
-                radius: 2.5
-                color: "#06b6d4"
-                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                // Dot 2: Page 2 (Control Center)
+                Rectangle {
+                    width: 5
+                    height: 4
+                    radius: 2
+                    color: dot2Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.24)
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    MouseArea {
+                        id: dot2Mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.pageDotClicked(1)
+                    }
+                }
+
+                // Dot 3: Page 3 (System Info / App Speeds) - Active
+                Rectangle {
+                    width: 20
+                    height: 4
+                    radius: 2
+                    color: "#06b6d4"
+                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                }
             }
         }
     }

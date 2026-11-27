@@ -65,7 +65,7 @@ Rectangle {
     readonly property string pasteSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>')
     readonly property string checkSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>')
     readonly property string folderSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>')
-    readonly property string playSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.on_primary + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>')
+    readonly property string playSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>')
     readonly property string closeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>')
 
     // Forward keyboard events
@@ -356,7 +356,7 @@ Rectangle {
                         }
                         Text {
                             text: "Paste"
-                            color: pasteMouse.containsMouse ? Theme.on_primary : Theme.accent
+                            color: Theme.accent
                             font.family: "Outfit"
                             font.pixelSize: 12
                             font.weight: Font.DemiBold
@@ -398,24 +398,26 @@ Rectangle {
                         width: (parent.width - 4) / 2
                         height: parent.height
                         radius: 9
-                        color: root.downloadMode === "video" ? Theme.accent : "transparent"
+                        color: root.downloadMode === "video" ? Theme.alpha(Theme.accent, 0.18) : "transparent"
+                        border.width: 1
+                        border.color: root.downloadMode === "video" ? Theme.accent : "transparent"
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         RowLayout {
                             anchors.centerIn: parent
                             spacing: 4
                             Image {
-                                width: 14
-                                height: 14
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
                                 source: root.videoSvg
                                 sourceSize: Qt.size(24, 24)
                             }
                             Text {
                                 text: "Video"
-                                color: root.downloadMode === "video" ? Theme.on_primary : Theme.foreground
+                                color: root.downloadMode === "video" ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
                                 font.family: "Outfit"
                                 font.pixelSize: 12
-                                font.weight: root.downloadMode === "video" ? Font.Bold : Font.Normal
+                                font.weight: root.downloadMode === "video" ? Font.DemiBold : Font.Normal
                             }
                         }
 
@@ -431,24 +433,26 @@ Rectangle {
                         width: (parent.width - 4) / 2
                         height: parent.height
                         radius: 9
-                        color: root.downloadMode === "audio" ? Theme.accent : "transparent"
+                        color: root.downloadMode === "audio" ? Theme.alpha(Theme.accent, 0.18) : "transparent"
+                        border.width: 1
+                        border.color: root.downloadMode === "audio" ? Theme.accent : "transparent"
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         RowLayout {
                             anchors.centerIn: parent
                             spacing: 4
                             Image {
-                                width: 14
-                                height: 14
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
                                 source: root.musicSvg
                                 sourceSize: Qt.size(24, 24)
                             }
                             Text {
                                 text: "Audio"
-                                color: root.downloadMode === "audio" ? Theme.on_primary : Theme.foreground
+                                color: root.downloadMode === "audio" ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
                                 font.family: "Outfit"
                                 font.pixelSize: 12
-                                font.weight: root.downloadMode === "audio" ? Font.Bold : Font.Normal
+                                font.weight: root.downloadMode === "audio" ? Font.DemiBold : Font.Normal
                             }
                         }
 
@@ -923,23 +927,25 @@ Rectangle {
                         height: 36
                         implicitWidth: 110
                         radius: 10
-                        color: Theme.accent
+                        color: Theme.alpha(Theme.accent, 0.18)
+                        border.width: 1
+                        border.color: Theme.accent
 
                         RowLayout {
                             anchors.centerIn: parent
                             spacing: 6
                             Image {
-                                width: 14
-                                height: 14
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
                                 source: root.playSvg
                                 sourceSize: Qt.size(24, 24)
                             }
                             Text {
                                 text: "Play"
-                                color: Theme.on_primary
+                                color: Theme.accent
                                 font.family: "Outfit"
                                 font.pixelSize: 12
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                             }
                         }
 
@@ -1046,28 +1052,31 @@ Rectangle {
 
             // Download Trigger Button
             Rectangle {
-                width: 150
+                readonly property bool canDownload: urlInput.text.trim().length > 0 && root.status !== "downloading" && root.status !== "processing" && root.status !== "starting" && root.status !== "fetching_info"
+                width: 156
                 height: 42
                 radius: 12
-                color: (urlInput.text.trim().length > 0 && root.status !== "downloading" && root.status !== "processing" && root.status !== "starting" && root.status !== "fetching_info") ? Theme.accent : Theme.alpha(Theme.foreground, 0.15)
-                opacity: (urlInput.text.trim().length > 0 && root.status !== "downloading" && root.status !== "starting" && root.status !== "fetching_info" && root.status !== "processing") ? 1.0 : 0.5
+                color: canDownload ? Theme.alpha(Theme.accent, 0.18) : Theme.alpha(Theme.background, 0.45)
+                border.width: 1
+                border.color: canDownload ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+                opacity: canDownload ? 1.0 : 0.55
                 Behavior on color { ColorAnimation { duration: 150 } }
 
                 RowLayout {
                     anchors.centerIn: parent
                     spacing: 8
                     Image {
-                        width: 16
-                        height: 16
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
                         source: root.downloadSvg
                         sourceSize: Qt.size(24, 24)
                     }
                     Text {
                         text: (root.status === "starting" || root.status === "fetching_info") ? "Fetching data..." : ((root.status === "downloading" || root.status === "processing") ? "Downloading..." : "Start Download")
-                        color: Theme.on_primary
+                        color: Theme.accent
                         font.family: "Outfit"
                         font.pixelSize: 13
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                 }
 
