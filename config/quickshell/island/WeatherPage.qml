@@ -564,25 +564,15 @@ Item {
                         }
                     }
 
-                    // Right Block: Futuristic Holographic Condition Emblem
+                    // Right Block: Soft Translucent Condition Emblem
                     Rectangle {
-                        Layout.preferredWidth: 56
-                        Layout.preferredHeight: 56
+                        Layout.preferredWidth: 50
+                        Layout.preferredHeight: 50
                         Layout.alignment: Qt.AlignVCenter
-                        radius: 28
-                        color: Theme.alpha(Theme.background, 0.56)
-                        border.color: Theme.alpha(root.atmosphereColor, 0.42)
+                        radius: 25
+                        color: Theme.alpha(Theme.background, 0.42)
+                        border.color: Theme.alpha(root.atmosphereColor, 0.25)
                         border.width: 1
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 44
-                            height: 44
-                            radius: 22
-                            color: Theme.alpha(root.atmosphereColor, 0.10)
-                            border.width: 1
-                            border.color: Theme.alpha(root.atmosphereColor, 0.22)
-                        }
 
                         Image {
                             anchors.centerIn: parent

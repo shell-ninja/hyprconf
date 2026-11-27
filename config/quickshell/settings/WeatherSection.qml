@@ -55,7 +55,7 @@ Item {
 
     property bool isFetching: false
     property bool pendingSaveToast: false
-    property string simulatedCategoryOverride: ""
+    property string simulatedCategoryOverride: Quickshell.env("QS_WEATHER_SIM") || ""
     property string activeAnimCategory: {
         if (simulatedCategoryOverride.length > 0) return simulatedCategoryOverride
         return (weatherData && weatherData.weather_category) ? weatherData.weather_category : "sunny"

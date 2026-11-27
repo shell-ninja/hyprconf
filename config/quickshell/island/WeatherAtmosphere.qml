@@ -26,98 +26,185 @@ Item {
 
     property real simTime: 0.0
     property real flashAlpha: 0.0
-    property real nextFlashAt: 1.8
+    property real secondaryFlash: 0.0
+    property real flashCenterX: 0.55
+    property real flashCenterY: 0.25
+    property real nextFlashAt: 1.4
     property var activeBolt: []
     property var boltBranches: []
     property var _particles: []
-    property var _ripples: []
+    property var _clouds: []
+    property var _mistBanks: []
+    property var _splashes: []
     property var _stars: []
     property var _glassDrops: []
+    property var _rays: []
+
+    function _hash(n) {
+        var x = Math.sin(n * 127.1 + 311.7) * 43758.5453123
+        return x - Math.floor(x)
+    }
 
     function seedScene() {
+        var isBd = (root.mode === "backdrop")
+
+        // Deterministic atmospheric particles (rain streaks across 3 depth layers / snow depth bokeh / sunlit dust)
         var p = []
-        var count = (root.mode === "backdrop") ? 72 : 34
+        var count = isBd ? 110 : 54
         for (var i = 0; i < count; i++) {
-            var s1 = ((i * 73 + 19) % 97) / 97.0
-            var s2 = ((i * 41 + 53) % 89) / 89.0
-            var s3 = ((i * 29 + 11) % 79) / 79.0
+            var r1 = _hash(i * 3 + 1)
+            var r2 = _hash(i * 3 + 2)
+            var r3 = _hash(i * 3 + 3)
+            var r4 = _hash(i * 7 + 5)
+            // Layer 0: far fine, Layer 1: mid crisp, Layer 2: near out-of-focus bokeh / heavy drops
+            var layer = (r4 > 0.84) ? 2 : ((r4 > 0.38) ? 1 : 0)
             p.push({
-                x: s1,
-                y: s2,
-                depth: 0.35 + s3 * 0.65,
-                phase: s2 * 6.28318,
-                spin: (s1 - 0.5) * 1.8
+                x: r1,
+                y: r2,
+                depth: layer === 2 ? (0.85 + r3 * 0.15) : (layer === 1 ? (0.45 + r3 * 0.35) : (0.15 + r3 * 0.25)),
+                layer: layer,
+                phase: r2 * 6.28318,
+                freq: 0.7 + r3 * 1.4,
+                sizeSeed: r4
             })
         }
         root._particles = p
 
-        var rip = []
-        var rCount = (root.mode === "backdrop") ? 12 : 7
-        for (var r = 0; r < rCount; r++) {
-            rip.push({
-                x: ((r * 37 + 13) % 83) / 83.0,
-                y: 0.72 + (((r * 19 + 7) % 23) / 23.0) * 0.24,
-                t: (r / rCount)
+        // Volumetric multi-lobe cloud formations (organic puff clusters)
+        var cl = []
+        var cCount = isBd ? 7 : 4
+        for (var c = 0; c < cCount; c++) {
+            var cr1 = _hash(c * 13 + 7)
+            var cr2 = _hash(c * 13 + 11)
+            var puffs = []
+            var puffCount = 9
+            for (var pf = 0; pf < puffCount; pf++) {
+                var px = (pf / (puffCount - 1) - 0.5) * 0.85 + (_hash(c * 40 + pf) - 0.5) * 0.14
+                var py = (_hash(c * 40 + pf + 19) - 0.52) * 0.36 - Math.cos(px * 2.2) * 0.12
+                var pr = 0.22 + _hash(c * 40 + pf + 31) * 0.24
+                puffs.push({ dx: px, dy: py, r: pr, shade: _hash(c * 40 + pf + 47) })
+            }
+            cl.push({
+                x: cr1,
+                y: (isBd ? 0.08 : 0.14) + (c / Math.max(1, cCount - 1)) * (isBd ? 0.34 : 0.52),
+                scale: (0.75 + cr2 * 0.65) * (isBd ? 1.0 : 0.55),
+                speed: 0.008 + cr2 * 0.014,
+                opacity: 0.65 + (c % 2) * 0.25,
+                puffs: puffs
             })
         }
-        root._ripples = rip
+        root._clouds = cl
 
+        // Soft Gaussian mist banks for Fog condition
+        var mb = []
+        var mCount = isBd ? 22 : 12
+        for (var m = 0; m < mCount; m++) {
+            mb.push({
+                x: _hash(m * 11 + 3),
+                y: 0.15 + _hash(m * 11 + 5) * 0.78,
+                rx: 0.24 + _hash(m * 11 + 7) * 0.26,
+                ry: 0.09 + _hash(m * 11 + 9) * 0.12,
+                speed: ((m % 2 === 0) ? 1 : -1) * (0.012 + _hash(m * 11 + 13) * 0.022),
+                alpha: 0.08 + _hash(m * 11 + 15) * 0.10,
+                phase: _hash(m * 11 + 17) * 6.283
+            })
+        }
+        root._mistBanks = mb
+
+        // Surface splash crowns & spray particles
+        var sp = []
+        var sCount = isBd ? 16 : 9
+        for (var s = 0; s < sCount; s++) {
+            sp.push({
+                x: _hash(s * 17 + 1),
+                y: 0.80 + _hash(s * 17 + 2) * 0.17,
+                t: s / sCount
+            })
+        }
+        root._splashes = sp
+
+        // Scintillating stars with Kelvin color tint (warm/blue/white)
         var st = []
-        var stCount = (root.mode === "backdrop") ? 38 : 20
+        var stCount = isBd ? 75 : 34
         for (var k = 0; k < stCount; k++) {
+            var tint = _hash(k * 9 + 4)
             st.push({
-                x: ((k * 59 + 17) % 91) / 91.0,
-                y: ((k * 31 + 11) % 71) / 95.0,
-                phase: ((k * 17) % 31) * 0.2,
-                size: 0.8 + (k % 3) * 0.55
+                x: _hash(k * 9 + 1),
+                y: _hash(k * 9 + 2) * (isBd ? 0.72 : 0.85),
+                phase: _hash(k * 9 + 3) * 6.283,
+                size: 0.55 + Math.pow(_hash(k * 9 + 5), 2.0) * 1.45,
+                rgb: tint > 0.72 ? "191, 219, 254" : (tint < 0.22 ? "254, 240, 218" : "248, 250, 252")
             })
         }
         root._stars = st
 
+        // Crepuscular sunlight rays (soft varied shafts)
+        var ry = []
+        var rayCount = isBd ? 6 : 4
+        for (var q = 0; q < rayCount; q++) {
+            ry.push({
+                angleOffset: (q - (rayCount - 1) / 2.0) * 0.13 + (_hash(q * 5 + 1) - 0.5) * 0.04,
+                spread: 0.04 + _hash(q * 5 + 2) * 0.055,
+                alpha: 0.035 + _hash(q * 5 + 3) * 0.045,
+                phase: _hash(q * 5 + 4) * 6.283
+            })
+        }
+        root._rays = ry
+
+        // Optical water glass droplets & sinuous trickles
         var gd = []
-        var gdCount = (root.mode === "backdrop") ? 18 : 0
+        var gdCount = isBd ? 36 : 10
         for (var d = 0; d < gdCount; d++) {
+            var isTrickler = d < (isBd ? 9 : 2)
             gd.push({
-                x: ((d * 67 + 23) % 97) / 97.0,
-                y: ((d * 43 + 19) % 89) / 89.0,
-                speed: 0.04 + ((d % 5) * 0.015),
-                radius: 2.2 + (d % 4) * 1.1,
-                wobble: ((d * 13) % 19) * 0.3
+                x: 0.04 + _hash(d * 19 + 1) * 0.92,
+                y: _hash(d * 19 + 2),
+                speed: isTrickler ? (0.045 + _hash(d * 19 + 3) * 0.075) : 0.0,
+                pauseTimer: 0.0,
+                radius: isTrickler ? (3.2 + _hash(d * 19 + 4) * 2.4) : (1.5 + _hash(d * 19 + 4) * 2.6),
+                trickler: isTrickler,
+                wobblePhase: _hash(d * 19 + 5) * 6.283,
+                trailLen: 0.03 + _hash(d * 19 + 6) * 0.09
             })
         }
         root._glassDrops = gd
     }
 
     function generateBolt() {
-        var startX = 0.28 + Math.random() * 0.52
+        var startX = 0.25 + Math.random() * 0.55
+        var startY = root.mode === "backdrop" ? 0.14 : 0.10
         var curX = startX
-        var curY = 0.02
-        var segs = []
+        var curY = startY
+        var segs = [{ x: curX, y: curY }]
         var branches = []
-        segs.push({ x: curX, y: curY })
 
-        var steps = 7
+        var steps = 11
+        var targetDepth = root.mode === "backdrop" ? 0.68 : 0.85
         for (var i = 1; i <= steps; i++) {
-            curX += (Math.random() - 0.46) * 0.09
-            curY = (i / steps) * (root.mode === "backdrop" ? 0.62 : 0.78)
+            curX += (Math.random() - 0.48) * 0.055
+            curY = startY + (i / steps) * (targetDepth - startY)
             segs.push({ x: curX, y: curY })
 
-            if (i >= 2 && i <= 5 && Math.random() > 0.38) {
+            if (i >= 2 && i <= 8 && Math.random() > 0.35) {
                 var bx = curX
                 var by = curY
                 var bSegs = [{ x: bx, y: by }]
                 var dir = (Math.random() > 0.5) ? 1 : -1
-                for (var j = 1; j <= 3; j++) {
-                    bx += dir * (0.025 + Math.random() * 0.04)
-                    by += 0.055 + Math.random() * 0.045
+                var bLen = 3 + Math.floor(Math.random() * 3)
+                for (var j = 1; j <= bLen; j++) {
+                    bx += dir * (0.015 + Math.random() * 0.032)
+                    by += 0.035 + Math.random() * 0.04
                     bSegs.push({ x: bx, y: by })
                 }
                 branches.push(bSegs)
             }
         }
+        root.flashCenterX = startX
+        root.flashCenterY = startY + 0.08
         root.activeBolt = segs
         root.boltBranches = branches
         root.flashAlpha = 1.0
+        root.secondaryFlash = 0.65
     }
 
     Component.onCompleted: {
@@ -138,70 +225,104 @@ Item {
         onTriggered: {
             var dt = 0.033
             root.simTime += dt
-
             var mode = root.normalizedMode
             var p = root._particles
+
             if (mode === "rain" || mode === "thunder") {
-                var speedMul = (mode === "thunder") ? 1.45 : (root.isDrizzle ? 0.62 : 1.05)
+                var speedMul = (mode === "thunder") ? 1.55 : (root.isDrizzle ? 0.60 : 1.15)
                 for (var i = 0; i < p.length; i++) {
                     var item = p[i]
-                    item.y += dt * (0.85 + item.depth * 0.95) * speedMul
-                    item.x -= dt * 0.19 * speedMul
-                    if (item.y > 1.08) {
-                        item.y = -0.10
-                        item.x = ((item.x + 1.23) % 1.15)
+                    var stepY = dt * (0.75 + item.depth * 1.45) * speedMul
+                    item.y += stepY
+                    item.x -= stepY * 0.19
+                    if (item.y > 1.12) {
+                        item.y = -0.14
+                        item.x = ((item.x + 1.29) % 1.18)
                     }
-                    if (item.x < -0.1) item.x += 1.15
+                    if (item.x < -0.12) item.x += 1.20
                 }
-                var rip = root._ripples
-                for (var r = 0; r < rip.length; r++) {
-                    rip[r].t += dt * 1.15
-                    if (rip[r].t >= 1.0) {
-                        rip[r].t = 0.0
-                        rip[r].x = ((rip[r].x * 1.73 + 0.31) % 0.92) + 0.04
+                var sp = root._splashes
+                for (var r = 0; r < sp.length; r++) {
+                    sp[r].t += dt * 1.8
+                    if (sp[r].t >= 1.0) {
+                        sp[r].t = 0.0
+                        sp[r].x = 0.05 + _hash(Math.floor(root.simTime * 30) + r * 7) * 0.90
                     }
                 }
                 var gd = root._glassDrops
                 for (var g = 0; g < gd.length; g++) {
-                    var drop = gd[g]
-                    drop.y += dt * drop.speed
-                    drop.x += Math.sin(root.simTime * 1.6 + drop.wobble) * dt * 0.004
-                    if (drop.y > 1.06) {
-                        drop.y = -0.05
-                        drop.x = ((drop.x * 1.37 + 0.19) % 0.92) + 0.04
+                    var dr = gd[g]
+                    if (dr.trickler) {
+                        if (dr.pauseTimer > 0) {
+                            dr.pauseTimer -= dt
+                        } else {
+                            // Variable organic trickle speed with brief surface-tension stops
+                            var v = dr.speed * (0.65 + 0.55 * Math.sin(root.simTime * 2.2 + dr.wobblePhase))
+                            dr.y += dt * v
+                            dr.x += Math.sin(dr.y * 28.0 + dr.wobblePhase) * dt * 0.012
+                            if (Math.sin(root.simTime * 5.0 + dr.wobblePhase) > 0.985) {
+                                dr.pauseTimer = 0.25 + _hash(g + Math.floor(root.simTime)) * 0.45
+                            }
+                            if (dr.y > 1.08) {
+                                dr.y = -0.06
+                                dr.x = 0.06 + _hash(g * 31 + Math.floor(root.simTime * 10)) * 0.88
+                            }
+                        }
                     }
                 }
             } else if (mode === "snow") {
                 for (var s = 0; s < p.length; s++) {
                     var fl = p[s]
-                    fl.y += dt * (0.09 + fl.depth * 0.14)
-                    fl.x += Math.sin(root.simTime * 1.2 + fl.phase) * dt * 0.035
-                    if (fl.y > 1.06) {
-                        fl.y = -0.06
-                        fl.x = ((fl.x + 0.37) % 1.0)
+                    fl.y += dt * (0.06 + fl.depth * 0.22)
+                    // Natural gust turbulence + organic sway
+                    var windGust = 0.025 + 0.020 * Math.sin(root.simTime * 0.35)
+                    fl.x += dt * windGust + Math.sin(root.simTime * fl.freq + fl.phase) * dt * (0.025 + fl.depth * 0.035)
+                    if (fl.y > 1.08) {
+                        fl.y = -0.08
+                        fl.x = _hash(s * 17 + Math.floor(root.simTime * 13))
                     }
+                    if (fl.x > 1.08) fl.x -= 1.12
                 }
             } else if (mode === "sunny") {
                 for (var m = 0; m < p.length; m++) {
                     var mote = p[m]
-                    mote.y -= dt * (0.04 + mote.depth * 0.05)
-                    mote.x += Math.sin(root.simTime * 0.9 + mote.phase) * dt * 0.015
-                    if (mote.y < -0.05) {
-                        mote.y = 1.05
-                    }
+                    mote.y -= dt * (0.018 + mote.depth * 0.032)
+                    mote.x += Math.sin(root.simTime * 0.7 + mote.phase) * dt * 0.010
+                    if (mote.y < -0.05) mote.y = 1.05
+                }
+            }
+
+            if (mode === "cloudy" || mode === "thunder") {
+                var cl = root._clouds
+                for (var c = 0; c < cl.length; c++) {
+                    cl[c].x += dt * cl[c].speed * (mode === "thunder" ? 1.8 : 1.0)
+                    if (cl[c].x > 1.35) cl[c].x = -0.35
+                }
+            }
+
+            if (mode === "fog") {
+                var mb = root._mistBanks
+                for (var b = 0; b < mb.length; b++) {
+                    mb[b].x += dt * mb[b].speed
+                    if (mb[b].x > 1.35) mb[b].x = -0.35
+                    if (mb[b].x < -0.35) mb[b].x = 1.35
                 }
             }
 
             if (mode === "thunder") {
                 if (root.flashAlpha > 0.005) {
-                    root.flashAlpha = Math.max(0.0, root.flashAlpha - dt * 3.4)
+                    root.flashAlpha = Math.max(0.0, root.flashAlpha - dt * 3.8)
+                }
+                if (root.secondaryFlash > 0.005) {
+                    root.secondaryFlash = Math.max(0.0, root.secondaryFlash - dt * 2.1)
                 }
                 if (root.simTime >= root.nextFlashAt) {
                     root.generateBolt()
-                    root.nextFlashAt = root.simTime + 2.4 + Math.random() * 2.8
+                    root.nextFlashAt = root.simTime + 2.6 + Math.random() * 3.2
                 }
             } else {
                 root.flashAlpha = 0.0
+                root.secondaryFlash = 0.0
             }
 
             atmosCanvas.requestPaint()
@@ -211,6 +332,45 @@ Item {
     Canvas {
         id: atmosCanvas
         anchors.fill: parent
+
+        function drawVolumetricCloud(ctx, w, h, cloud, isDarkStorm, litFlash, flashX, flashY) {
+            var cx = cloud.x * w
+            var cy = cloud.y * h
+            var baseSpan = w * 0.42 * cloud.scale
+            var puffs = cloud.puffs
+
+            for (var i = 0; i < puffs.length; i++) {
+                var pf = puffs[i]
+                var px = cx + pf.dx * baseSpan
+                var py = cy + pf.dy * baseSpan * 0.55
+                var pr = pf.r * baseSpan
+
+                if (px + pr < -20 || px - pr > w + 20) continue
+
+                var g = ctx.createRadialGradient(px, py - pr * 0.18, pr * 0.08, px, py, pr)
+                if (isDarkStorm) {
+                    // Check proximity to internal lightning source
+                    var distSq = Math.pow((px / w) - flashX, 2) + Math.pow((py / h) - flashY, 2)
+                    var proxLit = litFlash * Math.max(0.0, 1.0 - distSq * 6.5)
+                    var litCore = Math.min(0.65, 0.08 + proxLit * 0.72)
+                    var midOp = 0.28 + cloud.opacity * 0.22
+                    g.addColorStop(0.0, "rgba(" + Math.round(95 + proxLit * 135) + ", " + Math.round(110 + proxLit * 130) + ", " + Math.round(145 + proxLit * 110) + ", " + litCore.toFixed(3) + ")")
+                    g.addColorStop(0.45, "rgba(22, 30, 46, " + midOp.toFixed(3) + ")")
+                    g.addColorStop(1.0, "rgba(10, 15, 26, 0.0)")
+                } else {
+                    // Soft sunlit silver top puff fading into humid cool slate base
+                    var hiOp = (0.14 + pf.shade * 0.12) * cloud.opacity
+                    var midOp2 = (0.09 + (1.0 - pf.shade) * 0.08) * cloud.opacity
+                    g.addColorStop(0.0, "rgba(226, 232, 240, " + hiOp.toFixed(3) + ")")
+                    g.addColorStop(0.42, "rgba(100, 116, 139, " + midOp2.toFixed(3) + ")")
+                    g.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
+                }
+                ctx.fillStyle = g
+                ctx.beginPath()
+                ctx.arc(px, py, pr, 0, 2 * Math.PI)
+                ctx.fill()
+            }
+        }
 
         function drawBoltPath(ctx, pts, w, h) {
             if (!pts || pts.length < 2) return
@@ -222,48 +382,36 @@ Item {
             ctx.stroke()
         }
 
-        function drawHexSnowflake(ctx, cx, cy, r, angle, alpha) {
-            ctx.save()
-            ctx.translate(cx, cy)
-            ctx.rotate(angle)
-            ctx.strokeStyle = "rgba(224, 242, 254, " + alpha.toFixed(3) + ")"
-            ctx.lineWidth = 1.0
-            for (var k = 0; k < 3; k++) {
-                ctx.rotate(Math.PI / 3)
-                ctx.beginPath()
-                ctx.moveTo(-r, 0)
-                ctx.lineTo(r, 0)
-                ctx.stroke()
-            }
-            ctx.restore()
-        }
-
-        function drawCloudBank(ctx, w, h, offsetX, baseY, bankW, bankH, fillAlpha, rimAlpha) {
-            ctx.save()
-            var x0 = ((offsetX % (w + bankW * 1.4)) + (w + bankW * 1.4)) % (w + bankW * 1.4) - bankW * 1.2
-            var grad = ctx.createLinearGradient(x0, baseY - bankH, x0, baseY + bankH * 0.4)
-            grad.addColorStop(0.0, "rgba(148, 163, 184, " + fillAlpha.toFixed(3) + ")")
-            grad.addColorStop(0.55, "rgba(51, 65, 85, " + (fillAlpha * 0.85).toFixed(3) + ")")
-            grad.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
-
-            ctx.fillStyle = grad
+        function drawGlassDroplet(ctx, gx, gy, r) {
+            // 1. Subtle perimeter meniscus refraction halo
+            ctx.fillStyle = "rgba(8, 12, 22, 0.34)"
             ctx.beginPath()
-            ctx.moveTo(x0, baseY + bankH * 0.25)
-            ctx.bezierCurveTo(x0 + bankW * 0.12, baseY - bankH * 0.45, x0 + bankW * 0.30, baseY - bankH * 0.65, x0 + bankW * 0.42, baseY - bankH * 0.42)
-            ctx.bezierCurveTo(x0 + bankW * 0.52, baseY - bankH * 0.95, x0 + bankW * 0.76, baseY - bankH * 0.88, x0 + bankW * 0.84, baseY - bankH * 0.35)
-            ctx.bezierCurveTo(x0 + bankW * 0.95, baseY - bankH * 0.30, x0 + bankW, baseY - bankH * 0.05, x0 + bankW, baseY + bankH * 0.25)
-            ctx.closePath()
+            ctx.ellipse(gx, gy + 0.6, r * 1.06, r * 1.18, 0, 0, 2 * Math.PI)
             ctx.fill()
 
-            // Crisp specular top rim accent
-            ctx.strokeStyle = "rgba(226, 232, 240, " + rimAlpha.toFixed(3) + ")"
-            ctx.lineWidth = 1.0
+            // 2. Convex droplet body refracting upper sky into lower inner rim
+            var dropGrad = ctx.createRadialGradient(gx, gy + r * 0.35, r * 0.08, gx, gy, r)
+            dropGrad.addColorStop(0.0, "rgba(186, 230, 253, 0.42)")
+            dropGrad.addColorStop(0.55, "rgba(148, 163, 184, 0.14)")
+            dropGrad.addColorStop(0.88, "rgba(12, 18, 30, 0.48)")
+            dropGrad.addColorStop(1.0, "rgba(255, 255, 255, 0.12)")
+            ctx.fillStyle = dropGrad
             ctx.beginPath()
-            ctx.moveTo(x0 + bankW * 0.08, baseY - bankH * 0.12)
-            ctx.bezierCurveTo(x0 + bankW * 0.24, baseY - bankH * 0.58, x0 + bankW * 0.38, baseY - bankH * 0.50, x0 + bankW * 0.45, baseY - bankH * 0.44)
-            ctx.bezierCurveTo(x0 + bankW * 0.55, baseY - bankH * 0.90, x0 + bankW * 0.74, baseY - bankH * 0.82, x0 + bankW * 0.85, baseY - bankH * 0.34)
+            ctx.ellipse(gx, gy, r, r * 1.12, 0, 0, 2 * Math.PI)
+            ctx.fill()
+
+            // 3. Lower optical sky caustic crescent (real water drop bottom lens refraction)
+            ctx.strokeStyle = "rgba(224, 242, 254, 0.58)"
+            ctx.lineWidth = Math.max(0.7, r * 0.22)
+            ctx.beginPath()
+            ctx.arc(gx, gy + r * 0.12, r * 0.72, 0.22 * Math.PI, 0.78 * Math.PI)
             ctx.stroke()
-            ctx.restore()
+
+            // 4. Tiny sharp pinhole top specular reflection
+            ctx.fillStyle = "rgba(255, 255, 255, 0.90)"
+            ctx.beginPath()
+            ctx.arc(gx - r * 0.28, gy - r * 0.35, Math.max(0.7, r * 0.20), 0, 2 * Math.PI)
+            ctx.fill()
         }
 
         onPaint: {
@@ -281,294 +429,309 @@ Item {
             var isBackdrop = (root.mode === "backdrop")
 
             if (mode === "sunny") {
-                // Smooth radial solar corona (no banded stepped rings)
-                var sx = w * (isBackdrop ? 0.84 : 0.82)
-                var sy = h * (isBackdrop ? 0.15 : 0.26)
-                var maxR = Math.max(w, h) * (isBackdrop ? 0.48 : 0.62)
+                // 1. Realistic Sky Atmospheric Scattering Gradient (Daylight Cobalt -> Warm Horizon)
+                var sx = w * (isBackdrop ? 0.85 : 0.82)
+                var sy = h * (isBackdrop ? 0.14 : 0.28)
+                var maxR = Math.max(w, h) * (isBackdrop ? 0.55 : 0.72)
 
-                var rad = ctx.createRadialGradient(sx, sy, 0, sx, sy, maxR)
-                rad.addColorStop(0.0, "rgba(255, 251, 235, 0.38)")
-                rad.addColorStop(0.14, "rgba(251, 191, 36, 0.22)")
-                rad.addColorStop(0.40, "rgba(245, 158, 11, 0.08)")
-                rad.addColorStop(1.0, "rgba(245, 158, 11, 0.0)")
-                ctx.fillStyle = rad
+                var skyWash = ctx.createRadialGradient(sx, sy, 0, sx, sy, maxR * 1.45)
+                skyWash.addColorStop(0.0, "rgba(255, 245, 214, 0.26)")
+                skyWash.addColorStop(0.28, "rgba(251, 191, 36, 0.12)")
+                skyWash.addColorStop(0.60, "rgba(56, 189, 248, 0.05)")
+                skyWash.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
+                ctx.fillStyle = skyWash
+                ctx.fillRect(0, 0, w, h)
+
+                // 2. Smooth Natural Solar Bloom & Overexposed Photosphere Core (Zero hard circles/dashes)
+                var coreR = isBackdrop ? 64 : 38
+                var disc = ctx.createRadialGradient(sx, sy, 0, sx, sy, coreR * 2.4)
+                disc.addColorStop(0.0, "rgba(255, 253, 246, 0.92)")
+                disc.addColorStop(0.16, "rgba(254, 240, 138, 0.62)")
+                disc.addColorStop(0.36, "rgba(251, 191, 36, 0.20)")
+                disc.addColorStop(0.70, "rgba(245, 158, 11, 0.05)")
+                disc.addColorStop(1.0, "rgba(245, 158, 11, 0.0)")
+                ctx.fillStyle = disc
                 ctx.beginPath()
-                ctx.arc(sx, sy, maxR, 0, 2 * Math.PI)
+                ctx.arc(sx, sy, coreR * 2.4, 0, 2 * Math.PI)
                 ctx.fill()
 
-                // Sweeping volumetric light beams
-                ctx.save()
-                ctx.translate(sx, sy)
-                ctx.rotate(0.55 + Math.sin(t * 0.25) * 0.04)
-                var beam = ctx.createLinearGradient(0, 0, -maxR * 1.15, maxR * 0.65)
-                beam.addColorStop(0.0, "rgba(253, 230, 138, 0.10)")
-                beam.addColorStop(0.55, "rgba(251, 191, 36, 0.03)")
-                beam.addColorStop(1.0, "rgba(251, 191, 36, 0.0)")
-                ctx.fillStyle = beam
-                ctx.beginPath()
-                ctx.moveTo(0, -18)
-                ctx.lineTo(-maxR * 1.25, -90)
-                ctx.lineTo(-maxR * 1.25, 140)
-                ctx.lineTo(0, 26)
-                ctx.closePath()
-                ctx.fill()
-                ctx.restore()
+                // 3. Soft Crepuscular God-Rays drifting gently across atmosphere
+                var rays = root._rays
+                var rayLen = Math.max(w, h) * 1.35
+                for (var q = 0; q < rays.length; q++) {
+                    var ry = rays[q]
+                    var angle = 2.45 + ry.angleOffset + Math.sin(t * 0.18 + ry.phase) * 0.025
+                    var op = ry.alpha * (0.75 + 0.25 * Math.sin(t * 0.4 + ry.phase))
+                    ctx.save()
+                    ctx.translate(sx, sy)
+                    ctx.rotate(angle)
+                    var rGrad = ctx.createLinearGradient(0, 0, rayLen, 0)
+                    rGrad.addColorStop(0.0, "rgba(254, 243, 199, " + (op * 1.4).toFixed(3) + ")")
+                    rGrad.addColorStop(0.5, "rgba(253, 224, 71, " + (op * 0.5).toFixed(3) + ")")
+                    rGrad.addColorStop(1.0, "rgba(251, 191, 36, 0.0)")
+                    ctx.fillStyle = rGrad
+                    ctx.beginPath()
+                    ctx.moveTo(0, -6)
+                    ctx.lineTo(rayLen, -rayLen * ry.spread)
+                    ctx.lineTo(rayLen, rayLen * ry.spread)
+                    ctx.lineTo(0, 6)
+                    ctx.closePath()
+                    ctx.fill()
+                    ctx.restore()
+                }
 
-                // Futuristic counter-rotating orbital telemetry reticle rings
-                var r1 = isBackdrop ? 74 : 42
-                var r2 = isBackdrop ? 112 : 62
-                ctx.save()
-                ctx.translate(sx, sy)
-                ctx.rotate(t * 0.18)
-                ctx.strokeStyle = "rgba(251, 191, 36, 0.22)"
-                ctx.lineWidth = 1.0
-                ctx.setLineDash([8, 10])
-                ctx.beginPath()
-                ctx.arc(0, 0, r1, 0, 2 * Math.PI)
-                ctx.stroke()
+                // 4. Subtle Optical Lens Flare Bokeh along optical axis
+                var centerX = w * 0.5
+                var centerY = h * 0.5
+                var dx = centerX - sx
+                var dy = centerY - sy
+                var flareStops = [
+                    { f: 0.55, r: isBackdrop ? 28 : 14, col: "rgba(253, 224, 71, 0.045)" },
+                    { f: 0.92, r: isBackdrop ? 16 : 9, col: "rgba(186, 230, 253, 0.05)" },
+                    { f: 1.38, r: isBackdrop ? 42 : 20, col: "rgba(251, 146, 60, 0.035)" }
+                ]
+                for (var fl = 0; fl < flareStops.length; fl++) {
+                    var fs = flareStops[fl]
+                    ctx.fillStyle = fs.col
+                    ctx.beginPath()
+                    ctx.arc(sx + dx * fs.f, sy + dy * fs.f, fs.r, 0, 2 * Math.PI)
+                    ctx.fill()
+                }
 
-                ctx.rotate(-t * 0.32)
-                ctx.strokeStyle = "rgba(253, 224, 71, 0.12)"
-                ctx.setLineDash([3, 12])
-                ctx.beginPath()
-                ctx.arc(0, 0, r2, 0, 2 * Math.PI)
-                ctx.stroke()
-                ctx.restore()
-
-                // Floating warm solar motes
+                // 5. Floating Dust Motes Illuminated by Sunbeams
                 var motes = root._particles
-                var mLimit = isBackdrop ? 32 : 16
+                var mLimit = isBackdrop ? 28 : 14
                 for (var m = 0; m < mLimit && m < motes.length; m++) {
                     var mp = motes[m]
-                    var mx = mp.x * w
-                    var my = mp.y * h
-                    var ma = 0.16 + 0.14 * Math.sin(t * 1.4 + mp.phase)
-                    ctx.fillStyle = "rgba(254, 243, 199, " + ma.toFixed(3) + ")"
+                    var ma = 0.08 + 0.14 * Math.sin(t * 1.1 + mp.phase)
+                    ctx.fillStyle = "rgba(255, 251, 235, " + ma.toFixed(3) + ")"
                     ctx.beginPath()
-                    ctx.arc(mx, my, 1.1 + mp.depth * 1.1, 0, 2 * Math.PI)
+                    ctx.arc(mp.x * w, mp.y * h, 0.8 + mp.depth * 1.0, 0, 2 * Math.PI)
                     ctx.fill()
                 }
             } else if (mode === "clear_night") {
-                // Cool Lunar Halo & Orbital Ring
+                // 1. Deep Nocturnal Atmospheric Depth + Subtle Milky Way Dust Band
                 var lx = w * 0.82
-                var ly = h * (isBackdrop ? 0.16 : 0.26)
-                var lr = Math.max(w, h) * 0.45
-                var lGrad = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr)
-                lGrad.addColorStop(0.0, "rgba(226, 232, 240, 0.22)")
-                lGrad.addColorStop(0.20, "rgba(129, 140, 248, 0.12)")
-                lGrad.addColorStop(1.0, "rgba(129, 140, 248, 0.0)")
-                ctx.fillStyle = lGrad
+                var ly = h * (isBackdrop ? 0.16 : 0.28)
+                var mwGrad = ctx.createLinearGradient(0, h, w, 0)
+                mwGrad.addColorStop(0.0, "rgba(15, 23, 42, 0.0)")
+                mwGrad.addColorStop(0.5, "rgba(99, 102, 241, 0.07)")
+                mwGrad.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
+                ctx.fillStyle = mwGrad
+                ctx.fillRect(0, 0, w, h)
+
+                // 2. Realistic Soft Lunar Atmospheric Ice Halo & Glowing Moon Disc
+                var lHalo = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(w, h) * 0.42)
+                lHalo.addColorStop(0.0, "rgba(241, 245, 249, 0.36)")
+                lHalo.addColorStop(0.12, "rgba(203, 213, 225, 0.16)")
+                lHalo.addColorStop(0.35, "rgba(129, 140, 248, 0.05)")
+                lHalo.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
+                ctx.fillStyle = lHalo
                 ctx.beginPath()
-                ctx.arc(lx, ly, lr, 0, 2 * Math.PI)
+                ctx.arc(lx, ly, Math.max(w, h) * 0.42, 0, 2 * Math.PI)
                 ctx.fill()
 
-                // Aurora sine ribbon across upper sky
-                var aurGrad = ctx.createLinearGradient(0, 0, w, h * 0.45)
-                aurGrad.addColorStop(0.0, "rgba(56, 189, 248, 0.04)")
-                aurGrad.addColorStop(0.5, "rgba(129, 140, 248, 0.12)")
-                aurGrad.addColorStop(1.0, "rgba(167, 139, 250, 0.03)")
-                ctx.fillStyle = aurGrad
-                ctx.beginPath()
-                ctx.moveTo(0, h * 0.22)
-                for (var ax = 0; ax <= w; ax += 24) {
-                    var ay = h * 0.18 + Math.sin(ax * 0.012 + t * 0.45) * (isBackdrop ? 26 : 12)
-                    ctx.lineTo(ax, ay)
-                }
-                ctx.lineTo(w, 0)
-                ctx.lineTo(0, 0)
-                ctx.closePath()
-                ctx.fill()
-
-                // Twinkling star sparkles
+                // 3. Scintillating Starfield with Real Color Temperatures
                 var stars = root._stars
                 for (var s = 0; s < stars.length; s++) {
                     var st = stars[s]
-                    var sa = 0.20 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1 + st.phase))
-                    var sxPos = st.x * w
-                    var syPos = st.y * h
-                    ctx.fillStyle = "rgba(224, 231, 255, " + sa.toFixed(3) + ")"
+                    var sa = 0.22 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.7 + st.phase), 2.0)
+                    ctx.fillStyle = "rgba(" + st.rgb + ", " + sa.toFixed(3) + ")"
                     ctx.beginPath()
-                    ctx.arc(sxPos, syPos, st.size, 0, 2 * Math.PI)
+                    ctx.arc(st.x * w, st.y * h, st.size, 0, 2 * Math.PI)
                     ctx.fill()
                 }
             } else if (mode === "cloudy") {
+                // Soft Sunlight Peeking Through Cloud Breaks when Partly Cloudy
                 if (root.isPartlyCloudy && root.isDay) {
-                    var px = w * 0.80
+                    var px = w * 0.78
                     var py = h * 0.24
-                    var pg = ctx.createRadialGradient(px, py, 0, px, py, Math.max(w, h) * 0.38)
-                    pg.addColorStop(0.0, "rgba(251, 191, 36, 0.20)")
-                    pg.addColorStop(0.5, "rgba(251, 191, 36, 0.05)")
+                    var pg = ctx.createRadialGradient(px, py, 0, px, py, Math.max(w, h) * 0.44)
+                    pg.addColorStop(0.0, "rgba(254, 240, 138, 0.26)")
+                    pg.addColorStop(0.35, "rgba(251, 191, 36, 0.09)")
                     pg.addColorStop(1.0, "rgba(251, 191, 36, 0.0)")
                     ctx.fillStyle = pg
-                    ctx.beginPath()
-                    ctx.arc(px, py, Math.max(w, h) * 0.38, 0, 2 * Math.PI)
-                    ctx.fill()
-                }
-                var scaleF = isBackdrop ? 1.0 : 0.45
-                drawCloudBank(ctx, w, h, t * 9, h * 0.30, 320 * scaleF, 95 * scaleF, 0.16, 0.12)
-                drawCloudBank(ctx, w, h, t * 14 + 140, h * 0.46, 380 * scaleF, 110 * scaleF, 0.20, 0.14)
-                drawCloudBank(ctx, w, h, t * 7 + 280, h * 0.65, 290 * scaleF, 85 * scaleF, 0.14, 0.09)
-                if (isBackdrop) {
-                    drawCloudBank(ctx, w, h, t * 11 + 520, h * 0.22, 420, 125, 0.18, 0.12)
-                }
-            } else if (mode === "rain" || mode === "thunder") {
-                // Cool storm sky upper gradient
-                var stormTop = ctx.createLinearGradient(0, 0, 0, h * 0.65)
-                stormTop.addColorStop(0.0, mode === "thunder" ? "rgba(139, 92, 246, 0.16)" : "rgba(56, 189, 248, 0.14)")
-                stormTop.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
-                ctx.fillStyle = stormTop
-                ctx.fillRect(0, 0, w, h * 0.65)
-
-                // Ambient thunder sky flash
-                if (mode === "thunder" && root.flashAlpha > 0.01) {
-                    ctx.fillStyle = "rgba(224, 242, 254, " + (root.flashAlpha * 0.18).toFixed(3) + ")"
                     ctx.fillRect(0, 0, w, h)
                 }
 
-                // Slanted Rain Streaks
+                // Multi-depth Volumetric Cumulus Cloud Clusters
+                var cls = root._clouds
+                for (var c = 0; c < cls.length; c++) {
+                    drawVolumetricCloud(ctx, w, h, cls[c], false, 0, 0, 0)
+                }
+            } else if (mode === "rain" || mode === "thunder") {
+                // 1. Stormy Overcast Cumulonimbus Depth & Sheet Flash Illumination
+                if (mode === "thunder") {
+                    var thClouds = root._clouds
+                    for (var tc = 0; tc < thClouds.length; tc++) {
+                        drawVolumetricCloud(ctx, w, h, thClouds[tc], true, root.secondaryFlash, root.flashCenterX, root.flashCenterY)
+                    }
+                    if (root.flashAlpha > 0.01) {
+                        var flashGlow = ctx.createRadialGradient(root.flashCenterX * w, root.flashCenterY * h, 0, root.flashCenterX * w, root.flashCenterY * h, w * 0.85)
+                        flashGlow.addColorStop(0.0, "rgba(224, 242, 254, " + (root.flashAlpha * 0.30).toFixed(3) + ")")
+                        flashGlow.addColorStop(0.5, "rgba(167, 139, 250, " + (root.flashAlpha * 0.14).toFixed(3) + ")")
+                        flashGlow.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
+                        ctx.fillStyle = flashGlow
+                        ctx.fillRect(0, 0, w, h)
+                    }
+                } else {
+                    // Rain atmospheric cloud overhang
+                    var rOver = ctx.createLinearGradient(0, 0, 0, h * 0.55)
+                    rOver.addColorStop(0.0, "rgba(15, 23, 42, 0.45)")
+                    rOver.addColorStop(0.6, "rgba(30, 58, 95, 0.14)")
+                    rOver.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
+                    ctx.fillStyle = rOver
+                    ctx.fillRect(0, 0, w, h * 0.55)
+                }
+
+                // 2. Procedural Forked Natural Lightning (rendered BEHIND foreground rain)
+                if (mode === "thunder" && root.flashAlpha > 0.05 && root.activeBolt.length > 1) {
+                    ctx.save()
+                    ctx.lineCap = "round"
+                    ctx.lineJoin = "round"
+                    ctx.strokeStyle = "rgba(196, 181, 253, " + (root.flashAlpha * 0.45).toFixed(3) + ")"
+                    ctx.lineWidth = isBackdrop ? 7.0 : 4.8
+                    drawBoltPath(ctx, root.activeBolt, w, h)
+                    for (var b = 0; b < root.boltBranches.length; b++) {
+                        ctx.lineWidth = 2.6
+                        drawBoltPath(ctx, root.boltBranches[b], w, h)
+                    }
+                    ctx.strokeStyle = "rgba(240, 249, 255, " + (root.flashAlpha * 0.96).toFixed(3) + ")"
+                    ctx.lineWidth = isBackdrop ? 1.8 : 1.2
+                    drawBoltPath(ctx, root.activeBolt, w, h)
+                    for (var b2 = 0; b2 < root.boltBranches.length; b2++) {
+                        ctx.lineWidth = 0.8
+                        drawBoltPath(ctx, root.boltBranches[b2], w, h)
+                    }
+                    ctx.restore()
+                }
+
+                // 3. Multi-Depth Motion-Blurred Natural Rain Streaks (tapered needles)
                 var drops = root._particles
                 var dCount = root.isDrizzle ? Math.floor(drops.length * 0.55) : drops.length
                 for (var rIdx = 0; rIdx < dCount; rIdx++) {
                     var dr = drops[rIdx]
                     var rx = dr.x * w
                     var ry = dr.y * h
-                    var len = (root.isDrizzle ? 10 : 18) + dr.depth * (isBackdrop ? 22 : 12)
-                    var slant = len * 0.24
-                    var rAlpha = (root.isDrizzle ? 0.14 : 0.20) + dr.depth * 0.22
+                    var len = (dr.layer === 2 ? 32 : (dr.layer === 1 ? 20 : 11)) * (root.isDrizzle ? 0.55 : (isBackdrop ? 1.25 : 0.85))
+                    var slant = len * 0.19
+                    var alphaTop = 0.0
+                    var alphaTip = dr.layer === 2 ? 0.16 : (dr.layer === 1 ? 0.30 : 0.14)
                     var rGrad = ctx.createLinearGradient(rx, ry, rx - slant, ry + len)
-                    rGrad.addColorStop(0.0, "rgba(56, 189, 248, 0.0)")
-                    rGrad.addColorStop(1.0, "rgba(125, 211, 252, " + rAlpha.toFixed(3) + ")")
+                    rGrad.addColorStop(0.0, "rgba(186, 230, 253, 0.0)")
+                    rGrad.addColorStop(0.7, "rgba(186, 230, 253, " + (alphaTip * 0.55).toFixed(3) + ")")
+                    rGrad.addColorStop(1.0, "rgba(224, 242, 254, " + alphaTip.toFixed(3) + ")")
                     ctx.strokeStyle = rGrad
-                    ctx.lineWidth = root.isDrizzle ? 0.8 : (0.9 + dr.depth * 0.6)
+                    ctx.lineWidth = dr.layer === 2 ? 1.9 : (dr.layer === 1 ? 1.0 : 0.65)
                     ctx.beginPath()
                     ctx.moveTo(rx, ry)
                     ctx.lineTo(rx - slant, ry + len)
                     ctx.stroke()
                 }
 
-                // Horizon Sonar Splash Ripples
-                var ripples = root._ripples
-                for (var rp = 0; rp < ripples.length; rp++) {
-                    var rObj = ripples[rp]
-                    var rrx = rObj.x * w
-                    var rry = rObj.y * h
-                    var radX = 3 + rObj.t * (isBackdrop ? 26 : 16)
-                    var radY = radX * 0.28
-                    var rOp = (1.0 - rObj.t) * 0.32
-                    ctx.save()
-                    ctx.translate(rrx, rry)
-                    ctx.scale(1.0, radY / radX)
-                    ctx.strokeStyle = "rgba(56, 189, 248, " + rOp.toFixed(3) + ")"
-                    ctx.lineWidth = 1.0
+                // 4. Horizon Mist Spray & Subtle Surface Crown Splashes
+                var sprayBase = ctx.createLinearGradient(0, h * 0.78, 0, h)
+                sprayBase.addColorStop(0.0, "rgba(148, 163, 184, 0.0)")
+                sprayBase.addColorStop(1.0, "rgba(148, 163, 184, 0.10)")
+                ctx.fillStyle = sprayBase
+                ctx.fillRect(0, h * 0.78, w, h * 0.22)
+
+                var splashes = root._splashes
+                for (var sp = 0; sp < splashes.length; sp++) {
+                    var sObj = splashes[sp]
+                    var sxPos = sObj.x * w
+                    var syPos = sObj.y * h
+                    var spread = sObj.t * (isBackdrop ? 14 : 9)
+                    var rise = Math.sin(sObj.t * Math.PI) * (isBackdrop ? 8 : 5)
+                    var sAlpha = (1.0 - sObj.t) * 0.35
+                    ctx.fillStyle = "rgba(224, 242, 254, " + sAlpha.toFixed(3) + ")"
                     ctx.beginPath()
-                    ctx.arc(0, 0, radX, 0, 2 * Math.PI)
-                    ctx.stroke()
-                    ctx.restore()
+                    ctx.arc(sxPos - spread, syPos - rise, 0.9, 0, 2 * Math.PI)
+                    ctx.arc(sxPos + spread * 0.85, syPos - rise * 0.9, 0.9, 0, 2 * Math.PI)
+                    ctx.fill()
                 }
 
-                // Glass Window Refraction Droplets & Trickle Trails (Backdrop studio mode)
-                if (isBackdrop) {
-                    var gDrops = root._glassDrops
-                    for (var g = 0; g < gDrops.length; g++) {
-                        var gd = gDrops[g]
-                        var gx = gd.x * w
-                        var gy = gd.y * h
-                        var tGrad = ctx.createLinearGradient(gx, gy - 36, gx, gy)
+                // 5. Realistic Optical Convex Glass Water Droplets & Wet Trickle Paths
+                var gDrops = root._glassDrops
+                for (var g = 0; g < gDrops.length; g++) {
+                    var gd = gDrops[g]
+                    var gx = gd.x * w
+                    var gy = gd.y * h
+                    if (gd.trickler) {
+                        var trailH = gd.trailLen * h
+                        var tGrad = ctx.createLinearGradient(gx, gy - trailH, gx, gy)
                         tGrad.addColorStop(0.0, "rgba(186, 230, 253, 0.0)")
-                        tGrad.addColorStop(1.0, "rgba(186, 230, 253, 0.18)")
+                        tGrad.addColorStop(1.0, "rgba(224, 242, 254, 0.20)")
                         ctx.strokeStyle = tGrad
-                        ctx.lineWidth = 1.2
+                        ctx.lineWidth = Math.max(0.8, gd.radius * 0.32)
                         ctx.beginPath()
-                        ctx.moveTo(gx, gy - 36)
-                        ctx.lineTo(gx, gy)
+                        ctx.moveTo(gx - Math.sin(gd.y * 28.0 + gd.wobblePhase) * 3.0, gy - trailH)
+                        ctx.quadraticCurveTo(gx + Math.cos(gd.y * 20.0 + gd.wobblePhase) * 2.5, gy - trailH * 0.5, gx, gy)
                         ctx.stroke()
-
-                        ctx.fillStyle = "rgba(186, 230, 253, 0.24)"
-                        ctx.beginPath()
-                        ctx.arc(gx, gy, gd.radius, 0, 2 * Math.PI)
-                        ctx.fill()
-                        ctx.fillStyle = "rgba(255, 255, 255, 0.72)"
-                        ctx.beginPath()
-                        ctx.arc(gx - gd.radius * 0.3, gy - gd.radius * 0.3, gd.radius * 0.28, 0, 2 * Math.PI)
-                        ctx.fill()
                     }
-                }
-
-                // Procedural Forked Plasma Lightning Bolt
-                if (mode === "thunder" && root.flashAlpha > 0.05 && root.activeBolt.length > 1) {
-                    ctx.save()
-                    ctx.lineCap = "round"
-                    ctx.lineJoin = "round"
-                    // Outer plasma glow
-                    ctx.strokeStyle = "rgba(167, 139, 250, " + (root.flashAlpha * 0.48).toFixed(3) + ")"
-                    ctx.lineWidth = isBackdrop ? 6.5 : 4.5
-                    drawBoltPath(ctx, root.activeBolt, w, h)
-                    for (var b = 0; b < root.boltBranches.length; b++) {
-                        ctx.lineWidth = 2.8
-                        drawBoltPath(ctx, root.boltBranches[b], w, h)
-                    }
-                    // Razor white-cyan core
-                    ctx.strokeStyle = "rgba(224, 242, 254, " + (root.flashAlpha * 0.95).toFixed(3) + ")"
-                    ctx.lineWidth = isBackdrop ? 1.8 : 1.3
-                    drawBoltPath(ctx, root.activeBolt, w, h)
-                    for (var b2 = 0; b2 < root.boltBranches.length; b2++) {
-                        ctx.lineWidth = 0.9
-                        drawBoltPath(ctx, root.boltBranches[b2], w, h)
-                    }
-                    ctx.restore()
+                    drawGlassDroplet(ctx, gx, gy, gd.radius)
                 }
             } else if (mode === "snow") {
-                // Soft icy frost edge mist
-                var frostTop = ctx.createLinearGradient(0, 0, 0, h * 0.5)
-                frostTop.addColorStop(0.0, "rgba(186, 230, 253, 0.12)")
-                frostTop.addColorStop(1.0, "rgba(186, 230, 253, 0.0)")
-                ctx.fillStyle = frostTop
-                ctx.fillRect(0, 0, w, h * 0.5)
+                // Soft Wintry Atmospheric Haze & Corner Frost Crystallization
+                var fHaze = ctx.createLinearGradient(0, 0, 0, h)
+                fHaze.addColorStop(0.0, "rgba(186, 230, 253, 0.08)")
+                fHaze.addColorStop(0.5, "rgba(148, 163, 184, 0.03)")
+                fHaze.addColorStop(1.0, "rgba(226, 232, 240, 0.07)")
+                ctx.fillStyle = fHaze
+                ctx.fillRect(0, 0, w, h)
 
+                if (isBackdrop) {
+                    var frostCorn = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.38)
+                    frostCorn.addColorStop(0.0, "rgba(224, 242, 254, 0.16)")
+                    frostCorn.addColorStop(1.0, "rgba(224, 242, 254, 0.0)")
+                    ctx.fillStyle = frostCorn
+                    ctx.fillRect(0, 0, w, h)
+                }
+
+                // Multi-depth Real Bokeh Snow (crisp distant grains + soft out-of-focus foreground flakes)
                 var flakes = root._particles
-                var fLimit = isBackdrop ? 48 : 24
+                var fLimit = isBackdrop ? 78 : 38
                 for (var f = 0; f < fLimit && f < flakes.length; f++) {
                     var fl = flakes[f]
                     var fx = fl.x * w
                     var fy = fl.y * h
-                    var fRad = 2.2 + fl.depth * (isBackdrop ? 4.2 : 2.6)
-                    var fOp = 0.24 + fl.depth * 0.45
-                    if (f % 3 === 0) {
-                        drawHexSnowflake(ctx, fx, fy, fRad, t * fl.spin + fl.phase, fOp)
-                    } else {
-                        var sGrad = ctx.createRadialGradient(fx, fy, 0, fx, fy, fRad)
-                        sGrad.addColorStop(0.0, "rgba(224, 242, 254, " + fOp.toFixed(3) + ")")
-                        sGrad.addColorStop(1.0, "rgba(186, 230, 253, 0.0)")
-                        ctx.fillStyle = sGrad
-                        ctx.beginPath()
-                        ctx.arc(fx, fy, fRad, 0, 2 * Math.PI)
-                        ctx.fill()
-                    }
+                    var rad = (fl.layer === 2)
+                        ? (isBackdrop ? 8.5 + fl.sizeSeed * 7.0 : 4.5 + fl.sizeSeed * 3.5)
+                        : ((fl.layer === 1) ? (2.2 + fl.depth * 2.0) : (1.1 + fl.depth))
+                    var peakOp = (fl.layer === 2) ? 0.22 : ((fl.layer === 1) ? 0.55 : 0.32)
+
+                    var sGrad = ctx.createRadialGradient(fx, fy, 0, fx, fy, rad)
+                    sGrad.addColorStop(0.0, "rgba(248, 250, 252, " + peakOp.toFixed(3) + ")")
+                    sGrad.addColorStop(fl.layer === 2 ? 0.45 : 0.35, "rgba(224, 242, 254, " + (peakOp * 0.55).toFixed(3) + ")")
+                    sGrad.addColorStop(1.0, "rgba(186, 230, 253, 0.0)")
+                    ctx.fillStyle = sGrad
+                    ctx.beginPath()
+                    ctx.arc(fx, fy, rad, 0, 2 * Math.PI)
+                    ctx.fill()
                 }
             } else if (mode === "fog") {
-                // Layered Sinusoidal Volumetric Mist Ribbons
-                for (var band = 0; band < 4; band++) {
-                    var bandY = h * (0.24 + band * 0.20)
-                    var amp = isBackdrop ? 22 : 10
-                    var speed = (band % 2 === 0 ? 1 : -1) * (0.35 + band * 0.15)
-                    var fGrad = ctx.createLinearGradient(0, bandY - 36, 0, bandY + 36)
-                    fGrad.addColorStop(0.0, "rgba(148, 163, 184, 0.0)")
-                    fGrad.addColorStop(0.5, "rgba(203, 213, 225, " + (0.07 + band * 0.025).toFixed(3) + ")")
-                    fGrad.addColorStop(1.0, "rgba(148, 163, 184, 0.0)")
+                // Layered Soft Gaussian Mist Banks (no hard sine stripes!)
+                var banks = root._mistBanks
+                for (var bIdx = 0; bIdx < banks.length; bIdx++) {
+                    var bObj = banks[bIdx]
+                    var bx = bObj.x * w
+                    var by = (bObj.y + Math.sin(t * 0.25 + bObj.phase) * 0.03) * h
+                    var rx = bObj.rx * w
+                    var ry = bObj.ry * h
+                    var breath = bObj.alpha * (0.85 + 0.15 * Math.sin(t * 0.4 + bObj.phase))
 
-                    ctx.fillStyle = fGrad
+                    ctx.save()
+                    ctx.translate(bx, by)
+                    ctx.scale(1.0, ry / Math.max(1, rx))
+                    var mGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx)
+                    mGrad.addColorStop(0.0, "rgba(203, 213, 225, " + breath.toFixed(3) + ")")
+                    mGrad.addColorStop(0.55, "rgba(148, 163, 184, " + (breath * 0.45).toFixed(3) + ")")
+                    mGrad.addColorStop(1.0, "rgba(100, 116, 139, 0.0)")
+                    ctx.fillStyle = mGrad
                     ctx.beginPath()
-                    ctx.moveTo(0, bandY - 36)
-                    for (var x = 0; x <= w; x += 28) {
-                        var dy = Math.sin(x * 0.015 + t * speed + band * 1.4) * amp
-                        ctx.lineTo(x, bandY - 18 + dy)
-                    }
-                    for (var xr = w; xr >= 0; xr -= 28) {
-                        var dy2 = Math.cos(xr * 0.012 - t * speed + band) * amp
-                        ctx.lineTo(xr, bandY + 26 + dy2)
-                    }
-                    ctx.closePath()
+                    ctx.arc(0, 0, rx, 0, 2 * Math.PI)
                     ctx.fill()
+                    ctx.restore()
                 }
             }
 
