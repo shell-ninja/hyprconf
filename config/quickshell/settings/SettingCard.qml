@@ -10,11 +10,11 @@ Rectangle {
     width: parent ? parent.width : 200
     implicitHeight: mainLayout.implicitHeight + 28
     height: implicitHeight
-    radius: 15
+    radius: 14
     clip: true
-    color: Theme.glassCard
+    color: Theme.alpha(Theme.surface, 0.44)
     border.width: 1
-    border.color: Theme.alpha(Theme.foreground, 0.11)
+    border.color: Theme.alpha(Theme.foreground, 0.08)
 
     // Specular top rim hairline
     Rectangle {
@@ -22,15 +22,15 @@ Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
+        anchors.leftMargin: 18
+        anchors.rightMargin: 18
         height: 1
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.25; color: Theme.glassRimTop }
-            GradientStop { position: 0.5; color: Theme.alpha("#ffffff", 0.28) }
-            GradientStop { position: 0.75; color: Theme.glassRimTop }
+            GradientStop { position: 0.25; color: Theme.alpha(Theme.foreground, 0.08) }
+            GradientStop { position: 0.5; color: Theme.alpha(Theme.accent, 0.26) }
+            GradientStop { position: 0.75; color: Theme.alpha(Theme.foreground, 0.08) }
             GradientStop { position: 1.0; color: "transparent" }
         }
     }
@@ -52,13 +52,13 @@ Rectangle {
                 text: root.title
                 color: Theme.foreground
                 font.family: "Outfit"
-                font.pixelSize: 14
+                font.pixelSize: 13
                 font.weight: Font.DemiBold
             }
 
             Text {
                 text: root.description
-                color: Theme.alpha(Theme.foreground, 0.60)
+                color: Theme.alpha(Theme.foreground, 0.54)
                 font.family: "Outfit"
                 font.pixelSize: 11
                 visible: root.description.length > 0

@@ -3,24 +3,24 @@ import QtQuick.Controls
 
 Switch {
     id: switchControl
-    implicitWidth: 46
-    implicitHeight: 24
+    implicitWidth: 44
+    implicitHeight: 22
 
     indicator: Rectangle {
-        implicitWidth: 46
-        implicitHeight: 24
-        radius: 12
-        color: switchControl.checked ? Theme.accent : Theme.alpha(Theme.surface, 0.85)
+        implicitWidth: 44
+        implicitHeight: 22
+        radius: 11
+        color: switchControl.checked ? Theme.alpha(Theme.accent, 0.24) : Theme.alpha(Theme.background, 0.60)
         border.width: 1
-        border.color: switchControl.checked ? Theme.accent : Theme.alpha(Theme.foreground, 0.20)
+        border.color: switchControl.checked ? Theme.accent : Theme.alpha(Theme.foreground, 0.16)
         Behavior on color { ColorAnimation { duration: 160 } }
         Behavior on border.color { ColorAnimation { duration: 160 } }
 
         Rectangle {
-            width: 16
-            height: 16
-            radius: 8
-            color: switchControl.checked ? Theme.on_primary : Theme.alpha(Theme.foreground, 0.85)
+            width: 14
+            height: 14
+            radius: 7
+            color: switchControl.checked ? Theme.accent : Theme.alpha(Theme.foreground, 0.68)
             anchors.verticalCenter: parent.verticalCenter
             x: switchControl.checked ? (parent.width - width - 4) : 4
 

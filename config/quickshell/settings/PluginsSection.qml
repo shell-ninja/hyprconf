@@ -445,18 +445,18 @@ Item {
                 }
             }
 
-            // ── Section Tabs ─────────────────────────────────────────────────
+            // ── Section Tabs (Obsidian HUD Pills) ────────────────────────────
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
 
                 // Installed Tab
                 Rectangle {
-                    height: 34
-                    width: tabInstalledRow.implicitWidth + 24
-                    radius: 17
-                    color: root.activeTab === "installed" ? Theme.accent : Theme.alpha(Theme.surface, 0.50)
-                    border.color: root.activeTab === "installed" ? Theme.accent : Theme.alpha(Theme.accent, 0.20)
+                    height: 32
+                    width: tabInstalledRow.implicitWidth + 22
+                    radius: 9
+                    color: root.activeTab === "installed" ? Theme.alpha(Theme.accent, 0.14) : Theme.alpha(Theme.background, 0.45)
+                    border.color: root.activeTab === "installed" ? Theme.alpha(Theme.accent, 0.42) : Theme.alpha(Theme.foreground, 0.08)
                     border.width: 1
 
                     Behavior on color { ColorAnimation { duration: 140 } }
@@ -469,26 +469,26 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Installed"
-                            color: root.activeTab === "installed" ? Theme.on_primary : Theme.foreground
+                            color: root.activeTab === "installed" ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                             font.family: "Outfit"
-                            font.pixelSize: 13
-                            font.weight: root.activeTab === "installed" ? Font.DemiBold : Font.Normal
+                            font.pixelSize: 12
+                            font.weight: root.activeTab === "installed" ? Font.DemiBold : Font.Medium
                         }
 
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            height: 18
+                            height: 17
                             width: countText.implicitWidth + 10
-                            radius: 9
-                            color: root.activeTab === "installed" ? Theme.alpha(Theme.on_primary, 0.25) : Theme.alpha(Theme.foreground, 0.15)
+                            radius: 8.5
+                            color: root.activeTab === "installed" ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.foreground, 0.10)
 
                             Text {
                                 id: countText
                                 anchors.centerIn: parent
                                 text: root.installedList.length.toString()
-                                color: root.activeTab === "installed" ? Theme.on_primary : Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 11
+                                color: root.activeTab === "installed" ? Theme.accent : Theme.alpha(Theme.foreground, 0.70)
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 10
                                 font.weight: Font.Bold
                             }
                         }
@@ -503,11 +503,11 @@ Item {
 
                 // Available Catalog Tab
                 Rectangle {
-                    height: 34
-                    width: tabAvailRow.implicitWidth + 24
-                    radius: 17
-                    color: root.activeTab === "available" ? Theme.accent : Theme.alpha(Theme.surface, 0.50)
-                    border.color: root.activeTab === "available" ? Theme.accent : Theme.alpha(Theme.accent, 0.20)
+                    height: 32
+                    width: tabAvailRow.implicitWidth + 22
+                    radius: 9
+                    color: root.activeTab === "available" ? Theme.alpha(Theme.accent, 0.14) : Theme.alpha(Theme.background, 0.45)
+                    border.color: root.activeTab === "available" ? Theme.alpha(Theme.accent, 0.42) : Theme.alpha(Theme.foreground, 0.08)
                     border.width: 1
 
                     Behavior on color { ColorAnimation { duration: 140 } }
@@ -520,26 +520,26 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Available Catalog"
-                            color: root.activeTab === "available" ? Theme.on_primary : Theme.foreground
+                            color: root.activeTab === "available" ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                             font.family: "Outfit"
-                            font.pixelSize: 13
-                            font.weight: root.activeTab === "available" ? Font.DemiBold : Font.Normal
+                            font.pixelSize: 12
+                            font.weight: root.activeTab === "available" ? Font.DemiBold : Font.Medium
                         }
 
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            height: 18
+                            height: 17
                             width: availCountText.implicitWidth + 10
-                            radius: 9
-                            color: root.activeTab === "available" ? Theme.alpha(Theme.on_primary, 0.25) : Theme.alpha(Theme.foreground, 0.15)
+                            radius: 8.5
+                            color: root.activeTab === "available" ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.foreground, 0.10)
 
                             Text {
                                 id: availCountText
                                 anchors.centerIn: parent
                                 text: root.availableList.length.toString()
-                                color: root.activeTab === "available" ? Theme.on_primary : Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 11
+                                color: root.activeTab === "available" ? Theme.accent : Theme.alpha(Theme.foreground, 0.70)
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 10
                                 font.weight: Font.Bold
                             }
                         }

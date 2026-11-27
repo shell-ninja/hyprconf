@@ -30,17 +30,17 @@ Item {
     readonly property string checkSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>')
 
     function tabLibrarySvg(isSelected) {
-        var c = isSelected ? Theme.on_primary : Theme.foreground
+        var c = isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
         return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>')
     }
 
     function tabCustomizerSvg(isSelected) {
-        var c = isSelected ? Theme.on_primary : Theme.foreground
+        var c = isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
         return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>')
     }
 
     function tabGlobalSvg(isSelected) {
-        var c = isSelected ? Theme.on_primary : Theme.foreground
+        var c = isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
         return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>')
     }
 
@@ -478,23 +478,25 @@ Item {
                 // Top Tab Switcher (Library / Properties / Global)
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 40
-                    radius: 20
-                    color: Theme.alpha(Theme.surface, 0.70)
+                    height: 38
+                    radius: 12
+                    color: Theme.alpha(Theme.background, 0.46)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.foreground, 0.10)
+                    border.color: Theme.alpha(Theme.foreground, 0.07)
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.margins: 3
+                        anchors.margins: 4
                         spacing: 4
 
                         // Tab 0: Library
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 17
-                            color: root.activeTab === 0 ? Theme.accent : "transparent"
+                            radius: 8
+                            color: root.activeTab === 0 ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                            border.width: root.activeTab === 0 ? 1 : 0
+                            border.color: Theme.alpha(Theme.accent, 0.40)
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Row {
@@ -502,17 +504,17 @@ Item {
                                 spacing: 6
 
                                 Image {
-                                    width: 14; height: 14
+                                    width: 13; height: 13
                                     source: root.tabLibrarySvg(root.activeTab === 0)
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
                                 Text {
                                     text: "Library"
-                                    color: root.activeTab === 0 ? Theme.on_primary : Theme.foreground
+                                    color: root.activeTab === 0 ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                                     font.family: "Outfit"
                                     font.pixelSize: 12
-                                    font.weight: root.activeTab === 0 ? Font.Bold : Font.Medium
+                                    font.weight: root.activeTab === 0 ? Font.DemiBold : Font.Medium
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -528,8 +530,10 @@ Item {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 17
-                            color: root.activeTab === 1 ? Theme.accent : "transparent"
+                            radius: 8
+                            color: root.activeTab === 1 ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                            border.width: root.activeTab === 1 ? 1 : 0
+                            border.color: Theme.alpha(Theme.accent, 0.40)
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Row {
@@ -537,17 +541,17 @@ Item {
                                 spacing: 6
 
                                 Image {
-                                    width: 14; height: 14
+                                    width: 13; height: 13
                                     source: root.tabCustomizerSvg(root.activeTab === 1)
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
                                 Text {
                                     text: "Customizer"
-                                    color: root.activeTab === 1 ? Theme.on_primary : Theme.foreground
+                                    color: root.activeTab === 1 ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                                     font.family: "Outfit"
                                     font.pixelSize: 12
-                                    font.weight: root.activeTab === 1 ? Font.Bold : Font.Medium
+                                    font.weight: root.activeTab === 1 ? Font.DemiBold : Font.Medium
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -563,8 +567,10 @@ Item {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 17
-                            color: root.activeTab === 2 ? Theme.accent : "transparent"
+                            radius: 8
+                            color: root.activeTab === 2 ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                            border.width: root.activeTab === 2 ? 1 : 0
+                            border.color: Theme.alpha(Theme.accent, 0.40)
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Row {
@@ -572,17 +578,17 @@ Item {
                                 spacing: 6
 
                                 Image {
-                                    width: 14; height: 14
+                                    width: 13; height: 13
                                     source: root.tabGlobalSvg(root.activeTab === 2)
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
                                 Text {
                                     text: "Global"
-                                    color: root.activeTab === 2 ? Theme.on_primary : Theme.foreground
+                                    color: root.activeTab === 2 ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                                     font.family: "Outfit"
                                     font.pixelSize: 12
-                                    font.weight: root.activeTab === 2 ? Font.Bold : Font.Medium
+                                    font.weight: root.activeTab === 2 ? Font.DemiBold : Font.Medium
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }

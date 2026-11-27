@@ -14,13 +14,13 @@ Item {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
     }
 
-    readonly property string soundSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>')
+    readonly property string soundSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.activeTab === 0 ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>')
     readonly property string islandSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="6" rx="3"/><line x1="8" y1="16" x2="8" y2="18"/><line x1="12" y1="15" x2="12" y2="19"/><line x1="16" y1="16" x2="16" y2="18"/></svg>')
     readonly property string eyeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>')
     readonly property string saveSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.on_primary + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>')
     readonly property string playSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + Theme.accent + '" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>')
     readonly property string pauseSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + Theme.accent + '" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>')
-    readonly property string layoutTabSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.activeTab === 1 ? Theme.on_primary : Theme.accent) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>')
+    readonly property string layoutTabSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.activeTab === 1 ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>')
 
     // ── Local Configuration State ───────────────────────────────────────────
     property int activeTab: (Quickshell.env("QS_ISLAND_TAB") === "control_center" || Quickshell.env("QS_SETTINGS_ISLAND_TAB") === "control_center") ? 1 : 0 // 0: Visualizer & Dynamics, 1: Control Center Studio
@@ -212,42 +212,44 @@ Item {
         anchors.margins: 18
         spacing: 14
 
-        // ── Navigation Tab Pills ─────────────────────────────────────────────
+        // ── Navigation Tab Pills (Obsidian HUD Segmented Bar) ─────────────────
         Rectangle {
             width: parent.width
-            height: 40
-            radius: 20
-            color: Theme.alpha(Theme.surface, 0.60)
+            height: 38
+            radius: 12
+            color: Theme.alpha(Theme.background, 0.46)
             border.width: 1
-            border.color: Theme.alpha(Theme.foreground, 0.10)
+            border.color: Theme.alpha(Theme.foreground, 0.07)
 
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: 3
+                anchors.margins: 4
                 spacing: 4
 
                 // Tab 0: Dynamics & Visualizer
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 17
-                    color: root.activeTab === 0 ? Theme.accent : "transparent"
+                    radius: 8
+                    color: root.activeTab === 0 ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                    border.width: root.activeTab === 0 ? 1 : 0
+                    border.color: Theme.alpha(Theme.accent, 0.40)
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Row {
                         anchors.centerIn: parent
                         spacing: 6
                         Image {
-                            width: 14; height: 14
+                            width: 13; height: 13
                             source: root.soundSvg
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: "Visualizer & Dynamics"
-                            color: root.activeTab === 0 ? Theme.on_primary : Theme.foreground
+                            color: root.activeTab === 0 ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                             font.family: "Outfit"
                             font.pixelSize: 12
-                            font.weight: root.activeTab === 0 ? Font.Bold : Font.Medium
+                            font.weight: root.activeTab === 0 ? Font.DemiBold : Font.Medium
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -263,24 +265,26 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 17
-                    color: root.activeTab === 1 ? Theme.accent : "transparent"
+                    radius: 8
+                    color: root.activeTab === 1 ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                    border.width: root.activeTab === 1 ? 1 : 0
+                    border.color: Theme.alpha(Theme.accent, 0.40)
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Row {
                         anchors.centerIn: parent
                         spacing: 6
                         Image {
-                            width: 14; height: 14
+                            width: 13; height: 13
                             source: root.layoutTabSvg
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: "Control Center Studio"
-                            color: root.activeTab === 1 ? Theme.on_primary : Theme.foreground
+                            color: root.activeTab === 1 ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                             font.family: "Outfit"
                             font.pixelSize: 12
-                            font.weight: root.activeTab === 1 ? Font.Bold : Font.Medium
+                            font.weight: root.activeTab === 1 ? Font.DemiBold : Font.Medium
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -990,18 +994,18 @@ Item {
                                 Rectangle {
                                     width: parent.width
                                     height: 28
-                                    radius: 14
-                                    color: parent.parent.isSelected ? Theme.accent : Theme.alpha(Theme.surface, 0.8)
-                                    border.color: parent.parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                                    radius: 9
+                                    color: parent.parent.isSelected ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.50)
+                                    border.color: parent.parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.10)
                                     border.width: 1
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: parent.parent.parent.isSelected ? "✓ Active Design" : "Select Design"
+                                        text: parent.parent.parent.isSelected ? "Active Design" : "Select Design"
                                         font.family: "Outfit"
                                         font.pixelSize: 11
-                                        font.weight: parent.parent.parent.isSelected ? Font.Bold : Font.Normal
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
+                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
+                                        color: parent.parent.parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                     }
                                 }
                             }
