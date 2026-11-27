@@ -242,6 +242,7 @@ def fetch_open_meteo(city: str, country: str):
     fc_url = (
         f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
         f"&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure"
+        f"&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=24"
         f"&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum"
         f"&timezone=auto"
     )
@@ -251,6 +252,7 @@ def fetch_open_meteo(city: str, country: str):
         fc = json.loads(resp.read().decode("utf-8"))
 
     cur = fc.get("current", {})
+    hourly = fc.get("hourly", {})
     daily = fc.get("daily", {})
 
     temp_c_val = cur.get("temperature_2m", 20.0)
@@ -339,6 +341,40 @@ def fetch_open_meteo(city: str, country: str):
     location_display = f"{res_city}, {res_country}" if (res_city and res_country) else (res_city or query)
     summary_text = f"{temp_c}°C • {desc}"
 
+    # Parse 8 evenly spaced 3-hour outlook points across next 24h
+    hourly_list = []
+    h_time_arr = hourly.get("time", [])
+    h_temp_arr = hourly.get("temperature_2m", [])
+    h_code_arr = hourly.get("weather_code", [])
+    h_pop_arr = hourly.get("precipitation_probability", [])
+    h_day_arr = hourly.get("is_day", [])
+    for idx in range(0, min(24, len(h_time_arr)), 3):
+        t_raw = h_time_arr[idx]
+        if idx == 0:
+            label = "Now"
+        else:
+            try:
+                dt_h = datetime.fromisoformat(t_raw)
+                label = dt_h.strftime("%I %p").lstrip("0")
+            except Exception:
+                label = t_raw[-5:]
+        h_tc = round(h_temp_arr[idx]) if idx < len(h_temp_arr) and h_temp_arr[idx] is not None else round(temp_c_val)
+        h_tf = round(h_tc * 9 / 5 + 32)
+        h_wcode = h_code_arr[idx] if idx < len(h_code_arr) and h_code_arr[idx] is not None else wmo_code
+        h_desc, h_cat = WMO_MAP.get(h_wcode, (desc, cat))
+        h_pop = round(h_pop_arr[idx]) if idx < len(h_pop_arr) and h_pop_arr[idx] is not None else 0
+        h_is_day = bool(h_day_arr[idx]) if idx < len(h_day_arr) else is_day
+        hourly_list.append({
+            "label": label,
+            "temp_C": int(h_tc),
+            "temp_F": int(h_tf),
+            "condition": h_desc,
+            "weather_category": h_cat,
+            "weather_code": str(h_wcode),
+            "pop": int(h_pop),
+            "is_day": h_is_day,
+        })
+
     return {
         "configured": True,
         "city": res_city,
@@ -364,6 +400,7 @@ def fetch_open_meteo(city: str, country: str):
         "day_progress": day_progress,
         "is_day": is_day,
         "forecast_7days": forecast_list,
+        "hourly": hourly_list,
         "timestamp": time.time()
     }
 
@@ -445,11 +482,40 @@ def fetch_wttr(city: str, country: str):
                 "uv": int(w.get("uvIndex", 3)),
             })
 
+        hourly_list = []
+        raw_hours = []
+        for wd in weather_days[:2]:
+            raw_hours.extend(wd.get("hourly", []))
+        for idx, slot in enumerate(raw_hours[:8]):
+            hh = int(slot.get("time", "0")) // 100
+            if idx == 0:
+                lbl = "Now"
+            elif hh == 0:
+                lbl = "12 AM"
+            elif hh < 12:
+                lbl = f"{hh} AM"
+            elif hh == 12:
+                lbl = "12 PM"
+            else:
+                lbl = f"{hh - 12} PM"
+            s_desc = slot.get("weatherDesc", [{}])[0].get("value", desc)
+            s_cat = classify_condition(s_desc, str(slot.get("weatherCode", code)))
+            hourly_list.append({
+                "label": lbl,
+                "temp_C": int(round(float(slot.get("tempC", temp_c) or 20))),
+                "temp_F": int(round(float(slot.get("tempF", temp_f) or 68))),
+                "condition": s_desc,
+                "weather_category": s_cat,
+                "weather_code": str(slot.get("weatherCode", "113")),
+                "pop": int(slot.get("chanceofrain", "0") or 0),
+                "is_day": 6 <= hh < 18,
+            })
+
         return {
             "configured": True,
             "city": city,
             "country": country,
-            "location": location_display,
+            "location": loc_display if "loc_display" in locals() else location_display,
             "text": summary_text,
             "temp_C": temp_c,
             "temp_F": temp_f,
@@ -470,6 +536,7 @@ def fetch_wttr(city: str, country: str):
             "day_progress": day_progress,
             "is_day": is_day,
             "forecast_7days": forecast_list,
+            "hourly": hourly_list,
             "timestamp": time.time()
         }
 
@@ -521,6 +588,7 @@ def make_offline_data(city: str, country: str):
         "day_progress": 0.5,
         "is_day": True,
         "forecast_7days": forecast,
+        "hourly": [],
         "timestamp": time.time()
     }
 
