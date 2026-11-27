@@ -151,20 +151,31 @@ Item {
         }
         root._rays = ry
 
-        // Optical water glass droplets & sinuous trickles
+        // Photorealistic window water layers: bokeh foreground drops, micro condensation mist, teardrops & tricklers
         var gd = []
-        var gdCount = isBd ? 36 : 10
+        var gdCount = isBd ? 84 : 18
+        var tricklerMax = isBd ? 7 : 2
+        var bokehMax = isBd ? (tricklerMax + 9) : tricklerMax
+        var mistStart = isBd ? 28 : 8
         for (var d = 0; d < gdCount; d++) {
-            var isTrickler = d < (isBd ? 9 : 2)
+            var isTrickler = d < tricklerMax
+            var isBokeh = !isTrickler && d < bokehMax
+            var isMist = d >= mistStart
+            var rad = isBokeh
+                ? (8.5 + _hash(d * 19 + 4) * 9.5)
+                : (isMist ? (0.55 + _hash(d * 19 + 4) * 0.85) : (isTrickler ? (2.2 + _hash(d * 19 + 4) * 1.4) : (1.5 + _hash(d * 19 + 4) * 1.6)))
             gd.push({
-                x: 0.04 + _hash(d * 19 + 1) * 0.92,
+                x: 0.03 + _hash(d * 19 + 1) * 0.94,
                 y: _hash(d * 19 + 2),
-                speed: isTrickler ? (0.045 + _hash(d * 19 + 3) * 0.075) : 0.0,
+                speed: isTrickler ? (0.042 + _hash(d * 19 + 3) * 0.068) : 0.0,
                 pauseTimer: 0.0,
-                radius: isTrickler ? (3.2 + _hash(d * 19 + 4) * 2.4) : (1.5 + _hash(d * 19 + 4) * 2.6),
+                radius: rad,
                 trickler: isTrickler,
+                bokeh: isBokeh,
+                mist: isMist,
                 wobblePhase: _hash(d * 19 + 5) * 6.283,
-                trailLen: 0.03 + _hash(d * 19 + 6) * 0.09
+                trailLen: 0.025 + _hash(d * 19 + 6) * 0.06,
+                opacityScale: 0.65 + _hash(d * 19 + 7) * 0.35
             })
         }
         root._glassDrops = gd
@@ -382,35 +393,82 @@ Item {
             ctx.stroke()
         }
 
-        function drawGlassDroplet(ctx, gx, gy, r) {
-            // 1. Subtle perimeter meniscus refraction halo
-            ctx.fillStyle = "rgba(8, 12, 22, 0.34)"
+        function traceTeardrop(ctx, gx, gy, r) {
             ctx.beginPath()
-            ctx.ellipse(gx, gy + 0.6, r * 1.06, r * 1.18, 0, 0, 2 * Math.PI)
+            ctx.moveTo(gx, gy - r * 1.18)
+            ctx.bezierCurveTo(gx + r * 0.72, gy - r * 0.45, gx + r * 1.04, gy + r * 0.20, gx + r * 0.92, gy + r * 0.62)
+            ctx.bezierCurveTo(gx + r * 0.76, gy + r * 1.12, gx - r * 0.76, gy + r * 1.12, gx - r * 0.92, gy + r * 0.62)
+            ctx.bezierCurveTo(gx - r * 1.04, gy + r * 0.20, gx - r * 0.72, gy - r * 0.45, gx, gy - r * 1.18)
+            ctx.closePath()
+        }
+
+        function drawGlassDroplet(ctx, gx, gy, r, isBokeh, isMist, opScale) {
+            if (isMist) {
+                var ma = 0.14 * opScale
+                var mGrad = ctx.createRadialGradient(gx, gy + r * 0.25, 0, gx, gy, r * 1.25)
+                mGrad.addColorStop(0.0, "rgba(186, 224, 250, " + ma.toFixed(3) + ")")
+                mGrad.addColorStop(0.65, "rgba(148, 163, 184, " + (ma * 0.35).toFixed(3) + ")")
+                mGrad.addColorStop(1.0, "rgba(15, 23, 42, 0.0)")
+                ctx.fillStyle = mGrad
+                ctx.beginPath()
+                ctx.arc(gx, gy, r * 1.25, 0, 2 * Math.PI)
+                ctx.fill()
+                return
+            }
+
+            if (isBokeh) {
+                // Out-of-focus foreground lens water drop (blurred edges, zero crisp rim)
+                var ba = 0.085 * opScale
+                var bGrad = ctx.createRadialGradient(gx, gy + r * 0.18, r * 0.15, gx, gy, r)
+                bGrad.addColorStop(0.0, "rgba(148, 184, 220, " + (ba * 0.35).toFixed(3) + ")")
+                bGrad.addColorStop(0.58, "rgba(186, 224, 252, " + ba.toFixed(3) + ")")
+                bGrad.addColorStop(0.84, "rgba(224, 242, 254, " + (ba * 0.75).toFixed(3) + ")")
+                bGrad.addColorStop(1.0, "rgba(186, 230, 253, 0.0)")
+                ctx.fillStyle = bGrad
+                ctx.beginPath()
+                ctx.arc(gx, gy, r, 0, 2 * Math.PI)
+                ctx.fill()
+
+                // Soft blurred inner caustic highlight shifted downward
+                var cGrad = ctx.createRadialGradient(gx + r * 0.12, gy + r * 0.42, 0, gx + r * 0.12, gy + r * 0.42, r * 0.48)
+                cGrad.addColorStop(0.0, "rgba(224, 242, 254, " + (ba * 1.25).toFixed(3) + ")")
+                cGrad.addColorStop(1.0, "rgba(224, 242, 254, 0.0)")
+                ctx.fillStyle = cGrad
+                ctx.beginPath()
+                ctx.arc(gx + r * 0.12, gy + r * 0.42, r * 0.48, 0, 2 * Math.PI)
+                ctx.fill()
+                return
+            }
+
+            // Sharp clinging / trickling water teardrop (90%+ transparent optical lens)
+            // 1. Soft directional gravity contact shadow below drop
+            var shGrad = ctx.createRadialGradient(gx, gy + r * 0.55, r * 0.1, gx, gy + r * 0.55, r * 1.15)
+            shGrad.addColorStop(0.0, "rgba(0, 0, 0, 0.22)")
+            shGrad.addColorStop(1.0, "rgba(0, 0, 0, 0.0)")
+            ctx.fillStyle = shGrad
+            ctx.beginPath()
+            ctx.arc(gx, gy + r * 0.55, r * 1.15, 0, 2 * Math.PI)
             ctx.fill()
 
-            // 2. Convex droplet body refracting upper sky into lower inner rim
-            var dropGrad = ctx.createRadialGradient(gx, gy + r * 0.35, r * 0.08, gx, gy, r)
-            dropGrad.addColorStop(0.0, "rgba(186, 230, 253, 0.42)")
-            dropGrad.addColorStop(0.55, "rgba(148, 163, 184, 0.14)")
-            dropGrad.addColorStop(0.88, "rgba(12, 18, 30, 0.48)")
-            dropGrad.addColorStop(1.0, "rgba(255, 255, 255, 0.12)")
-            ctx.fillStyle = dropGrad
-            ctx.beginPath()
-            ctx.ellipse(gx, gy, r, r * 1.12, 0, 0, 2 * Math.PI)
+            // 2. Transparent optical teardrop refraction fill (dark upper internal shadow -> soft lower sky glow)
+            traceTeardrop(ctx, gx, gy, r)
+            var tGrad = ctx.createLinearGradient(gx, gy - r * 1.1, gx, gy + r * 1.0)
+            tGrad.addColorStop(0.0, "rgba(4, 8, 16, 0.24)")
+            tGrad.addColorStop(0.45, "rgba(15, 23, 42, 0.05)")
+            tGrad.addColorStop(0.78, "rgba(165, 212, 248, " + (0.18 * opScale).toFixed(3) + ")")
+            tGrad.addColorStop(1.0, "rgba(224, 242, 254, " + (0.28 * opScale).toFixed(3) + ")")
+            ctx.fillStyle = tGrad
             ctx.fill()
 
-            // 3. Lower optical sky caustic crescent (real water drop bottom lens refraction)
-            ctx.strokeStyle = "rgba(224, 242, 254, 0.58)"
-            ctx.lineWidth = Math.max(0.7, r * 0.22)
-            ctx.beginPath()
-            ctx.arc(gx, gy + r * 0.12, r * 0.72, 0.22 * Math.PI, 0.78 * Math.PI)
+            // 3. Hair-thin translucent surface edge tension highlight
+            ctx.strokeStyle = "rgba(205, 232, 252, " + (0.18 * opScale).toFixed(3) + ")"
+            ctx.lineWidth = 0.55
             ctx.stroke()
 
-            // 4. Tiny sharp pinhole top specular reflection
-            ctx.fillStyle = "rgba(255, 255, 255, 0.90)"
+            // 4. Tiny soft top specular glint
+            ctx.fillStyle = "rgba(248, 250, 252, " + (0.48 * opScale).toFixed(3) + ")"
             ctx.beginPath()
-            ctx.arc(gx - r * 0.28, gy - r * 0.35, Math.max(0.7, r * 0.20), 0, 2 * Math.PI)
+            ctx.arc(gx - r * 0.24, gy - r * 0.34, Math.max(0.45, r * 0.14), 0, 2 * Math.PI)
             ctx.fill()
         }
 
@@ -660,16 +718,16 @@ Item {
                     if (gd.trickler) {
                         var trailH = gd.trailLen * h
                         var tGrad = ctx.createLinearGradient(gx, gy - trailH, gx, gy)
-                        tGrad.addColorStop(0.0, "rgba(186, 230, 253, 0.0)")
-                        tGrad.addColorStop(1.0, "rgba(224, 242, 254, 0.20)")
+                        tGrad.addColorStop(0.0, "rgba(148, 192, 232, 0.0)")
+                        tGrad.addColorStop(1.0, "rgba(195, 226, 250, 0.075)")
                         ctx.strokeStyle = tGrad
-                        ctx.lineWidth = Math.max(0.8, gd.radius * 0.32)
+                        ctx.lineWidth = Math.max(0.65, gd.radius * 0.28)
                         ctx.beginPath()
-                        ctx.moveTo(gx - Math.sin(gd.y * 28.0 + gd.wobblePhase) * 3.0, gy - trailH)
-                        ctx.quadraticCurveTo(gx + Math.cos(gd.y * 20.0 + gd.wobblePhase) * 2.5, gy - trailH * 0.5, gx, gy)
+                        ctx.moveTo(gx - Math.sin(gd.y * 28.0 + gd.wobblePhase) * 2.8, gy - trailH)
+                        ctx.quadraticCurveTo(gx + Math.cos(gd.y * 20.0 + gd.wobblePhase) * 2.2, gy - trailH * 0.5, gx, gy)
                         ctx.stroke()
                     }
-                    drawGlassDroplet(ctx, gx, gy, gd.radius)
+                    drawGlassDroplet(ctx, gx, gy, gd.radius, gd.bokeh, gd.mist, gd.opacityScale)
                 }
             } else if (mode === "snow") {
                 // Soft Wintry Atmospheric Haze & Corner Frost Crystallization
