@@ -741,6 +741,12 @@ if [[ -d "$settings_dir" && -d "$lockscreen_dir" ]]; then
         fi
     done
 fi
+if [[ -d "$settings_dir" && -d "$island_dir" ]]; then
+    target="$settings_dir/WeatherAtmosphere.qml"
+    if [[ ! -e "$target" || ( -L "$target" && "$(readlink "$target")" =~ /home/ ) ]]; then
+        ln -sfn "../island/WeatherAtmosphere.qml" "$target"
+    fi
+fi
 
 if [[ -d "$bar_dir" && -d "$island_dir" ]]; then
     target="$bar_dir/island_mod"
@@ -758,6 +764,9 @@ done
 if [[ -f "$settings_dir/qmldir" ]]; then
     grep -q "DockSection" "$settings_dir/qmldir" || echo "DockSection 1.0 DockSection.qml" >> "$settings_dir/qmldir"
     grep -q "KeybindsSection" "$settings_dir/qmldir" || echo "KeybindsSection 1.0 KeybindsSection.qml" >> "$settings_dir/qmldir"
+    grep -q "PluginsSection" "$settings_dir/qmldir" || echo "PluginsSection 1.0 PluginsSection.qml" >> "$settings_dir/qmldir"
+    grep -q "ControlCenterSection" "$settings_dir/qmldir" || echo "ControlCenterSection 1.0 ControlCenterSection.qml" >> "$settings_dir/qmldir"
+    grep -q "WeatherAtmosphere" "$settings_dir/qmldir" || echo "WeatherAtmosphere 1.0 WeatherAtmosphere.qml" >> "$settings_dir/qmldir"
     if ! grep -q "BarSection" "$settings_dir/qmldir" && [[ -f "$settings_dir/BarSection.qml" ]]; then
         echo "BarSection 1.0 BarSection.qml" >> "$settings_dir/qmldir"
     fi
@@ -768,6 +777,10 @@ fi
 if [[ -f "$island_dir/qmldir" ]]; then
     grep -q "KeybindsView" "$island_dir/qmldir" || echo "KeybindsView 1.0 KeybindsView.qml" >> "$island_dir/qmldir"
     grep -q "WifiNetworkDialog" "$island_dir/qmldir" || echo "WifiNetworkDialog 1.0 WifiNetworkDialog.qml" >> "$island_dir/qmldir"
+    grep -q "EthernetNetworkDialog" "$island_dir/qmldir" || echo "EthernetNetworkDialog 1.0 EthernetNetworkDialog.qml" >> "$island_dir/qmldir"
+    grep -q "WeatherPage" "$island_dir/qmldir" || echo "WeatherPage 1.0 WeatherPage.qml" >> "$island_dir/qmldir"
+    grep -q "WeatherAtmosphere" "$island_dir/qmldir" || echo "WeatherAtmosphere 1.0 WeatherAtmosphere.qml" >> "$island_dir/qmldir"
+    grep -q "MediaDownloaderView" "$island_dir/qmldir" || echo "MediaDownloaderView 1.0 MediaDownloaderView.qml" >> "$island_dir/qmldir"
     grep -q "IslandBatteryIndicator" "$island_dir/qmldir" || echo "IslandBatteryIndicator 1.0 IslandBatteryIndicator.qml" >> "$island_dir/qmldir"
     grep -q "IslandMediaIndicators" "$island_dir/qmldir" || echo "IslandMediaIndicators 1.0 IslandMediaIndicators.qml" >> "$island_dir/qmldir"
     grep -q "WallpaperFx" "$island_dir/qmldir" || echo "WallpaperFx 1.0 WallpaperFx.qml" >> "$island_dir/qmldir"

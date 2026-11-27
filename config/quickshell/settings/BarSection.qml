@@ -537,14 +537,14 @@ Item {
                         }
                     }
 
-                    // ── INTERFACE SELECTOR CHIPS ────────────────────────────
+                    // ── INTERFACE SELECTOR CHIPS (OBSIDIAN HUD) ─────────────
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 48
+                        height: 44
                         radius: 12
-                        color: Theme.alpha(Theme.background, 0.70)
+                        color: Theme.alpha(Theme.background, 0.56)
                         border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.20)
+                        border.color: Theme.alpha(Theme.foreground, 0.08)
 
                         RowLayout {
                             anchors.fill: parent
@@ -556,24 +556,26 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: 8
-                                color: root.topPanelMode === "island" ? Theme.accent : "transparent"
+                                color: root.topPanelMode === "island" ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                                border.width: root.topPanelMode === "island" ? 1 : 0
+                                border.color: Theme.alpha(Theme.accent, 0.45)
                                 Behavior on color { ColorAnimation { duration: 150 } }
 
                                 RowLayout {
                                     anchors.centerIn: parent
                                     spacing: 8
                                     Image {
-                                        width: 16
-                                        height: 16
-                                        source: root.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.topPanelMode === "island" ? Theme.on_primary : Theme.accent) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="6" rx="3"/><line x1="8" y1="16" x2="8" y2="18"/><line x1="12" y1="15" x2="12" y2="19"/><line x1="16" y1="16" x2="16" y2="18"/></svg>')
-                                        sourceSize: Qt.size(32, 32)
+                                        width: 15
+                                        height: 15
+                                        source: root.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.topPanelMode === "island" ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="6" rx="3"/><line x1="8" y1="16" x2="8" y2="18"/><line x1="12" y1="15" x2="12" y2="19"/><line x1="16" y1="16" x2="16" y2="18"/></svg>')
+                                        sourceSize: Qt.size(30, 30)
                                     }
                                     Text {
                                         text: "Dynamic Island"
-                                        color: root.topPanelMode === "island" ? Theme.on_primary : Theme.foreground
+                                        color: root.topPanelMode === "island" ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                                         font.family: "Outfit"
-                                        font.bold: true
-                                        font.pixelSize: 13
+                                        font.weight: root.topPanelMode === "island" ? Font.DemiBold : Font.Medium
+                                        font.pixelSize: 12
                                     }
                                 }
 
@@ -589,24 +591,26 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: 8
-                                color: root.topPanelMode === "bar" ? Theme.accent : "transparent"
+                                color: root.topPanelMode === "bar" ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                                border.width: root.topPanelMode === "bar" ? 1 : 0
+                                border.color: Theme.alpha(Theme.accent, 0.45)
                                 Behavior on color { ColorAnimation { duration: 150 } }
 
                                 RowLayout {
                                     anchors.centerIn: parent
                                     spacing: 8
                                     Image {
-                                        width: 16
-                                        height: 16
-                                        source: root.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.topPanelMode === "bar" ? Theme.on_primary : Theme.accent) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1.5"/><rect x="4" y="5" width="2" height="1" fill="' + (root.topPanelMode === "bar" ? Theme.on_primary : Theme.accent) + '"/><rect x="8" y="5" width="2" height="1" fill="' + (root.topPanelMode === "bar" ? Theme.on_primary : Theme.accent) + '"/><rect x="18" y="5" width="2" height="1" fill="' + (root.topPanelMode === "bar" ? Theme.on_primary : Theme.accent) + '"/><rect x="2" y="11" width="20" height="10" rx="2" stroke-dasharray="2 2"/></svg>')
-                                        sourceSize: Qt.size(32, 32)
+                                        width: 15
+                                        height: 15
+                                        source: root.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.topPanelMode === "bar" ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1.5"/><rect x="4" y="5" width="2" height="1" fill="' + (root.topPanelMode === "bar" ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '"/><rect x="8" y="5" width="2" height="1" fill="' + (root.topPanelMode === "bar" ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '"/><rect x="18" y="5" width="2" height="1" fill="' + (root.topPanelMode === "bar" ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '"/><rect x="2" y="11" width="20" height="10" rx="2" stroke-dasharray="2 2"/></svg>')
+                                        sourceSize: Qt.size(30, 30)
                                     }
                                     Text {
                                         text: "Full Top Bar"
-                                        color: root.topPanelMode === "bar" ? Theme.on_primary : Theme.foreground
+                                        color: root.topPanelMode === "bar" ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                                         font.family: "Outfit"
-                                        font.bold: true
-                                        font.pixelSize: 13
+                                        font.weight: root.topPanelMode === "bar" ? Font.DemiBold : Font.Medium
+                                        font.pixelSize: 12
                                     }
                                 }
 
@@ -1184,10 +1188,10 @@ Item {
                             Rectangle {
                                 height: 28
                                 implicitWidth: catText.implicitWidth + 20
-                                radius: 7
-                                color: root.customizerCategoryFilter === modelData ? Theme.accent : Theme.alpha(Theme.surface, 0.70)
+                                radius: 8
+                                color: root.customizerCategoryFilter === modelData ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                                 border.width: 1
-                                border.color: root.customizerCategoryFilter === modelData ? Theme.accent : Theme.alpha(Theme.foreground, 0.15)
+                                border.color: root.customizerCategoryFilter === modelData ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
 
                                 Text {
                                     id: catText
@@ -1195,8 +1199,8 @@ Item {
                                     text: modelData
                                     font.family: "Outfit"
                                     font.pixelSize: 11
-                                    font.weight: root.customizerCategoryFilter === modelData ? Font.Bold : Font.Medium
-                                    color: root.customizerCategoryFilter === modelData ? Theme.on_primary : Theme.foreground
+                                    font.weight: root.customizerCategoryFilter === modelData ? Font.DemiBold : Font.Medium
+                                    color: root.customizerCategoryFilter === modelData ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
                                 }
 
                                 MouseArea {
@@ -1398,21 +1402,21 @@ Item {
                                             Rectangle {
                                                 height: 32
                                                 implicitWidth: modeText.implicitWidth + 24
-                                                radius: 7
+                                                radius: 8
                                                 color: root.getWidgetOption("visualizer", "alignment", "bottom") === modelData.id
-                                                    ? Theme.accent
-                                                    : Theme.alpha(Theme.surface, 0.8)
+                                                    ? Theme.alpha(Theme.accent, 0.16)
+                                                    : Theme.alpha(Theme.background, 0.45)
                                                 border.width: 1
                                                 border.color: root.getWidgetOption("visualizer", "alignment", "bottom") === modelData.id
                                                     ? Theme.accent
-                                                    : Theme.alpha(Theme.foreground, 0.20)
+                                                    : Theme.alpha(Theme.foreground, 0.12)
                                                 Text {
                                                     id: modeText
                                                     anchors.centerIn: parent
                                                     text: modelData.label
                                                     font.family: "Outfit"; font.pixelSize: 11
-                                                    font.weight: root.getWidgetOption("visualizer", "alignment", "bottom") === modelData.id ? Font.Bold : Font.Medium
-                                                    color: root.getWidgetOption("visualizer", "alignment", "bottom") === modelData.id ? Theme.on_primary : Theme.foreground
+                                                    font.weight: root.getWidgetOption("visualizer", "alignment", "bottom") === modelData.id ? Font.DemiBold : Font.Medium
+                                                    color: root.getWidgetOption("visualizer", "alignment", "bottom") === modelData.id ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                                 }
                                                 MouseArea {
                                                     anchors.fill: parent
@@ -1522,21 +1526,21 @@ Item {
                                             Rectangle {
                                                 height: 32
                                                 implicitWidth: wsOptText.implicitWidth + 24
-                                                radius: 7
+                                                radius: 8
                                                 color: root.getWidgetOption("workspaces", "style", "kanji") === modelData.id
-                                                    ? Theme.accent
-                                                    : Theme.alpha(Theme.surface, 0.8)
+                                                    ? Theme.alpha(Theme.accent, 0.16)
+                                                    : Theme.alpha(Theme.background, 0.45)
                                                 border.width: 1
                                                 border.color: root.getWidgetOption("workspaces", "style", "kanji") === modelData.id
                                                     ? Theme.accent
-                                                    : Theme.alpha(Theme.foreground, 0.20)
+                                                    : Theme.alpha(Theme.foreground, 0.12)
                                                 Text {
                                                     id: wsOptText
                                                     anchors.centerIn: parent
                                                     text: modelData.label
                                                     font.family: "Outfit"; font.pixelSize: 11
-                                                    font.weight: root.getWidgetOption("workspaces", "style", "kanji") === modelData.id ? Font.Bold : Font.Medium
-                                                    color: root.getWidgetOption("workspaces", "style", "kanji") === modelData.id ? Theme.on_primary : Theme.foreground
+                                                    font.weight: root.getWidgetOption("workspaces", "style", "kanji") === modelData.id ? Font.DemiBold : Font.Medium
+                                                    color: root.getWidgetOption("workspaces", "style", "kanji") === modelData.id ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                                 }
                                                 MouseArea {
                                                     anchors.fill: parent
@@ -1669,21 +1673,21 @@ Item {
                                             Rectangle {
                                                 height: 30
                                                 implicitWidth: fbText.implicitWidth + 20
-                                                radius: 6
+                                                radius: 7
                                                 color: root.getWidgetOption("active_window", "fallback", "Desktop") === modelData
-                                                    ? Theme.accent
-                                                    : Theme.alpha(Theme.surface, 0.8)
+                                                    ? Theme.alpha(Theme.accent, 0.16)
+                                                    : Theme.alpha(Theme.background, 0.45)
                                                 border.width: 1
                                                 border.color: root.getWidgetOption("active_window", "fallback", "Desktop") === modelData
                                                     ? Theme.accent
-                                                    : Theme.alpha(Theme.foreground, 0.20)
+                                                    : Theme.alpha(Theme.foreground, 0.12)
                                                 Text {
                                                     id: fbText
                                                     anchors.centerIn: parent
                                                     text: modelData
                                                     font.family: "Outfit"; font.pixelSize: 11
-                                                    font.weight: root.getWidgetOption("active_window", "fallback", "Desktop") === modelData ? Font.Bold : Font.Medium
-                                                    color: root.getWidgetOption("active_window", "fallback", "Desktop") === modelData ? Theme.on_primary : Theme.foreground
+                                                    font.weight: root.getWidgetOption("active_window", "fallback", "Desktop") === modelData ? Font.DemiBold : Font.Medium
+                                                    color: root.getWidgetOption("active_window", "fallback", "Desktop") === modelData ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                                 }
                                                 MouseArea {
                                                     anchors.fill: parent
@@ -1989,19 +1993,19 @@ Item {
                                                 implicitWidth: unitText.implicitWidth + 24
                                                 radius: 7
                                                 color: Boolean(root.getWidgetOption("weather", "unit_f", false)) === modelData.id
-                                                    ? Theme.accent
-                                                    : Theme.alpha(Theme.surface, 0.8)
+                                                    ? Theme.alpha(Theme.accent, 0.16)
+                                                    : Theme.alpha(Theme.background, 0.45)
                                                 border.width: 1
                                                 border.color: Boolean(root.getWidgetOption("weather", "unit_f", false)) === modelData.id
                                                     ? Theme.accent
-                                                    : Theme.alpha(Theme.foreground, 0.20)
+                                                    : Theme.alpha(Theme.foreground, 0.12)
                                                 Text {
                                                     id: unitText
                                                     anchors.centerIn: parent
                                                     text: modelData.label
                                                     font.family: "Outfit"; font.pixelSize: 11
-                                                    font.weight: Boolean(root.getWidgetOption("weather", "unit_f", false)) === modelData.id ? Font.Bold : Font.Medium
-                                                    color: Boolean(root.getWidgetOption("weather", "unit_f", false)) === modelData.id ? Theme.on_primary : Theme.foreground
+                                                    font.weight: Boolean(root.getWidgetOption("weather", "unit_f", false)) === modelData.id ? Font.DemiBold : Font.Medium
+                                                    color: Boolean(root.getWidgetOption("weather", "unit_f", false)) === modelData.id ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                                 }
                                                 MouseArea {
                                                     anchors.fill: parent
@@ -2063,21 +2067,21 @@ Item {
                                             Rectangle {
                                                 height: 32
                                                 implicitWidth: dndText.implicitWidth + 24
-                                                radius: 7
+                                                radius: 8
                                                 color: root.getWidgetOption("dnd", "label_mode", "full") === modelData.id
-                                                    ? Theme.accent
-                                                    : Theme.alpha(Theme.surface, 0.8)
+                                                    ? Theme.alpha(Theme.accent, 0.16)
+                                                    : Theme.alpha(Theme.background, 0.45)
                                                 border.width: 1
                                                 border.color: root.getWidgetOption("dnd", "label_mode", "full") === modelData.id
                                                     ? Theme.accent
-                                                    : Theme.alpha(Theme.foreground, 0.20)
+                                                    : Theme.alpha(Theme.foreground, 0.12)
                                                 Text {
                                                     id: dndText
                                                     anchors.centerIn: parent
                                                     text: modelData.label
                                                     font.family: "Outfit"; font.pixelSize: 11
-                                                    font.weight: root.getWidgetOption("dnd", "label_mode", "full") === modelData.id ? Font.Bold : Font.Medium
-                                                    color: root.getWidgetOption("dnd", "label_mode", "full") === modelData.id ? Theme.on_primary : Theme.foreground
+                                                    font.weight: root.getWidgetOption("dnd", "label_mode", "full") === modelData.id ? Font.DemiBold : Font.Medium
+                                                    color: root.getWidgetOption("dnd", "label_mode", "full") === modelData.id ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                                 }
                                                 MouseArea {
                                                     anchors.fill: parent
@@ -2704,20 +2708,20 @@ Item {
                                 required property string modelData
                                 readonly property bool isSelected: root.addSelectedCategory === modelData
                                 height: 28
-                                implicitWidth: catText.implicitWidth + 18
+                                implicitWidth: addCatText.implicitWidth + 18
                                 radius: 14
                                 color: isSelected
-                                    ? Theme.accent
-                                    : (catMouse.containsMouse ? Theme.alpha(Theme.accent, 0.18) : Theme.alpha(Theme.surface, 0.60))
+                                    ? Theme.alpha(Theme.accent, 0.16)
+                                    : (catMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.08) : Theme.alpha(Theme.background, 0.45))
                                 border.width: 1
-                                border.color: isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                                border.color: isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.10)
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
-                                    id: catText
+                                    id: addCatText
                                     anchors.centerIn: parent
                                     text: modelData
-                                    color: isSelected ? Theme.on_primary : Theme.foreground
+                                    color: isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
                                     font.family: "Outfit"
                                     font.pixelSize: 11
                                     font.weight: isSelected ? Font.DemiBold : Font.Normal
@@ -2824,11 +2828,13 @@ Item {
                                     Rectangle {
                                         visible: !!modelData.isNew
                                         width: 34; height: 16; radius: 8
-                                        color: Theme.accent
+                                        color: Theme.alpha(Theme.accent, 0.16)
+                                        border.width: 1
+                                        border.color: Theme.alpha(Theme.accent, 0.55)
                                         Text {
                                             anchors.centerIn: parent
                                             text: "NEW"
-                                            color: Theme.on_primary
+                                            color: Theme.accent
                                             font.family: "Outfit"
                                             font.pixelSize: 8
                                             font.bold: true
@@ -2849,12 +2855,12 @@ Item {
                             // Placement Status Indicator
                             Rectangle {
                                 visible: widgetDelegate.inThisZone || widgetDelegate.inOtherZone.length > 0
-                                height: 22
+                                Layout.preferredHeight: 22
                                 implicitWidth: statusTxt.implicitWidth + 12
                                 radius: 6
-                                color: widgetDelegate.inThisZone ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.90)
+                                color: widgetDelegate.inThisZone ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.50)
                                 border.width: 1
-                                border.color: widgetDelegate.inThisZone ? Theme.accent : Theme.alpha(Theme.foreground, 0.15)
+                                border.color: widgetDelegate.inThisZone ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
 
                                 Text {
                                     id: statusTxt
@@ -2869,22 +2875,25 @@ Item {
 
                             // Add Button
                             Rectangle {
-                                width: 66
-                                height: 30
+                                Layout.preferredWidth: 66
+                                Layout.preferredHeight: 30
                                 radius: 8
-                                color: btnMouse.containsMouse ? Theme.primary : Theme.accent
+                                color: btnMouse.containsMouse ? Theme.alpha(Theme.accent, 0.28) : Theme.alpha(Theme.accent, 0.16)
+                                border.width: 1
+                                border.color: Theme.accent
                                 Behavior on color { ColorAnimation { duration: 100 } }
 
                                 RowLayout {
                                     anchors.centerIn: parent
-                                    spacing: 4
-                                    Image {
-                                        width: 10; height: 10
-                                        source: root.plusOnAccentSvg
+                                    spacing: 5
+                                    Item {
+                                        Layout.preferredWidth: 10; Layout.preferredHeight: 10
+                                        Rectangle { anchors.centerIn: parent; width: 10; height: 1.5; radius: 1; color: Theme.accent }
+                                        Rectangle { anchors.centerIn: parent; width: 1.5; height: 10; radius: 1; color: Theme.accent }
                                     }
                                     Text {
                                         text: "Add"
-                                        color: Theme.on_primary
+                                        color: Theme.accent
                                         font.family: "Outfit"
                                         font.bold: true
                                         font.pixelSize: 11

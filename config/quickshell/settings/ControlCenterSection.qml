@@ -1566,10 +1566,10 @@ Item {
                                             Rectangle {
                                                 width: (parent.width - 6) / 2
                                                 height: 30
-                                                radius: 6
-                                                color: (inspectorCol.currItem && inspectorCol.currItem.orientation !== "horizontal") ? Theme.accent : Theme.alpha(Theme.surface, 0.8)
+                                                radius: 8
+                                                color: (inspectorCol.currItem && inspectorCol.currItem.orientation !== "horizontal") ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                                                 border.width: 1
-                                                border.color: (inspectorCol.currItem && inspectorCol.currItem.orientation !== "horizontal") ? Theme.accent : Theme.alpha(Theme.foreground, 0.1)
+                                                border.color: (inspectorCol.currItem && inspectorCol.currItem.orientation !== "horizontal") ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
 
                                                 Row {
                                                     anchors.centerIn: parent
@@ -1584,7 +1584,7 @@ Item {
                                                         font.family: "Outfit"
                                                         font.pixelSize: 10
                                                         font.weight: Font.DemiBold
-                                                        color: (inspectorCol.currItem && inspectorCol.currItem.orientation !== "horizontal") ? Theme.on_primary : Theme.foreground
+                                                        color: (inspectorCol.currItem && inspectorCol.currItem.orientation !== "horizontal") ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                                         anchors.verticalCenter: parent.verticalCenter
                                                     }
                                                 }
@@ -1599,10 +1599,10 @@ Item {
                                             Rectangle {
                                                 width: (parent.width - 6) / 2
                                                 height: 30
-                                                radius: 6
-                                                color: (inspectorCol.currItem && inspectorCol.currItem.orientation === "horizontal") ? Theme.accent : Theme.alpha(Theme.surface, 0.8)
+                                                radius: 8
+                                                color: (inspectorCol.currItem && inspectorCol.currItem.orientation === "horizontal") ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                                                 border.width: 1
-                                                border.color: (inspectorCol.currItem && inspectorCol.currItem.orientation === "horizontal") ? Theme.accent : Theme.alpha(Theme.foreground, 0.1)
+                                                border.color: (inspectorCol.currItem && inspectorCol.currItem.orientation === "horizontal") ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
 
                                                 Row {
                                                     anchors.centerIn: parent
@@ -1617,7 +1617,7 @@ Item {
                                                         font.family: "Outfit"
                                                         font.pixelSize: 10
                                                         font.weight: Font.DemiBold
-                                                        color: (inspectorCol.currItem && inspectorCol.currItem.orientation === "horizontal") ? Theme.on_primary : Theme.foreground
+                                                        color: (inspectorCol.currItem && inspectorCol.currItem.orientation === "horizontal") ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                                         anchors.verticalCenter: parent.verticalCenter
                                                     }
                                                 }

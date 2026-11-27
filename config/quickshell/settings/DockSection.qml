@@ -766,11 +766,11 @@ Item {
                         Rectangle {
                             required property var modelData
                             Layout.fillWidth: true
-                            height: 44
-                            radius: 8
-                            color: root.dockPosition === modelData.id ? Theme.accent : Theme.alpha(Theme.surface, 0.80)
+                            height: 40
+                            radius: 9
+                            color: root.dockPosition === modelData.id ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                             border.width: 1
-                            border.color: root.dockPosition === modelData.id ? Theme.accent : Theme.alpha(Theme.accent, 0.18)
+                            border.color: root.dockPosition === modelData.id ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
 
                             Row {
                                 anchors.centerIn: parent
@@ -786,7 +786,7 @@ Item {
 
                                 Text {
                                     text: modelData.label
-                                    color: root.dockPosition === modelData.id ? Theme.on_primary : Theme.foreground
+                                    color: root.dockPosition === modelData.id ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                     font.family: "Outfit"
                                     font.pixelSize: 12
                                     font.weight: root.dockPosition === modelData.id ? Font.DemiBold : Font.Normal

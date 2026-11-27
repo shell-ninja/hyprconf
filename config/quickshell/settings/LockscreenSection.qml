@@ -207,13 +207,13 @@ Item {
                             ]
 
                             Rectangle {
-                                height: 26
-                                radius: 13
+                                height: 28
+                                radius: 8
                                 implicitWidth: modeItemRow.implicitWidth + 20
                                 readonly property bool isSelected: lockscreenRoot.studioMode === modelData.modeIdx
-                                color: isSelected ? Theme.accent : (modeMouse.containsMouse ? Theme.alpha(Theme.surface, 0.80) : "transparent")
+                                color: isSelected ? Theme.alpha(Theme.accent, 0.16) : (modeMouse.containsMouse ? Theme.alpha(Theme.surface, 0.56) : "transparent")
                                 border.width: isSelected ? 1 : 0
-                                border.color: Theme.accent
+                                border.color: Theme.alpha(Theme.accent, 0.45)
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Row {
@@ -225,15 +225,15 @@ Item {
                                         width: 13; height: 13
                                         source: modelData.iconSvg
                                         sourceSize: Qt.size(26, 26)
-                                        opacity: parent.parent.isSelected ? 1.0 : 0.75
+                                        opacity: parent.parent.isSelected ? 1.0 : 0.70
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.name
-                                        color: parent.parent.isSelected ? Theme.on_primary : Theme.alpha(Theme.foreground, 0.85)
+                                        color: parent.parent.isSelected ? Theme.foreground : Theme.alpha(Theme.foreground, 0.72)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
-                                        font.weight: parent.parent.isSelected ? Font.DemiBold : Font.Normal
+                                        font.weight: parent.parent.isSelected ? Font.DemiBold : Font.Medium
                                     }
                                 }
 
