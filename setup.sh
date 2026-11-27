@@ -781,6 +781,8 @@ if [[ -f "$island_dir/qmldir" ]]; then
     grep -q "EthernetNetworkDialog" "$island_dir/qmldir" || echo "EthernetNetworkDialog 1.0 EthernetNetworkDialog.qml" >> "$island_dir/qmldir"
     grep -q "BluetoothDialog" "$island_dir/qmldir" || echo "BluetoothDialog 1.0 BluetoothDialog.qml" >> "$island_dir/qmldir"
     grep -q "AudioMixerDialog" "$island_dir/qmldir" || echo "AudioMixerDialog 1.0 AudioMixerDialog.qml" >> "$island_dir/qmldir"
+    grep -q "NightLightDialog" "$island_dir/qmldir" || echo "NightLightDialog 1.0 NightLightDialog.qml" >> "$island_dir/qmldir"
+    grep -q "CaffeineDialog" "$island_dir/qmldir" || echo "CaffeineDialog 1.0 CaffeineDialog.qml" >> "$island_dir/qmldir"
     grep -q "WeatherPage" "$island_dir/qmldir" || echo "WeatherPage 1.0 WeatherPage.qml" >> "$island_dir/qmldir"
     grep -q "WeatherAtmosphere" "$island_dir/qmldir" || echo "WeatherAtmosphere 1.0 WeatherAtmosphere.qml" >> "$island_dir/qmldir"
     grep -q "MediaDownloaderView" "$island_dir/qmldir" || echo "MediaDownloaderView 1.0 MediaDownloaderView.qml" >> "$island_dir/qmldir"

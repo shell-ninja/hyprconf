@@ -1944,6 +1944,8 @@ ControlCenterHeader 1.0 ControlCenterHeader.qml
 ControlCenterGrid 1.0 ControlCenterGrid.qml
 BluetoothDialog 1.0 BluetoothDialog.qml
 AudioMixerDialog 1.0 AudioMixerDialog.qml
+NightLightDialog 1.0 NightLightDialog.qml
+CaffeineDialog 1.0 CaffeineDialog.qml
 WallpaperFx 1.0 WallpaperFx.qml
 MediaDownloaderView 1.0 MediaDownloaderView.qml
 """,

@@ -1316,6 +1316,40 @@ PanelWindow {
                 expandedContent.homePage.closeBluetoothDialog()
             }
         }
+        function openNightLight() {
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
+            root.expanded = true
+            if (expandedContent) {
+                expandedContent.currentView = 0
+                expandedContent.dashboardPage = 1
+                if (expandedContent.homePage) {
+                    expandedContent.homePage.openNightLightDialog()
+                }
+            }
+        }
+        function closeNightLight() {
+            if (expandedContent && expandedContent.homePage) {
+                expandedContent.homePage.closeNightLightDialog()
+            }
+        }
+        function openCaffeine() {
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
+            root.expanded = true
+            if (expandedContent) {
+                expandedContent.currentView = 0
+                expandedContent.dashboardPage = 1
+                if (expandedContent.homePage) {
+                    expandedContent.homePage.openCaffeineDialog()
+                }
+            }
+        }
+        function closeCaffeine() {
+            if (expandedContent && expandedContent.homePage) {
+                expandedContent.homePage.closeCaffeineDialog()
+            }
+        }
         function collapse() {
             root.closeIsland()
         }

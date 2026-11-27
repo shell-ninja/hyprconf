@@ -7,7 +7,7 @@ Item {
     id: root
 
     implicitWidth: 444
-    implicitHeight: Math.max((wifiDialog.isOpen || ethernetDialog.isOpen || bluetoothDialog.isOpen || audioMixerDialog.isOpen) ? 496 : 160, mainCol.implicitHeight)
+    implicitHeight: Math.max((wifiDialog.isOpen || ethernetDialog.isOpen || bluetoothDialog.isOpen || audioMixerDialog.isOpen || nightLightDialog.isOpen || caffeineDialog.isOpen) ? 496 : 160, mainCol.implicitHeight)
 
     property bool active: false
     signal powerClicked()
@@ -34,16 +34,31 @@ Item {
     property alias isEthernetDialogOpen: ethernetDialog.isOpen
     property alias isBluetoothDialogOpen: bluetoothDialog.isOpen
     property alias isAudioMixerOpen: audioMixerDialog.isOpen
+    property alias isNightLightDialogOpen: nightLightDialog.isOpen
+    property alias isCaffeineDialogOpen: caffeineDialog.isOpen
     property var profileBanner: null
     property int btRefreshTick: 0
-    function openWifiDialog() { ethernetDialog.close(); bluetoothDialog.close(); audioMixerDialog.close(); wifiDialog.open() }
+    property int quickStateRefreshTick: 0
+    function closeOtherDialogs(except) {
+        if (except !== "wifi") wifiDialog.close()
+        if (except !== "ethernet") ethernetDialog.close()
+        if (except !== "bluetooth") bluetoothDialog.close()
+        if (except !== "audio") audioMixerDialog.close()
+        if (except !== "nightlight") nightLightDialog.close()
+        if (except !== "caffeine") caffeineDialog.close()
+    }
+    function openWifiDialog() { closeOtherDialogs("wifi"); wifiDialog.open() }
     function closeWifiDialog() { wifiDialog.close() }
-    function openEthernetDialog() { wifiDialog.close(); bluetoothDialog.close(); audioMixerDialog.close(); ethernetDialog.open() }
+    function openEthernetDialog() { closeOtherDialogs("ethernet"); ethernetDialog.open() }
     function closeEthernetDialog() { ethernetDialog.close() }
-    function openBluetoothDialog() { wifiDialog.close(); ethernetDialog.close(); audioMixerDialog.close(); bluetoothDialog.open() }
+    function openBluetoothDialog() { closeOtherDialogs("bluetooth"); bluetoothDialog.open() }
     function closeBluetoothDialog() { bluetoothDialog.close() }
-    function openAudioMixerDialog() { wifiDialog.close(); ethernetDialog.close(); bluetoothDialog.close(); audioMixerDialog.open() }
+    function openAudioMixerDialog() { closeOtherDialogs("audio"); audioMixerDialog.open() }
     function closeAudioMixerDialog() { audioMixerDialog.close() }
+    function openNightLightDialog() { closeOtherDialogs("nightlight"); nightLightDialog.open() }
+    function closeNightLightDialog() { nightLightDialog.close() }
+    function openCaffeineDialog() { closeOtherDialogs("caffeine"); caffeineDialog.open() }
+    function closeCaffeineDialog() { caffeineDialog.close() }
 
     function svgUrl(svgContent) {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
@@ -496,6 +511,7 @@ Item {
             currentVolume: root.currentVolume
             isMuted: root.isMuted
             btRefreshTick: root.btRefreshTick
+            quickStateRefreshTick: root.quickStateRefreshTick
             onBrightnessChanged: function(val) { root.setBrightness(val) }
             onVolumeChanged: function(val) { root.setVolume(val) }
             onMuteToggled: root.toggleMute()
@@ -503,6 +519,8 @@ Item {
             onOpenEthernetDialogRequested: root.openEthernetDialog()
             onOpenBluetoothDialogRequested: root.openBluetoothDialog()
             onOpenAudioMixerRequested: root.openAudioMixerDialog()
+            onOpenNightLightDialogRequested: root.openNightLightDialog()
+            onOpenCaffeineDialogRequested: root.openCaffeineDialog()
             onCycleSystemModeRequested: {
                 if (root.profileBanner && typeof root.profileBanner.cycleSystemMode === "function") {
                     root.profileBanner.cycleSystemMode()
@@ -747,5 +765,17 @@ Item {
             root.currentVolume = vol
             root.isMuted = muted
         }
+    }
+
+    NightLightDialog {
+        id: nightLightDialog
+        onStatusUpdated: root.quickStateRefreshTick++
+        onClosed: root.quickStateRefreshTick++
+    }
+
+    CaffeineDialog {
+        id: caffeineDialog
+        onStatusUpdated: root.quickStateRefreshTick++
+        onClosed: root.quickStateRefreshTick++
     }
 }

@@ -106,12 +106,14 @@ Item {
                 }
             }
         } else if (root.currentView === 0) {
-            if (root.dashboardPage === 1 && (homePage.isWifiDialogOpen || homePage.isEthernetDialogOpen || homePage.isBluetoothDialogOpen || homePage.isAudioMixerOpen)) {
+            if (root.dashboardPage === 1 && (homePage.isWifiDialogOpen || homePage.isEthernetDialogOpen || homePage.isBluetoothDialogOpen || homePage.isAudioMixerOpen || homePage.isNightLightDialogOpen || homePage.isCaffeineDialogOpen)) {
                 if (event.key === Qt.Key_Escape) {
                     if (homePage.isEthernetDialogOpen) homePage.closeEthernetDialog()
                     if (homePage.isWifiDialogOpen) homePage.closeWifiDialog()
                     if (homePage.isBluetoothDialogOpen) homePage.closeBluetoothDialog()
                     if (homePage.isAudioMixerOpen) homePage.closeAudioMixerDialog()
+                    if (homePage.isNightLightDialogOpen) homePage.closeNightLightDialog()
+                    if (homePage.isCaffeineDialogOpen) homePage.closeCaffeineDialog()
                     event.accepted = true
                     return true
                 }

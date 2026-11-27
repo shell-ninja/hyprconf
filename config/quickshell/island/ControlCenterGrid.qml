@@ -39,6 +39,8 @@ Item {
     signal openEthernetDialogRequested()
     signal openBluetoothDialogRequested()
     signal openAudioMixerRequested()
+    signal openNightLightDialogRequested()
+    signal openCaffeineDialogRequested()
     signal cycleSystemModeRequested()
 
     function svgUrl(svgContent) {
@@ -99,6 +101,15 @@ Item {
         if (btRefreshTick > 0) {
             btReader.running = false
             btReader.running = true
+        }
+    }
+    property int quickStateRefreshTick: 0
+    onQuickStateRefreshTickChanged: {
+        if (quickStateRefreshTick > 0) {
+            caffeineReader.running = false
+            caffeineReader.running = true
+            nightLightReader.running = false
+            nightLightReader.running = true
         }
     }
     property bool caffeineActive: false
@@ -543,7 +554,7 @@ Item {
 
                         // Top-right micro LED telemetry pip
                         Rectangle {
-                            visible: !(isWide && tileId === "network") && tileId !== "bluetooth"
+                            visible: !(isWide && tileId === "network") && tileId !== "bluetooth" && tileId !== "nightlight" && tileId !== "caffeine"
                             anchors.top: parent.top
                             anchors.topMargin: 8
                             anchors.right: parent.right
@@ -561,8 +572,8 @@ Item {
                         Row {
                             anchors.left: parent.left
                             anchors.leftMargin: 9
-                            anchors.right: ((isWide && tileId === "network") || tileId === "bluetooth") ? chevronBox.left : parent.right
-                            anchors.rightMargin: ((isWide && tileId === "network") || tileId === "bluetooth") ? 4 : 14
+                            anchors.right: ((isWide && tileId === "network") || tileId === "bluetooth" || tileId === "nightlight" || tileId === "caffeine") ? chevronBox.left : parent.right
+                            anchors.rightMargin: ((isWide && tileId === "network") || tileId === "bluetooth" || tileId === "nightlight" || tileId === "caffeine") ? 4 : 14
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 9
 
@@ -616,10 +627,10 @@ Item {
                             }
                         }
 
-                        // Right chevron arrow for Network (when wide) and Bluetooth
+                        // Right chevron arrow for Network (when wide), Bluetooth, Night Light, and Caffeine
                         Rectangle {
                             id: chevronBox
-                            visible: (isWide && tileId === "network") || tileId === "bluetooth"
+                            visible: (isWide && tileId === "network") || tileId === "bluetooth" || tileId === "nightlight" || tileId === "caffeine"
                             anchors.right: parent.right
                             anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
@@ -642,6 +653,10 @@ Item {
                                 onClicked: {
                                     if (tileId === "bluetooth") {
                                         root.openBluetoothDialogRequested()
+                                    } else if (tileId === "nightlight") {
+                                        root.openNightLightDialogRequested()
+                                    } else if (tileId === "caffeine") {
+                                        root.openCaffeineDialogRequested()
                                     } else if (root.networkType === "ethernet") {
                                         root.openEthernetDialogRequested()
                                     } else {
@@ -661,6 +676,10 @@ Item {
                                 if (mouse.button === Qt.RightButton) {
                                     if (tileId === "bluetooth") {
                                         root.toggleBt()
+                                    } else if (tileId === "caffeine") {
+                                        root.toggleCaffeine()
+                                    } else if (tileId === "nightlight") {
+                                        root.toggleNightLight()
                                     } else if (tileId === "mute") {
                                         root.openAudioMixerRequested()
                                     } else if (tileId === "network") {
@@ -678,9 +697,9 @@ Item {
                                 } else if (tileId === "bluetooth") {
                                     root.openBluetoothDialogRequested()
                                 } else if (tileId === "caffeine") {
-                                    root.toggleCaffeine()
+                                    root.openCaffeineDialogRequested()
                                 } else if (tileId === "nightlight") {
-                                    root.toggleNightLight()
+                                    root.openNightLightDialogRequested()
                                 } else if (tileId === "dnd") {
                                     root.toggleDnd()
                                 } else if (tileId === "performance") {
