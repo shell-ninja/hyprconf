@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Quick Paste backend: cursor capture, text/link history filtering, and 1-click auto-paste."""
+"""Quick Paste backend: cursor capture, unlimited categorized history, and 1-click auto-paste."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
@@ -23,8 +22,28 @@ CACHE_DIR = Path.home() / ".local/share/hyprconf/.cache"
 STATE_FILE = CACHE_DIR / "quickpaste_state.json"
 TARGET_FILE = CACHE_DIR / "quickpaste_target.json"
 
-MAX_ITEMS = 12
-BINARY_RE = re.compile(r"^\[\[\s*binary data\b", re.IGNORECASE)
+BINARY_RE = re.compile(r"^\[\[\s*binary data\s*(.*?)\s*\]\]$", re.IGNORECASE)
+URL_SCHEME_RE = re.compile(r"^(https?|ftp|file|ssh|git|magnet)://\S+$", re.IGNORECASE)
+MAILTO_RE = re.compile(r"^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$", re.IGNORECASE)
+WWW_URL_RE = re.compile(r"^www\.[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(:\d+)?(/\S*)?$", re.IGNORECASE)
+LOCALHOST_URL_RE = re.compile(r"^localhost(:\d+)?(/\S*)?$", re.IGNORECASE)
+BARE_DOMAIN_RE = re.compile(
+    r"^(?:[a-zA-Z0-9-]+\.)+(?:com|org|net|io|dev|app|ai|co|edu|gov|me|gg|tv|sh|xyz|info|uk|de|jp|fr|br|ca|in|ru|bd)(?::\d+)?(?:/\S*)?$",
+    re.IGNORECASE,
+)
+COLOR_RE = re.compile(
+    r"^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(?:rgba?|hsla?)\([^)]+\))$",
+    re.IGNORECASE,
+)
+NUMBER_RE = re.compile(
+    r"^(?:0[xX][0-9a-fA-F]+|[+\-$€£¥৳₹]?\s*(?:\d+(?:[,._:\-/ ]\d+)*|\d+\.\d+)(?:[eE][+\-]?\d+)?%?)$"
+)
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
+PATH_RE = re.compile(r"^(?:~?/[^\s]*|~/|\./[^\s]+|\.\./[^\s]+|[A-Za-z]:\\[^\s]+)$")
+
+CODE_RE = re.compile(
+    r"^(?:#!/|def\s+\w+\s*\(|async\s+def\s+\w+\s*\(|class\s+\w+[\s(:{]|function\s+\w*\s*\(|(?:const|let|var)\s+[a-zA-Z_$][\w$]*\s*=|from\s+[.\w]+\s+import\s+|import\s+(?:[\w{*]|\w+\s+from)|sudo\s+\S+|systemctl\s+\S+|hyprctl\s+\S+|pacman\s+-|export\s+\w+=)"
+)
 
 TERMINAL_CLASSES = {
     "kitty",
@@ -137,8 +156,11 @@ def find_fallback_target() -> dict[str, str]:
 def extract_url_host(text: str) -> str:
     """Extract readable domain/host for URL entries."""
     candidate = text.strip()
-    if candidate.lower().startswith("www."):
-        candidate = "https://" + candidate
+    if candidate.lower().startswith("www.") or BARE_DOMAIN_RE.match(candidate) or LOCALHOST_URL_RE.match(candidate):
+        if "://" not in candidate:
+            candidate = "https://" + candidate
+    if candidate.lower().startswith("mailto:"):
+        return candidate.split("@", 1)[-1]
     try:
         parsed = urllib.parse.urlparse(candidate)
         host = parsed.netloc or ""
@@ -149,40 +171,204 @@ def extract_url_host(text: str) -> str:
         return ""
 
 
-def get_text_history(raw_cliphist: str, limit: int = MAX_ITEMS) -> list[dict]:
-    """Filter `cliphist list` down to the newest non-binary text and URL entries."""
+def _is_emoji_codepoint(cp: int) -> bool:
+    """Return True if Unicode codepoint is an emoji or common symbol pictograph."""
+    return (
+        0x1F300 <= cp <= 0x1FAFF
+        or 0x2600 <= cp <= 0x27BF
+        or 0x1F1E6 <= cp <= 0x1F1FF
+        or 0x2300 <= cp <= 0x23FF
+        or 0x2B00 <= cp <= 0x2BFF
+        or cp in (0x203C, 0x2049, 0x2122, 0x2139, 0x2194, 0x2195, 0x21A9, 0x21AA, 0x24C2, 0x25AA, 0x25AB, 0x25B6, 0x25C0, 0x25FB, 0x25FC, 0x25FD, 0x25FE, 0x3030, 0x303D, 0x3297, 0x3299)
+    )
+
+
+def _is_emoji_modifier(cp: int) -> bool:
+    """Return True if codepoint is ZWJ, variation selector, or keycap mark."""
+    return cp in (0x200D, 0xFE0E, 0xFE0F, 0x20E3) or (0x1F3FB <= cp <= 0x1F3FF)
+
+
+def is_pure_emoji(text: str) -> bool:
+    """Check whether `text` consists exclusively of emojis, joiners, and whitespace."""
+    if not text or len(text) > 96:
+        return False
+    has_emoji = False
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        cp = ord(ch)
+        if ch.isspace():
+            i += 1
+            continue
+        # Keycap sequence like 1️⃣, #️⃣, *️⃣
+        if ch in "0123456789#*" and (
+            (i + 1 < n and ord(text[i + 1]) == 0x20E3)
+            or (i + 2 < n and ord(text[i + 1]) == 0xFE0F and ord(text[i + 2]) == 0x20E3)
+        ):
+            has_emoji = True
+            i += 3 if (i + 1 < n and ord(text[i + 1]) == 0xFE0F) else 2
+            continue
+        if _is_emoji_codepoint(cp):
+            has_emoji = True
+            i += 1
+            continue
+        if _is_emoji_modifier(cp):
+            i += 1
+            continue
+        return False
+    return has_emoji
+
+
+def classify_entry(cleaned: str) -> tuple[str, str, str]:
+    """Classify a clipboard preview into `(category, kind, host)`."""
+    if URL_SCHEME_RE.match(cleaned) or MAILTO_RE.match(cleaned) or WWW_URL_RE.match(cleaned) or LOCALHOST_URL_RE.match(cleaned) or BARE_DOMAIN_RE.match(cleaned):
+        return "links", "url", extract_url_host(cleaned)
+
+    if is_pure_emoji(cleaned):
+        return "emojis", "emoji", ""
+
+    if COLOR_RE.match(cleaned):
+        return "others", "color", ""
+
+    if NUMBER_RE.match(cleaned) and any(ch.isdigit() for ch in cleaned):
+        return "numbers", "number", ""
+
+    if EMAIL_RE.match(cleaned):
+        return "others", "email", ""
+
+    if PATH_RE.match(cleaned):
+        return "others", "path", ""
+
+    if (
+        (cleaned.startswith("{") and cleaned.endswith("}"))
+        or (cleaned.startswith("[") and cleaned.endswith("]"))
+        or (cleaned.startswith("<") and cleaned.endswith(">") and len(cleaned) > 3)
+        or CODE_RE.match(cleaned)
+        or "=>" in cleaned
+        or " | " in cleaned
+    ):
+        return "others", "code", ""
+
+    return "texts", "text", ""
+
+
+def format_binary_entry(clip_id: str, raw_line: str, details: str) -> dict:
+    """Build display metadata for binary/image cliphist entries under `others`."""
+    tokens = details.split()
+    size_str = ""
+    fmt_str = ""
+    dims_str = ""
+    mime = ""
+
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if i + 1 < len(tokens) and tokens[i + 1] in ("B", "KiB", "MiB", "GiB", "KB", "MB"):
+            size_str = f"{tok} {tokens[i + 1]}"
+            i += 2
+            continue
+        low = tok.lower()
+        if low in ("png", "jpg", "jpeg", "webp", "gif", "bmp", "tiff", "svg", "avif"):
+            fmt_str = low.upper()
+            mime = "image/jpeg" if low in ("jpg", "jpeg") else ("image/svg+xml" if low == "svg" else f"image/{low}")
+        elif re.match(r"^\d+x\d+$", low):
+            dims_str = low.replace("x", "×")
+        i += 1
+
+    parts = []
+    if fmt_str:
+        parts.append(f"Image · {fmt_str}")
+    else:
+        parts.append("Binary item")
+    if dims_str:
+        parts.append(dims_str)
+    if size_str:
+        parts.append(f"({size_str})")
+
+    return {
+        "id": clip_id,
+        "raw": raw_line,
+        "preview": " ".join(parts),
+        "category": "others",
+        "kind": "binary",
+        "host": size_str or "binary",
+        "mime": mime,
+        "isBinary": True,
+    }
+
+
+def get_all_history(raw_cliphist: str) -> list[dict]:
+    """Parse ALL `cliphist list` entries and categorize into texts, links, numbers, emojis, others."""
     items: list[dict] = []
     for line in raw_cliphist.splitlines():
         if not line or "\t" not in line:
             continue
         clip_id, preview = line.split("\t", 1)
-        if BINARY_RE.match(preview.strip()):
-            continue
         cleaned = preview.strip()
         if not cleaned:
             continue
 
-        kind = clipboard.classify_text(cleaned)
-        host = extract_url_host(cleaned) if kind == "url" else ""
+        bin_match = BINARY_RE.match(cleaned)
+        if bin_match:
+            items.append(format_binary_entry(clip_id, line, bin_match.group(1)))
+            continue
+
+        category, kind, host = classify_entry(cleaned)
         items.append(
             {
                 "id": clip_id,
                 "raw": line,
                 "preview": cleaned,
+                "category": category,
                 "kind": kind,
                 "host": host,
+                "mime": "",
+                "isBinary": False,
             }
         )
-        if len(items) >= limit:
-            break
     return items
 
 
+def build_state_payload(
+    cx: float,
+    cy: float,
+    mx: float,
+    my: float,
+    mw: float,
+    mh: float,
+    reserved: list,
+    screen_name: str,
+    target: dict[str, str],
+    items: list[dict],
+) -> dict:
+    """Assemble serialized Quick Paste state with category counts."""
+    counts = {"all": len(items), "texts": 0, "links": 0, "numbers": 0, "emojis": 0, "others": 0}
+    for item in items:
+        cat = item.get("category", "others")
+        if cat in counts:
+            counts[cat] += 1
+
+    return {
+        "timestamp": time.time(),
+        "cursorX": cx,
+        "cursorY": cy,
+        "localX": cx - mx,
+        "localY": cy - my,
+        "screenName": screen_name,
+        "monWidth": mw,
+        "monHeight": mh,
+        "reserved": [float(v) for v in reserved[:4]],
+        "targetClass": target.get("class", ""),
+        "counts": counts,
+        "items": items,
+    }
+
+
 def prepare() -> None:
-    """Capture cursor coordinates, monitor bounds, target window, and recent text clips."""
+    """Capture cursor coordinates, monitor bounds, target window, and all categorized clips."""
     clipboard.ensure_daemon()
 
-    # Run independent compositor & cliphist queries concurrently for low latency.
     procs = {
         "cursor": subprocess.Popen(
             ["hyprctl", "cursorpos"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
@@ -233,25 +419,56 @@ def prepare() -> None:
     if not target["address"]:
         target = find_fallback_target()
 
-    items = get_text_history(outputs["cliphist"], MAX_ITEMS)
-
+    items = get_all_history(outputs["cliphist"])
     atomic_write_json(TARGET_FILE, target)
     atomic_write_json(
         STATE_FILE,
-        {
-            "timestamp": time.time(),
-            "cursorX": cx,
-            "cursorY": cy,
-            "localX": cx - mx,
-            "localY": cy - my,
-            "screenName": str(mon.get("name", "")),
-            "monWidth": mw,
-            "monHeight": mh,
-            "reserved": [float(v) for v in reserved[:4]],
-            "targetClass": target["class"],
-            "items": items,
-        },
+        build_state_payload(
+            cx=cx,
+            cy=cy,
+            mx=mx,
+            my=my,
+            mw=mw,
+            mh=mh,
+            reserved=reserved,
+            screen_name=str(mon.get("name", "")),
+            target=target,
+            items=items,
+        ),
     )
+
+
+def delete_entry(raw_line: str) -> int:
+    """Delete one cliphist entry and refresh the cached state JSON in-place."""
+    try:
+        subprocess.run(
+            ["cliphist", "delete"],
+            input=raw_line.encode("utf-8"),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=1.5,
+            check=False,
+        )
+    except Exception:
+        return 1
+
+    raw_list = run_cmd_raw(["cliphist", "list"], timeout=1.5)
+    items = get_all_history(raw_list)
+    if STATE_FILE.exists():
+        try:
+            existing = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+            counts = {"all": len(items), "texts": 0, "links": 0, "numbers": 0, "emojis": 0, "others": 0}
+            for item in items:
+                cat = item.get("category", "others")
+                if cat in counts:
+                    counts[cat] += 1
+            existing["items"] = items
+            existing["counts"] = counts
+            existing["timestamp"] = time.time()
+            atomic_write_json(STATE_FILE, existing)
+        except Exception:
+            pass
+    return 0
 
 
 def load_target() -> dict[str, str]:
@@ -269,9 +486,12 @@ def load_target() -> dict[str, str]:
     return find_fallback_target()
 
 
-def set_wayland_clipboard(data: bytes) -> None:
-    """Populate Wayland regular and primary selections without hanging pipes."""
-    for args in (["wl-copy"], ["wl-copy", "--primary"]):
+def set_wayland_clipboard(data: bytes, mime: str = "") -> None:
+    """Populate Wayland clipboard (and primary selection for text) without hanging pipes."""
+    commands = [["wl-copy", "--type", mime] if mime else ["wl-copy"]]
+    if not mime:
+        commands.append(["wl-copy", "--primary"])
+    for args in commands:
         try:
             subprocess.run(
                 args,
@@ -285,7 +505,7 @@ def set_wayland_clipboard(data: bytes) -> None:
             pass
 
 
-def paste_entry(raw_line: str) -> int:
+def paste_entry(raw_line: str, mime: str = "") -> int:
     """Decode cliphist entry, restore target focus, and inject paste shortcut."""
     try:
         res = subprocess.run(
@@ -303,7 +523,14 @@ def paste_entry(raw_line: str) -> int:
     if not decoded:
         return 1
 
-    set_wayland_clipboard(decoded)
+    detected_mime = mime
+    if not detected_mime:
+        m = BINARY_RE.match(raw_line.split("\t", 1)[1].strip()) if "\t" in raw_line else None
+        if m:
+            info = format_binary_entry("", raw_line, m.group(1))
+            detected_mime = info.get("mime", "")
+
+    set_wayland_clipboard(decoded, detected_mime)
 
     target = load_target()
     addr = target.get("address", "")
@@ -334,13 +561,16 @@ def paste_entry(raw_line: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Hyprconf Quick Paste helper")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--prepare", action="store_true", help="Snapshot cursor and recent text clips")
+    group.add_argument("--prepare", action="store_true", help="Snapshot cursor and all categorized clipboard items")
     group.add_argument("--paste", metavar="RAW_LINE", help="Decode cliphist entry and paste into target window")
+    group.add_argument("--delete", metavar="RAW_LINE", help="Delete one cliphist entry from history")
     args = parser.parse_args()
 
     if args.prepare:
         prepare()
         return 0
+    if args.delete is not None:
+        return delete_entry(args.delete)
     return paste_entry(args.paste)
 
 
