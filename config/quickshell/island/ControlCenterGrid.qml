@@ -93,6 +93,14 @@ Item {
     property bool wifiActive: true
     readonly property bool isNetworkActive: networkConnected || (networkType === "wifi" && wifiActive)
     property bool btActive: true
+    property string btConnectedName: ""
+    property int btRefreshTick: 0
+    onBtRefreshTickChanged: {
+        if (btRefreshTick > 0) {
+            btReader.running = false
+            btReader.running = true
+        }
+    }
     property bool caffeineActive: false
     property string nightLightMode: "off"
     property bool dndActive: false
@@ -174,13 +182,15 @@ Item {
 
     Process {
         id: btReader
-        command: ["bash", "-c", "bluetoothctl show 2>/dev/null | grep -c 'Powered: yes'"]
+        command: ["bash", "-c", "pwr=$(bluetoothctl show 2>/dev/null | grep -c 'Powered: yes'); dev=$(bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-); echo \"${pwr}|${dev}\""]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
                 if (!text) return
-                var cnt = parseInt(text.trim(), 10)
+                var parts = text.trim().split("|")
+                var cnt = parseInt(parts[0], 10)
                 root.btActive = (!isNaN(cnt) && cnt > 0)
+                root.btConnectedName = (parts.length > 1 && root.btActive) ? parts.slice(1).join("|").trim() : ""
             }
         }
     }
@@ -520,7 +530,7 @@ Item {
                         readonly property string tileSubtitle: {
                             if (tileId === "caffeine") return root.caffeineActive ? "Awake" : "Standby"
                             if (tileId === "nightlight") return root.nightLightMode === "on" ? "Active" : (root.nightLightMode === "scheduled" ? "Auto" : "Off")
-                            if (tileId === "bluetooth") return root.btActive ? "Active" : "Off"
+                            if (tileId === "bluetooth") return root.btActive ? (root.btConnectedName.length > 0 ? root.btConnectedName : "Active") : "Off"
                             if (tileId === "network") return root.networkConnected ? (root.networkType === "ethernet" ? "Wired" : (isWide ? "Connected" : root.networkName)) : "Off"
                             if (tileId === "dnd") return root.dndActive ? "Silenced" : "Normal"
                             if (tileId === "performance") {
@@ -650,7 +660,7 @@ Item {
                             onClicked: function(mouse) {
                                 if (mouse.button === Qt.RightButton) {
                                     if (tileId === "bluetooth") {
-                                        root.openBluetoothDialogRequested()
+                                        root.toggleBt()
                                     } else if (tileId === "mute") {
                                         root.openAudioMixerRequested()
                                     } else if (tileId === "network") {
@@ -666,7 +676,7 @@ Item {
                                         root.openWifiDialogRequested()
                                     }
                                 } else if (tileId === "bluetooth") {
-                                    root.toggleBt()
+                                    root.openBluetoothDialogRequested()
                                 } else if (tileId === "caffeine") {
                                     root.toggleCaffeine()
                                 } else if (tileId === "nightlight") {

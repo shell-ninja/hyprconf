@@ -35,6 +35,7 @@ Item {
     property alias isBluetoothDialogOpen: bluetoothDialog.isOpen
     property alias isAudioMixerOpen: audioMixerDialog.isOpen
     property var profileBanner: null
+    property int btRefreshTick: 0
     function openWifiDialog() { ethernetDialog.close(); bluetoothDialog.close(); audioMixerDialog.close(); wifiDialog.open() }
     function closeWifiDialog() { wifiDialog.close() }
     function openEthernetDialog() { wifiDialog.close(); bluetoothDialog.close(); audioMixerDialog.close(); ethernetDialog.open() }
@@ -494,6 +495,7 @@ Item {
             currentBrightness: root.currentBrightness
             currentVolume: root.currentVolume
             isMuted: root.isMuted
+            btRefreshTick: root.btRefreshTick
             onBrightnessChanged: function(val) { root.setBrightness(val) }
             onVolumeChanged: function(val) { root.setVolume(val) }
             onMuteToggled: root.toggleMute()
@@ -735,6 +737,8 @@ Item {
 
     BluetoothDialog {
         id: bluetoothDialog
+        onPowerStateChanged: root.btRefreshTick++
+        onClosed: root.btRefreshTick++
     }
 
     AudioMixerDialog {
