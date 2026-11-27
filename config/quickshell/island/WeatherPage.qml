@@ -467,48 +467,58 @@ Item {
             }
         }
 
-        // ── 2. CURRENT WEATHER HERO CARD ─────────────────────────────────────
+        // ── 2. CURRENT WEATHER HERO CARD (REACTIVE ATMOSPHERE CANVAS) ─────────
         Rectangle {
             id: heroCard
             width: parent.width
-            height: 168
-            radius: Theme.radiusCard
+            height: 170
+            radius: 15
             opacity: 0.0
             transform: Translate { id: heroTranslate; y: 14 }
-            color: Theme.glassCard
-            border.color: Theme.alpha(Theme.foreground, 0.10)
+            color: Theme.alpha(Theme.surface, 0.44)
+            border.color: Theme.alpha(Theme.foreground, 0.09)
             border.width: 1
             clip: true
 
-            // Atmospheric condition-tinted vertical veil (0% shader cost)
+            // Atmospheric condition-tinted subtle veil
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
                     orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: Theme.alpha(root.atmosphereColor, 0.16) }
-                    GradientStop { position: 0.55; color: Theme.alpha(root.atmosphereColor, 0.04) }
+                    GradientStop { position: 0.0; color: Theme.alpha(root.atmosphereColor, 0.14) }
+                    GradientStop { position: 0.58; color: Theme.alpha(root.atmosphereColor, 0.03) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
 
-            GlassRim { horizontalInset: 18; peakOpacity: 1.15 }
+            // Live Procedural Atmospheric Canvas Visualizer (per weather condition)
+            WeatherAtmosphere {
+                anchors.fill: parent
+                active: root.active
+                category: root.weatherCategory
+                weatherCode: root.weatherCode
+                conditionText: root.conditionText
+                isDay: root.isDay
+                mode: "compact"
+            }
+
+            GlassRim { horizontalInset: 18; peakOpacity: 0.90 }
 
             Column {
                 anchors.fill: parent
                 anchors.margins: 14
                 spacing: 12
 
-                // Upper Tier: Temperature + Condition + Atmospheric Emblem
+                // Upper Tier: Temperature + Condition + Futuristic Condition Emblem
                 RowLayout {
                     width: parent.width
-                    height: 74
+                    height: 76
                     spacing: 12
 
-                    // Large Temperature Display (No baseline offset, vertically centered)
                     Text {
                         text: root.displayCurrentTemp
                         font.family: "Outfit"
-                        font.pixelSize: 42
+                        font.pixelSize: 44
                         font.weight: Font.Bold
                         color: Theme.foreground
                         Layout.alignment: Qt.AlignVCenter
@@ -518,7 +528,7 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        spacing: 2
+                        spacing: 4
 
                         Text {
                             text: root.conditionText
@@ -531,156 +541,167 @@ Item {
                             maximumLineCount: 1
                         }
 
-                        Text {
+                        Rectangle {
                             readonly property var todayItem: (root.forecast7Days && root.forecast7Days.length > 0) ? root.forecast7Days[0] : null
                             readonly property string hi: todayItem ? (root.useFahrenheit ? todayItem.temp_max_F : todayItem.temp_max_C) : "--"
                             readonly property string lo: todayItem ? (root.useFahrenheit ? todayItem.temp_min_F : todayItem.temp_min_C) : "--"
-                            text: "Feels " + root.displayFeelsLike + (todayItem ? (" • H: " + hi + "° L: " + lo + "°") : "")
-                            font.family: "Outfit"
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                            color: Theme.alpha(Theme.foreground, 0.70)
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
+                            implicitWidth: feelsMetaTxt.implicitWidth + 14
+                            implicitHeight: 20
+                            radius: 6
+                            color: Theme.alpha(Theme.background, 0.45)
+                            border.width: 1
+                            border.color: Theme.alpha(Theme.foreground, 0.07)
+
+                            Text {
+                                id: feelsMetaTxt
+                                anchors.centerIn: parent
+                                text: "Feels " + root.displayFeelsLike + (parent.todayItem ? ("  ·  H:" + parent.hi + "°  L:" + parent.lo + "°") : "")
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 9
+                                font.weight: Font.Medium
+                                color: Theme.alpha(Theme.foreground, 0.78)
+                            }
                         }
                     }
 
-                    // Right Block: Crisp Weather Vector Archetype Emblem
+                    // Right Block: Futuristic Holographic Condition Emblem
                     Rectangle {
-                        Layout.preferredWidth: 54
-                        Layout.preferredHeight: 54
+                        Layout.preferredWidth: 56
+                        Layout.preferredHeight: 56
                         Layout.alignment: Qt.AlignVCenter
-                        radius: 27
-                        color: Theme.alpha(Theme.surface, 0.75)
-                        border.color: Theme.alpha(Theme.accent, 0.3)
-                        border.width: 1.5
+                        radius: 28
+                        color: Theme.alpha(Theme.background, 0.56)
+                        border.color: Theme.alpha(root.atmosphereColor, 0.42)
+                        border.width: 1
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 44
+                            height: 44
+                            radius: 22
+                            color: Theme.alpha(root.atmosphereColor, 0.10)
+                            border.width: 1
+                            border.color: Theme.alpha(root.atmosphereColor, 0.22)
+                        }
 
                         Image {
                             anchors.centerIn: parent
-                            width: 30
-                            height: 30
+                            width: 26
+                            height: 26
+                            sourceSize: Qt.size(52, 52)
                             source: root.getConditionIcon(root.weatherCategory, root.weatherCode, root.isDay)
                         }
                     }
                 }
 
-                // Lower Tier: 4 Micro-Metric Badges Grid
-                Row {
+                // Lower Tier: Unified Obsidian HUD Telemetry Strip (4 hair-lined cells)
+                Rectangle {
                     width: parent.width
-                    spacing: 8
+                    height: 48
+                    radius: 12
+                    color: Theme.alpha(Theme.background, 0.46)
+                    border.color: Theme.alpha(Theme.foreground, 0.07)
+                    border.width: 1
 
-                    // 1. Humidity
-                    Rectangle {
-                        width: (parent.width - 24) / 4
-                        height: 50
-                        radius: 12
-                        color: Theme.alpha(Theme.surface, 0.55)
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
+                    Row {
+                        anchors.fill: parent
 
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 3
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Image { width: 11; height: 11; source: root.dropletSvg; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Humidity"; font.family: "Outfit"; font.pixelSize: 10; color: Theme.alpha(Theme.foreground, 0.65); anchors.verticalCenter: parent.verticalCenter }
+                        // 1. Humidity
+                        Item {
+                            width: parent.width / 4
+                            height: parent.height
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 4
+                                    Image { width: 10; height: 10; source: root.dropletSvg; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Humidity"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.alpha(Theme.foreground, 0.55); anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                Text {
+                                    text: root.humidity + "%"
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
                             }
-                            Text {
-                                text: root.humidity + "%"
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
+                            Rectangle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: Theme.alpha(Theme.foreground, 0.07) }
                         }
-                    }
 
-                    // 2. Wind
-                    Rectangle {
-                        width: (parent.width - 24) / 4
-                        height: 50
-                        radius: 12
-                        color: Theme.alpha(Theme.surface, 0.55)
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 3
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Image { width: 11; height: 11; source: root.windSvg; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Wind"; font.family: "Outfit"; font.pixelSize: 10; color: Theme.alpha(Theme.foreground, 0.65); anchors.verticalCenter: parent.verticalCenter }
+                        // 2. Wind
+                        Item {
+                            width: parent.width / 4
+                            height: parent.height
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 4
+                                    Image { width: 10; height: 10; source: root.windSvg; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Wind"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.alpha(Theme.foreground, 0.55); anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                Text {
+                                    text: root.windSpeed + " km/h"
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
                             }
-                            Text {
-                                text: root.windSpeed + " km/h"
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
+                            Rectangle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: Theme.alpha(Theme.foreground, 0.07) }
                         }
-                    }
 
-                    // 3. UV Index
-                    Rectangle {
-                        width: (parent.width - 24) / 4
-                        height: 50
-                        radius: 12
-                        color: Theme.alpha(Theme.surface, 0.55)
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 3
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Image { width: 11; height: 11; source: root.uvSvg; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "UV Index"; font.family: "Outfit"; font.pixelSize: 10; color: Theme.alpha(Theme.foreground, 0.65); anchors.verticalCenter: parent.verticalCenter }
+                        // 3. UV Index
+                        Item {
+                            width: parent.width / 4
+                            height: parent.height
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 4
+                                    Image { width: 10; height: 10; source: root.uvSvg; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "UV Index"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.alpha(Theme.foreground, 0.55); anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                Text {
+                                    text: root.uvIndex
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
                             }
-                            Text {
-                                text: root.uvIndex
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
+                            Rectangle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: Theme.alpha(Theme.foreground, 0.07) }
                         }
-                    }
 
-                    // 4. Pressure
-                    Rectangle {
-                        width: (parent.width - 24) / 4
-                        height: 50
-                        radius: 12
-                        color: Theme.alpha(Theme.surface, 0.55)
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 3
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Image { width: 11; height: 11; source: root.pressureSvg; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Pressure"; font.family: "Outfit"; font.pixelSize: 10; color: Theme.alpha(Theme.foreground, 0.65); anchors.verticalCenter: parent.verticalCenter }
-                            }
-                            Text {
-                                text: root.pressure + " hPa"
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                anchors.horizontalCenter: parent.horizontalCenter
+                        // 4. Pressure
+                        Item {
+                            width: parent.width / 4
+                            height: parent.height
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 4
+                                    Image { width: 10; height: 10; source: root.pressureSvg; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Pressure"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.alpha(Theme.foreground, 0.55); anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                Text {
+                                    text: root.pressure + " hPa"
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 10
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
                             }
                         }
                     }
@@ -693,15 +714,15 @@ Item {
             id: forecastCard
             width: parent.width
             height: 234
-            radius: Theme.radiusCard
+            radius: 15
             opacity: 0.0
             transform: Translate { id: forecastTranslate; y: 18 }
-            color: Theme.glassCard
-            border.color: Theme.alpha(Theme.foreground, 0.10)
+            color: Theme.alpha(Theme.surface, 0.44)
+            border.color: Theme.alpha(Theme.foreground, 0.08)
             border.width: 1
             clip: true
 
-            GlassRim { horizontalInset: 18; peakOpacity: 0.9 }
+            GlassRim { horizontalInset: 18; peakOpacity: 0.70 }
 
             Column {
                 anchors.fill: parent
@@ -903,29 +924,29 @@ Item {
         Item {
             id: paginationRow
             width: parent.width
-            height: 24
+            height: 22
             opacity: 0.0
 
             // Centered 3 Pagination Dots
             Row {
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: 7
 
                 // Dot 1: Page 1 (Weather) - ACTIVE
                 Rectangle {
-                    width: 18
-                    height: 5
-                    radius: 2.5
+                    width: 20
+                    height: 4
+                    radius: 2
                     color: "#38bdf8"
                     Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 }
 
                 // Dot 2: Page 2 (Control Center) - Clickable
                 Rectangle {
-                    width: 6
-                    height: 5
-                    radius: 2.5
-                    color: dot2Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.35)
+                    width: 5
+                    height: 4
+                    radius: 2
+                    color: dot2Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.24)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     MouseArea {
@@ -939,10 +960,10 @@ Item {
 
                 // Dot 3: Page 3 (System Info) - Clickable
                 Rectangle {
-                    width: 6
-                    height: 5
-                    radius: 2.5
-                    color: dot3Mouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.25)
+                    width: 5
+                    height: 4
+                    radius: 2
+                    color: dot3Mouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.24)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     MouseArea {
@@ -955,20 +976,19 @@ Item {
                 }
             }
 
-            // Right: Next Page Arrow Button (Control Center →)
+            // Right: Ghost Next Page Button (Control Center)
             Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                height: 24
-                width: nextRow.width + 16
-                radius: 12
-                color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.6)
-                border.width: 1
-                border.color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
-                scale: nextMouse.pressed ? 0.94 : (nextMouse.containsMouse ? 1.05 : 1.0)
+                height: 22
+                width: nextRow.width + 14
+                radius: 11
+                color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                border.width: nextMouse.containsMouse ? 1 : 0
+                border.color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : "transparent"
+                scale: nextMouse.pressed ? 0.94 : 1.0
                 Behavior on scale { NumberAnimation { duration: 120 } }
                 Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on border.color { ColorAnimation { duration: 120 } }
 
                 Row {
                     id: nextRow
@@ -980,7 +1000,7 @@ Item {
                         font.family: "Outfit"
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
-                        color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.8)
+                        color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -988,6 +1008,7 @@ Item {
                         width: 10
                         height: 10
                         source: root.arrowRightSvg
+                        opacity: nextMouse.containsMouse ? 1.0 : 0.65
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

@@ -1847,6 +1847,7 @@ DraggableWidget 1.0 DraggableWidget.qml
 LockscreenSection 1.0 LockscreenSection.qml
 LockscreenInspector 1.0 LockscreenInspector.qml
 WeatherSection 1.0 WeatherSection.qml
+WeatherAtmosphere 1.0 WeatherAtmosphere.qml
 IslandSection 1.0 IslandSection.qml
 WidgetsSection 1.0 WidgetsSection.qml
 DockSection 1.0 DockSection.qml
@@ -1935,6 +1936,7 @@ KeybindsView 1.0 KeybindsView.qml
 WifiNetworkDialog 1.0 WifiNetworkDialog.qml
 EthernetNetworkDialog 1.0 EthernetNetworkDialog.qml
 WeatherPage 1.0 WeatherPage.qml
+WeatherAtmosphere 1.0 WeatherAtmosphere.qml
 IslandBatteryIndicator 1.0 IslandBatteryIndicator.qml
 IslandMediaIndicators 1.0 IslandMediaIndicators.qml
 GlassRim 1.0 GlassRim.qml
