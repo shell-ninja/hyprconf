@@ -203,6 +203,8 @@ ShellRoot {
 
     function showTooltip() {
         root.pendingOpen = false
+        confirmWipeTimer.stop()
+        root.confirmWipe = false
         var targetScreen = root.findTargetScreen()
         if (targetScreen && overlay.screen !== targetScreen) {
             overlay.screen = targetScreen
@@ -236,6 +238,8 @@ ShellRoot {
         root.pendingOpen = false
         openFallbackTimer.stop()
         revealAnim.stop()
+        confirmWipeTimer.stop()
+        root.confirmWipe = false
         root.searchActive = false
         root.searchQuery = ""
         overlay.visible = false
@@ -275,6 +279,34 @@ ShellRoot {
         root.recomputeCounts(nextAll)
         root.rebuildFiltered()
         Quickshell.execDetached(["python3", root.quickpastePy, "--delete", String(entry.raw)])
+    }
+
+    property bool confirmWipe: false
+
+    Timer {
+        id: confirmWipeTimer
+        interval: 2600
+        repeat: false
+        onTriggered: root.confirmWipe = false
+    }
+
+    function wipeAllHistory() {
+        if (!root.confirmWipe) {
+            root.confirmWipe = true
+            confirmWipeTimer.restart()
+            return
+        }
+        confirmWipeTimer.stop()
+        root.confirmWipe = false
+        root.allItems = []
+        root.recomputeCounts([])
+        root.activeCategory = "all"
+        root.searchActive = false
+        root.searchQuery = ""
+        searchInput.text = ""
+        root.selectedIndex = 0
+        root.rebuildFiltered()
+        Quickshell.execDetached(["python3", root.quickpastePy, "--wipe"])
     }
 
     Component.onCompleted: {
@@ -639,6 +671,55 @@ ShellRoot {
                                             focusScope.forceActiveFocus()
                                         }
                                     }
+                                }
+                            }
+
+                            // Clear All Clipboard History Button (2-step click confirm)
+                            Rectangle {
+                                visible: root.allItems.length > 0
+                                implicitWidth: clearBtnRow.implicitWidth + 12
+                                implicitHeight: 22
+                                radius: 7
+                                color: root.confirmWipe
+                                    ? Theme.alpha(Theme.error, 0.24)
+                                    : (clearAllMouse.containsMouse ? Theme.alpha(Theme.error, 0.16) : Theme.glassCard)
+                                border.width: 1
+                                border.color: root.confirmWipe
+                                    ? Theme.alpha(Theme.error, 0.75)
+                                    : (clearAllMouse.containsMouse ? Theme.alpha(Theme.error, 0.45) : Theme.alpha(Theme.foreground, 0.08))
+
+                                Behavior on color { ColorAnimation { duration: 110 } }
+                                Behavior on border.color { ColorAnimation { duration: 110 } }
+
+                                Row {
+                                    id: clearBtnRow
+                                    anchors.centerIn: parent
+                                    spacing: 4
+
+                                    Image {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 11
+                                        height: 11
+                                        sourceSize: Qt.size(11, 11)
+                                        source: root.svgUri('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', (root.confirmWipe || clearAllMouse.containsMouse) ? Theme.error : Theme.alpha(Theme.foreground, 0.72))
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.confirmWipe ? "Confirm?" : "Clear All"
+                                        color: (root.confirmWipe || clearAllMouse.containsMouse) ? Theme.error : Theme.alpha(Theme.foreground, 0.76)
+                                        font.family: "Inter"
+                                        font.pixelSize: 10
+                                        font.weight: root.confirmWipe ? Font.DemiBold : Font.Medium
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: clearAllMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.wipeAllHistory()
                                 }
                             }
 

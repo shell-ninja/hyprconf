@@ -330,6 +330,30 @@ def get_all_history(raw_cliphist: str) -> list[dict]:
     return items
 
 
+def _count_categories(items: list[dict]) -> dict[str, int]:
+    """Count items per Quick Paste category."""
+    counts = {"all": len(items), "texts": 0, "links": 0, "numbers": 0, "emojis": 0, "others": 0}
+    for item in items:
+        cat = item.get("category", "others")
+        if cat in counts:
+            counts[cat] += 1
+    return counts
+
+
+def _update_cached_items(items: list[dict]) -> None:
+    """Persist updated items and counts into existing `STATE_FILE` when present."""
+    if not STATE_FILE.exists():
+        return
+    try:
+        existing = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        existing["items"] = items
+        existing["counts"] = _count_categories(items)
+        existing["timestamp"] = time.time()
+        atomic_write_json(STATE_FILE, existing)
+    except Exception:
+        pass
+
+
 def build_state_payload(
     cx: float,
     cy: float,
@@ -343,12 +367,6 @@ def build_state_payload(
     items: list[dict],
 ) -> dict:
     """Assemble serialized Quick Paste state with category counts."""
-    counts = {"all": len(items), "texts": 0, "links": 0, "numbers": 0, "emojis": 0, "others": 0}
-    for item in items:
-        cat = item.get("category", "others")
-        if cat in counts:
-            counts[cat] += 1
-
     return {
         "timestamp": time.time(),
         "cursorX": cx,
@@ -360,7 +378,7 @@ def build_state_payload(
         "monHeight": mh,
         "reserved": [float(v) for v in reserved[:4]],
         "targetClass": target.get("class", ""),
-        "counts": counts,
+        "counts": _count_categories(items),
         "items": items,
     }
 
@@ -453,21 +471,24 @@ def delete_entry(raw_line: str) -> int:
         return 1
 
     raw_list = run_cmd_raw(["cliphist", "list"], timeout=1.5)
-    items = get_all_history(raw_list)
-    if STATE_FILE.exists():
-        try:
-            existing = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-            counts = {"all": len(items), "texts": 0, "links": 0, "numbers": 0, "emojis": 0, "others": 0}
-            for item in items:
-                cat = item.get("category", "others")
-                if cat in counts:
-                    counts[cat] += 1
-            existing["items"] = items
-            existing["counts"] = counts
-            existing["timestamp"] = time.time()
-            atomic_write_json(STATE_FILE, existing)
-        except Exception:
-            pass
+    _update_cached_items(get_all_history(raw_list))
+    return 0
+
+
+def wipe_history() -> int:
+    """Clear all cliphist entries and reset cached Quick Paste state."""
+    try:
+        subprocess.run(
+            ["cliphist", "wipe"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=2.0,
+            check=False,
+        )
+    except Exception:
+        return 1
+
+    _update_cached_items([])
     return 0
 
 
@@ -564,6 +585,7 @@ def main() -> int:
     group.add_argument("--prepare", action="store_true", help="Snapshot cursor and all categorized clipboard items")
     group.add_argument("--paste", metavar="RAW_LINE", help="Decode cliphist entry and paste into target window")
     group.add_argument("--delete", metavar="RAW_LINE", help="Delete one cliphist entry from history")
+    group.add_argument("--wipe", action="store_true", help="Clear all cliphist clipboard history")
     args = parser.parse_args()
 
     if args.prepare:
@@ -571,6 +593,8 @@ def main() -> int:
         return 0
     if args.delete is not None:
         return delete_entry(args.delete)
+    if args.wipe:
+        return wipe_history()
     return paste_entry(args.paste)
 
 
