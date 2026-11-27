@@ -65,17 +65,6 @@ Item {
                 GradientStop { position: 1.0; color: root.isHorizontal ? Theme.alpha(fillLevel.effectiveColor, 0.56) : Theme.alpha(fillLevel.effectiveColor, 0.18) }
             }
 
-            // Luminous meniscus edge hairline
-            Rectangle {
-                visible: root.value > 2
-                x: root.isHorizontal ? Math.max(0, parent.width - 2) : 0
-                y: 0
-                width: root.isHorizontal ? 2 : parent.width
-                height: root.isHorizontal ? parent.height : 2
-                color: Qt.lighter(fillLevel.effectiveColor, 1.38)
-                opacity: 0.92
-            }
-
             Behavior on height {
                 enabled: !root.isHorizontal
                 NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
