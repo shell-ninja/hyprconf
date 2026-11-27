@@ -14,7 +14,7 @@ Item {
     property int configRevision: 0
     property int columns: 4
     property real spacing: 8
-    property real rowHeight: 48
+    property real rowHeight: 50
     property bool active: false
 
     readonly property var activeGridModel: {
@@ -287,13 +287,12 @@ Item {
                 xPositions[c] = c * (cw + sp)
             }
         } else if (vertCount === 2 && vertSliderCols[2] && vertSliderCols[3]) {
-            // Standard Classic obsidian layout: Toggles in col 0 & 1, Sliders in col 2 & 3
-            // Sleek vertical slider: 70px wide!
-            // 135 (toggle) + 10 + 135 (toggle) + 14 (middle gap) + 70 (slider) + 10 + 70 (slider) = 444px
-            var sliderW = 70
-            var toggleGap = 10
-            var middleGap = 14
-            var sliderGap = 10
+            // Sleek Futuristic HUD Layout: Toggles in col 0 & 1 (151px), Sliders in col 2 & 3 (58px)
+            // 151 + 8 + 151 + 10 + 58 + 8 + 58 = 444px
+            var sliderW = 58
+            var toggleGap = 8
+            var middleGap = 10
+            var sliderGap = 8
             var totalFixed = sliderW * 2 + toggleGap + middleGap + sliderGap
             var toggleW = Math.max(80, (totalW - totalFixed) / 2)
 
@@ -310,8 +309,8 @@ Item {
             xPositions[3] = xPositions[2] + sliderW + sliderGap
         } else {
             // Adaptive layout for arbitrary vertical slider positions
-            var sW = 70
-            var genSp = 10
+            var sW = 58
+            var genSp = 8
             var otherCount = 4 - vertCount
             var remainingW = totalW - (vertCount * sW) - (3 * genSp)
             var otherW = otherCount > 0 ? Math.max(80, remainingW / otherCount) : sW
@@ -415,7 +414,7 @@ Item {
                 }
             }
 
-            // ── TYPE: TOGGLE TILES ──────────────────────────────────────────
+            // ── TYPE: TOGGLE TILES (FUTURISTIC OBSIDIAN HUD GLASS) ──────────
             Loader {
                 anchors.fill: parent
                 active: gridCell.isItemEnabled && (itemData.type !== "slider" && itemData.id !== "brightness" && itemData.id !== "volume")
@@ -423,7 +422,7 @@ Item {
                     Rectangle {
                         id: tileCard
                         anchors.fill: parent
-                        radius: 14
+                        radius: 13
                         clip: true
 
                         readonly property string tileId: itemData.id || ""
@@ -436,6 +435,7 @@ Item {
                             if (tileId === "nightlight") return root.nightLightMode === "on"
                             if (tileId === "dnd") return root.dndActive
                             if (tileId === "performance") return root.perfMode === "performance"
+                            if (tileId === "gamemode") return root.systemMode === 1
                             if (tileId === "mute") return root.isMuted
                             return false
                         }
@@ -447,14 +447,16 @@ Item {
                         }
 
                         color: isTileActive
-                            ? (tileMouse.containsMouse ? Qt.lighter(Theme.accent, 1.07) : Theme.accent)
+                            ? Theme.alpha(Theme.accent, tileMouse.containsMouse ? 0.22 : 0.15)
                             : (isTileSemi
-                                ? Theme.alpha(Theme.accent, tileMouse.containsMouse ? 0.44 : 0.34)
-                                : (tileMouse.containsMouse ? Theme.mix(Theme.surface, Theme.accent, 0.14) : Theme.glassCard))
+                                ? Theme.alpha(Theme.secondary, tileMouse.containsMouse ? 0.20 : 0.14)
+                                : (tileMouse.containsMouse ? Theme.alpha(Theme.surface, 0.68) : Theme.alpha(Theme.surface, 0.44)))
 
-                        border.color: (isTileActive || isTileSemi)
-                            ? Theme.alpha(isTileActive ? Theme.foreground : Theme.accent, 0.28)
-                            : (tileMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.10))
+                        border.color: isTileActive
+                            ? Theme.alpha(Theme.accent, tileMouse.containsMouse ? 0.65 : 0.44)
+                            : (isTileSemi
+                                ? Theme.alpha(Theme.secondary, tileMouse.containsMouse ? 0.60 : 0.42)
+                                : (tileMouse.containsMouse ? Theme.alpha(Theme.accent, 0.28) : Theme.alpha(Theme.foreground, 0.07)))
                         border.width: 1
                         scale: tileMouse.pressed ? 0.96 : (tileMouse.containsMouse ? 1.015 : 1.0)
 
@@ -463,11 +465,13 @@ Item {
                         Behavior on border.color { ColorAnimation { duration: 140 } }
 
                         GlassRim {
-                            horizontalInset: 12
-                            peakOpacity: tileCard.isTileActive ? 1.45 : 0.85
+                            horizontalInset: 10
+                            peakOpacity: tileCard.isTileActive ? 0.85 : 0.40
                         }
 
-                        readonly property string strokeCol: tileCard.isTileActive ? Theme.background : Theme.foreground
+                        readonly property string strokeCol: tileCard.isTileActive
+                            ? Theme.accent
+                            : (tileCard.isTileSemi ? Theme.secondary : Theme.alpha(Theme.foreground, 0.78))
 
                         // Icon Resolver
                         readonly property string tileIconSvg: {
@@ -494,9 +498,7 @@ Item {
                             if (tileId === "caffeine") return "Caffeine"
                             if (tileId === "nightlight") return "Night Light"
                             if (tileId === "dnd") return "DND"
-                            if (tileId === "performance") {
-                                return root.perfMode === "performance" ? "Performance" : (root.perfMode === "balanced" ? "Balanced" : "Power-Saver")
-                            }
+                            if (tileId === "performance") return "Power"
                             if (tileId === "gamemode") return "Game Mode"
                             if (tileId === "mute") return "Mute"
                             if (tileId === "wallpaper") return "Wallpaper"
@@ -505,58 +507,104 @@ Item {
                         }
 
                         readonly property string tileSubtitle: {
-                            if (tileId === "caffeine") return root.caffeineActive ? "Awake" : "Idle On"
-                            if (tileId === "nightlight") return root.nightLightMode === "on" ? "Always On" : (root.nightLightMode === "scheduled" ? "Scheduled" : "Off")
-                            if (tileId === "bluetooth") return root.btActive ? "On" : "Off"
-                            if (tileId === "network") return root.networkConnected ? "Connected" : "Disconnected"
+                            if (tileId === "caffeine") return root.caffeineActive ? "Awake" : "Standby"
+                            if (tileId === "nightlight") return root.nightLightMode === "on" ? "Active" : (root.nightLightMode === "scheduled" ? "Auto" : "Off")
+                            if (tileId === "bluetooth") return root.btActive ? "Active" : "Off"
+                            if (tileId === "network") return root.networkConnected ? (root.networkType === "ethernet" ? "Wired" : (isWide ? "Connected" : root.networkName)) : "Off"
+                            if (tileId === "dnd") return root.dndActive ? "Silenced" : "Normal"
+                            if (tileId === "performance") {
+                                return root.perfMode === "performance" ? "Performance" : (root.perfMode === "balanced" ? "Balanced" : "Eco")
+                            }
+                            if (tileId === "gamemode") return root.systemMode === 1 ? "Active" : "Standard"
+                            if (tileId === "mute") return root.isMuted ? "Muted" : "Audio On"
                             return ""
                         }
 
-                        // Content Layout
-                        Row {
-                            anchors.centerIn: parent
-                            spacing: isWide ? 10 : 6
+                        // Top-right micro LED telemetry pip
+                        Rectangle {
+                            visible: !(isWide && tileId === "network")
+                            anchors.top: parent.top
+                            anchors.topMargin: 8
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            width: 5
+                            height: 5
+                            radius: 2.5
+                            color: tileCard.isTileActive
+                                ? Theme.accent
+                                : (tileCard.isTileSemi ? Theme.secondary : Theme.alpha(Theme.foreground, 0.14))
+                            Behavior on color { ColorAnimation { duration: 140 } }
+                        }
 
-                            Image {
-                                width: 16; height: 16
-                                source: tileCard.tileIconSvg
+                        // Left-aligned Icon Well + Dual-Line Telemetry Layout
+                        Row {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 9
+                            anchors.right: (isWide && tileId === "network") ? chevronBox.left : parent.right
+                            anchors.rightMargin: (isWide && tileId === "network") ? 4 : 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 9
+
+                            Rectangle {
+                                id: iconWell
+                                width: 28
+                                height: 28
+                                radius: 8
                                 anchors.verticalCenter: parent.verticalCenter
+                                color: tileCard.isTileActive
+                                    ? Theme.alpha(Theme.accent, 0.20)
+                                    : (tileCard.isTileSemi ? Theme.alpha(Theme.secondary, 0.20) : Theme.alpha(Theme.foreground, 0.06))
+                                Behavior on color { ColorAnimation { duration: 140 } }
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 14
+                                    height: 14
+                                    sourceSize: Qt.size(28, 28)
+                                    source: tileCard.tileIconSvg
+                                }
                             }
 
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(40, parent.width - iconWell.width - parent.spacing)
                                 spacing: 1
 
                                 Text {
                                     text: tileCard.tileTitle
                                     font.family: "Outfit"
-                                    font.pixelSize: isWide ? 12 : 11
-                                    font.weight: Font.Bold
-                                    color: tileCard.isTileActive ? Theme.background : Theme.foreground
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    color: (tileCard.isTileActive || tileCard.isTileSemi) ? Theme.foreground : Theme.alpha(Theme.foreground, 0.88)
                                     elide: Text.ElideRight
-                                    width: Math.min(implicitWidth, isWide ? (parent.parent.parent.width - 60) : (parent.parent.parent.width - 34))
+                                    width: parent.width
                                 }
 
                                 Text {
-                                    visible: tileCard.tileSubtitle.length > 0 && (isWide || tileCard.height >= 56)
+                                    visible: tileCard.tileSubtitle.length > 0
                                     text: tileCard.tileSubtitle
                                     font.family: "Outfit"
                                     font.pixelSize: 9
-                                    font.weight: Font.DemiBold
-                                    color: tileCard.isTileActive ? Theme.alpha(Theme.background, 0.8) : Theme.muted
+                                    font.weight: Font.Medium
+                                    color: tileCard.isTileActive
+                                        ? Theme.alpha(Theme.accent, 0.92)
+                                        : (tileCard.isTileSemi ? Theme.alpha(Theme.secondary, 0.92) : Theme.alpha(Theme.foreground, 0.45))
+                                    elide: Text.ElideRight
+                                    width: parent.width
                                 }
                             }
                         }
 
                         // Right chevron arrow for Network when wide
                         Rectangle {
+                            id: chevronBox
                             visible: isWide && tileId === "network"
                             anchors.right: parent.right
                             anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
                             width: 24; height: 24
                             radius: 12
-                            color: chevronMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.18) : "transparent"
+                            color: chevronMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
 
                             Image {
                                 anchors.centerIn: parent

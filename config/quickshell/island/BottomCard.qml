@@ -9,14 +9,14 @@ Rectangle {
 
     implicitWidth: 444
     implicitHeight: 155
-    radius: Theme.radiusCard
+    radius: 15
 
-    color: Theme.glassCard
-    border.color: Theme.alpha(Theme.foreground, 0.10)
+    color: Theme.alpha(Theme.surface, 0.44)
+    border.color: Theme.alpha(Theme.foreground, 0.08)
     border.width: 1
     clip: true
 
-    GlassRim { horizontalInset: 20; peakOpacity: 1.0 }
+    GlassRim { horizontalInset: 18; peakOpacity: 0.65 }
 
     signal openWeatherRequested()
 
@@ -215,39 +215,83 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 10
-        anchors.leftMargin: 14
-        anchors.rightMargin: 14
-        height: 24
+        anchors.topMargin: 8
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        height: 26
+
+        // Subtle hairline divider beneath tab bar
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: Theme.alpha(Theme.foreground, 0.06)
+        }
 
         // Left: Tabs & Badges
         Row {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: 12
 
             // Notifications Tab
             Item {
-                width: notifTabRow.width
-                height: notifTabRow.height
+                width: notifTabRow.width + 8
+                height: headerRow.height
                 anchors.verticalCenter: parent.verticalCenter
 
                 Row {
                     id: notifTabRow
-                    spacing: 6
+                    spacing: 5
                     anchors.centerIn: parent
 
                     Image {
-                        width: 14; height: 14; source: root.bellSvg; anchors.verticalCenter: parent.verticalCenter
+                        width: 12; height: 12; source: root.bellSvg; anchors.verticalCenter: parent.verticalCenter
+                        opacity: (root.currentTab === 0) ? 1.0 : 0.50
                     }
                     Text {
                         text: "Notifications"
                         font.family: "Outfit"
-                        font.pixelSize: 12
-                        font.weight: (root.currentTab === 0) ? Font.Bold : Font.Medium
-                        color: (root.currentTab === 0) ? Theme.foreground : Theme.muted
+                        font.pixelSize: 11
+                        font.weight: (root.currentTab === 0) ? Font.DemiBold : Font.Medium
+                        color: (root.currentTab === 0) ? Theme.foreground : Theme.alpha(Theme.foreground, 0.45)
                         anchors.verticalCenter: parent.verticalCenter
                     }
+
+                    // Notification Count Badge
+                    Rectangle {
+                        visible: root.hasNotifications
+                        height: 15
+                        width: countText.width + 8
+                        radius: 7.5
+                        color: Theme.alpha(Theme.accent, 0.18)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.accent, 0.35)
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            id: countText
+                            anchors.centerIn: parent
+                            text: root.notificationsList.length.toString()
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 9
+                            font.weight: Font.Bold
+                            color: Theme.accent
+                        }
+                    }
+                }
+
+                // Active underline bar
+                Rectangle {
+                    z: 2
+                    visible: root.currentTab === 0
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: notifTabRow.width
+                    height: 2
+                    radius: 1
+                    color: Theme.accent
                 }
 
                 MouseArea {
@@ -257,48 +301,40 @@ Rectangle {
                 }
             }
 
-            // Notification Count Badge
-            Rectangle {
-                visible: root.hasNotifications
-                height: 16
-                width: countText.width + 8
-                radius: 8
-                color: Theme.alpha(Theme.accent, 0.22)
-                anchors.verticalCenter: parent.verticalCenter
-
-                Text {
-                    id: countText
-                    anchors.centerIn: parent
-                    text: root.notificationsList.length.toString()
-                    font.family: "Outfit"
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                    color: Theme.accent
-                }
-            }
-
             // Media & Weather Tab
             Item {
-                width: mediaTabRow.width
-                height: mediaTabRow.height
+                width: mediaTabRow.width + 8
+                height: headerRow.height
                 anchors.verticalCenter: parent.verticalCenter
 
                 Row {
                     id: mediaTabRow
-                    spacing: 6
+                    spacing: 5
                     anchors.centerIn: parent
 
                     Image {
-                        width: 13; height: 13; source: root.hasMedia ? root.musicSvg : root.cloudSvg; anchors.verticalCenter: parent.verticalCenter
+                        width: 12; height: 12; source: root.hasMedia ? root.musicSvg : root.cloudSvg; anchors.verticalCenter: parent.verticalCenter
+                        opacity: (root.currentTab === 1) ? 1.0 : 0.50
                     }
                     Text {
                         text: root.hasMedia ? "Now Playing" : "Overview"
                         font.family: "Outfit"
-                        font.pixelSize: 12
-                        font.weight: (root.currentTab === 1) ? Font.Bold : Font.Medium
-                        color: (root.currentTab === 1) ? Theme.foreground : Theme.muted
+                        font.pixelSize: 11
+                        font.weight: (root.currentTab === 1) ? Font.DemiBold : Font.Medium
+                        color: (root.currentTab === 1) ? Theme.foreground : Theme.alpha(Theme.foreground, 0.45)
                         anchors.verticalCenter: parent.verticalCenter
                     }
+                }
+
+                Rectangle {
+                    z: 2
+                    visible: root.currentTab === 1
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: mediaTabRow.width
+                    height: 2
+                    radius: 1
+                    color: Theme.accent
                 }
 
                 MouseArea {
@@ -309,44 +345,49 @@ Rectangle {
             }
         }
 
-        // Right: Clear All / Weather Indicator
+        // Right: Clear All / Borderless Weather Telemetry Link
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: 6
 
             // Clear All Button (when on Notifications tab & has items)
             Rectangle {
                 visible: (root.currentTab === 0 && root.hasNotifications)
-                height: 22
-                width: 22
-                radius: 11
-                color: clearMouse.containsMouse ? Theme.alpha(Theme.error, 0.3) : Theme.alpha(Theme.surface, 0.8)
-                border.color: clearMouse.containsMouse ? Theme.error : Theme.alpha(Theme.foreground, 0.1)
+                height: 20
+                width: 20
+                radius: 10
+                color: clearMouse.containsMouse ? Theme.alpha(Theme.error, 0.25) : "transparent"
+                border.color: clearMouse.containsMouse ? Theme.alpha(Theme.error, 0.65) : "transparent"
                 border.width: 1
                 anchors.verticalCenter: parent.verticalCenter
 
-                Image { anchors.centerIn: parent; width: 12; height: 12; source: root.trashSvg }
+                Image {
+                    anchors.centerIn: parent
+                    width: 11; height: 11
+                    source: root.trashSvg
+                    opacity: clearMouse.containsMouse ? 1.0 : 0.58
+                }
 
                 MouseArea {
                     id: clearMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.clearAllNotifications()
+                    onClicked: root.handleClearAll()
                 }
             }
 
-            // Weather pill (Clickable to open Weather Page)
+            // Ghost Weather link (Clickable to open Weather Page)
             Rectangle {
                 height: 20
-                width: weatherRow.width + 16
+                width: weatherRow.width + 12
                 radius: 10
-                color: weatherMouse.containsMouse ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.surface, 0.8)
-                border.color: weatherMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
+                color: weatherMouse.containsMouse ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                border.color: weatherMouse.containsMouse ? Theme.alpha(Theme.accent, 0.42) : "transparent"
                 border.width: 1
                 anchors.verticalCenter: parent.verticalCenter
-                scale: weatherMouse.pressed ? 0.95 : (weatherMouse.containsMouse ? 1.04 : 1.0)
+                scale: weatherMouse.pressed ? 0.95 : 1.0
                 Behavior on scale { NumberAnimation { duration: 120 } }
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -354,12 +395,12 @@ Rectangle {
                 Row {
                     id: weatherRow
                     anchors.centerIn: parent
-                    spacing: 5
+                    spacing: 4
 
                     Image {
                         width: 11
                         height: 11
-                        source: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (weatherMouse.containsMouse ? Theme.accent : Theme.foreground) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>')
+                        source: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (weatherMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>')
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -369,7 +410,7 @@ Rectangle {
                         font.family: "Outfit"
                         font.pixelSize: 10
                         font.weight: Font.Medium
-                        color: weatherMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.85)
+                        color: weatherMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -408,8 +449,8 @@ Rectangle {
             height: implicitHeight
             radius: nested ? 10 : 12
             clip: true
-            color: itemHoverArea.containsMouse ? Theme.glassElevated : (nested ? Theme.alpha(Theme.background, 0.44) : Theme.glassWell)
-            border.color: itemHoverArea.containsMouse ? Theme.alpha(Theme.accent, 0.42) : Theme.alpha(Theme.foreground, nested ? 0.07 : 0.09)
+            color: itemHoverArea.containsMouse ? Theme.alpha(Theme.surface, 0.72) : Theme.alpha(Theme.background, 0.45)
+            border.color: itemHoverArea.containsMouse ? Theme.alpha(Theme.accent, 0.42) : Theme.alpha(Theme.foreground, nested ? 0.06 : 0.07)
             border.width: 1
             scale: itemHoverArea.pressed ? 0.985 : 1.0
 
@@ -933,14 +974,12 @@ Rectangle {
             }
         }
 
-        // Ambient media inner glass stage with subtle faded artwork backdrop
+        // Seamless embedded media canvas (eliminates inner boxed border)
         Rectangle {
             id: mediaStage
             anchors.fill: parent
-            radius: 13
-            color: Theme.glassWell
-            border.color: Theme.alpha(Theme.foreground, 0.08)
-            border.width: 1
+            radius: 11
+            color: "transparent"
             clip: true
 
             Image {
@@ -950,7 +989,7 @@ Rectangle {
                 sourceSize: Qt.size(256, 128)
                 asynchronous: true
                 cache: true
-                opacity: source.toString().length > 0 ? 0.16 : 0.0
+                opacity: source.toString().length > 0 ? 0.14 : 0.0
                 visible: opacity > 0.001
             }
 
@@ -958,21 +997,19 @@ Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.alpha(Theme.background, 0.35) }
-                    GradientStop { position: 0.55; color: Theme.alpha(Theme.background, 0.62) }
-                    GradientStop { position: 1.0; color: Theme.alpha(Theme.background, 0.78) }
+                    GradientStop { position: 0.0; color: Theme.alpha(Theme.background, 0.18) }
+                    GradientStop { position: 0.55; color: Theme.alpha(Theme.background, 0.45) }
+                    GradientStop { position: 1.0; color: Theme.alpha(Theme.background, 0.62) }
                 }
             }
-
-            GlassRim { horizontalInset: 14; peakOpacity: 0.65 }
 
             Row {
                 id: mediaLayoutRow
                 anchors.fill: parent
-                anchors.leftMargin: 7
-                anchors.rightMargin: 10
-                anchors.topMargin: 5
-                anchors.bottomMargin: 5
+                anchors.leftMargin: 4
+                anchors.rightMargin: 4
+                anchors.topMargin: 4
+                anchors.bottomMargin: 2
                 spacing: 10
 
                 Rectangle {
@@ -1051,18 +1088,16 @@ Rectangle {
                             id: transportRow
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
+                            spacing: 5
 
                             Rectangle {
                                 width: 24; height: 24; radius: 12
-                                color: prevMouse.containsMouse ? Theme.glassElevated : Theme.alpha(Theme.surface, 0.85)
-                                border.width: 1
-                                border.color: prevMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.09)
+                                color: prevMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.12) : "transparent"
                                 anchors.verticalCenter: parent.verticalCenter
                                 scale: prevMouse.pressed ? 0.90 : (prevMouse.containsMouse ? 1.06 : 1.0)
                                 Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
                                 Behavior on color { ColorAnimation { duration: 120 } }
-                                Image { anchors.centerIn: parent; width: 10; height: 10; source: root.prevSvg }
+                                Image { anchors.centerIn: parent; width: 10; height: 10; source: root.prevSvg; opacity: prevMouse.containsMouse ? 1.0 : 0.75 }
                                 MouseArea {
                                     id: prevMouse
                                     anchors.fill: parent
@@ -1081,7 +1116,7 @@ Rectangle {
                                 Behavior on color { ColorAnimation { duration: 120 } }
                                 Image {
                                     anchors.centerIn: parent
-                                    width: 12; height: 12
+                                    width: 11; height: 11
                                     source: mediaContainer.isPlaying ? root.pauseSvg : root.playSvg
                                 }
                                 MouseArea {
@@ -1095,14 +1130,12 @@ Rectangle {
 
                             Rectangle {
                                 width: 24; height: 24; radius: 12
-                                color: nextMouse.containsMouse ? Theme.glassElevated : Theme.alpha(Theme.surface, 0.85)
-                                border.width: 1
-                                border.color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.09)
+                                color: nextMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.12) : "transparent"
                                 anchors.verticalCenter: parent.verticalCenter
                                 scale: nextMouse.pressed ? 0.90 : (nextMouse.containsMouse ? 1.06 : 1.0)
                                 Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
                                 Behavior on color { ColorAnimation { duration: 120 } }
-                                Image { anchors.centerIn: parent; width: 10; height: 10; source: root.nextSvg }
+                                Image { anchors.centerIn: parent; width: 10; height: 10; source: root.nextSvg; opacity: nextMouse.containsMouse ? 1.0 : 0.75 }
                                 MouseArea {
                                     id: nextMouse
                                     anchors.fill: parent
@@ -1121,6 +1154,7 @@ Rectangle {
                         visible: mediaContainer.trackLength > 0
 
                         Text {
+                            id: elapsedTimeText
                             text: mediaContainer.formatMediaTime(mediaContainer.displayPosition)
                             font.family: "JetBrains Mono"
                             font.pixelSize: 9
@@ -1131,7 +1165,7 @@ Rectangle {
 
                         Item {
                             id: seekTrackHit
-                            width: Math.max(40, parent.width - 68)
+                            width: Math.max(40, parent.width - elapsedTimeText.implicitWidth - durationTimeText.implicitWidth - 12)
                             height: 11
                             anchors.verticalCenter: parent.verticalCenter
 
@@ -1170,6 +1204,7 @@ Rectangle {
                         }
 
                         Text {
+                            id: durationTimeText
                             text: mediaContainer.formatMediaTime(mediaContainer.trackLength)
                             font.family: "JetBrains Mono"
                             font.pixelSize: 9

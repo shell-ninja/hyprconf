@@ -220,6 +220,13 @@ Item {
         return res
     }
 
+    readonly property bool hasFooterSection: {
+        for (var i = 0; i < root.activeSections.length; i++) {
+            if (root.activeSections[i].id === "footer") return true
+        }
+        return false
+    }
+
     readonly property var gridConfigItems: {
         var _rev = root.controlCenterRevision
         if (root.controlCenterConfig && root.controlCenterConfig.grid && root.controlCenterConfig.grid.items && root.controlCenterConfig.grid.items.length > 0) {
@@ -288,38 +295,33 @@ Item {
             }
         }
 
-        // 7. Bottom Live Audio Spectrum Bar (Smoothly glides into place on hover when playing music)
+        // Fallback Spectrum Bar (only rendered here if Footer section is disabled; otherwise sits cleanly above Footer)
         Rectangle {
             id: bottomVisualizerBar
             width: parent.width
-            height: (root.isAudioPlaying && root.visualizerEnabled) ? 40 : 0
-            radius: 16
-            color: Theme.glassCard
-            border.color: Theme.alpha(Theme.accent, 0.35)
-            border.width: (root.isAudioPlaying && root.visualizerEnabled) ? 1 : 0
-            visible: (root.isAudioPlaying && root.visualizerEnabled)
+            height: (!root.hasFooterSection && root.isAudioPlaying && root.visualizerEnabled) ? 28 : 0
+            radius: 12
+            color: Theme.alpha(Theme.background, 0.42)
+            border.color: Theme.alpha(Theme.foreground, 0.07)
+            border.width: (!root.hasFooterSection && root.isAudioPlaying && root.visualizerEnabled) ? 1 : 0
+            visible: (!root.hasFooterSection && root.isAudioPlaying && root.visualizerEnabled)
             clip: true
 
-            GlassRim {
-                horizontalInset: 18
-                peakOpacity: 0.9
-            }
+            opacity: (!root.hasFooterSection && root.isAudioPlaying && root.visualizerEnabled) ? Math.min(1.0, Math.max(0.0, (root.animProgress - 0.25) / 0.75)) : 0.0
 
-            opacity: (root.isAudioPlaying && root.visualizerEnabled) ? Math.min(1.0, Math.max(0.0, (root.animProgress - 0.25) / 0.75)) : 0.0
-
-            Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
             AudioVisualizer {
                 anchors.centerIn: parent
-                active: root.active && root.isAudioPlaying && root.visualizerEnabled
+                active: root.active && !root.hasFooterSection && root.isAudioPlaying && root.visualizerEnabled
                 wingMode: "full"
                 barCount: root.visualizerBarCount
                 style: root.visualizerStyle
                 cavaValues: root.cavaBars
-                height: 26
-                barW: (root.visualizerStyle === "cava" ? 5.0 : 4.2)
-                gap: 3.8
+                height: 18
+                barW: (root.visualizerStyle === "cava" ? 4.0 : 3.2)
+                gap: 3.0
             }
         }
     }
@@ -352,8 +354,8 @@ Item {
         ProfileBanner {
             id: bannerInstance
             width: parent.width
-            implicitHeight: 100
-            height: 100
+            implicitHeight: 84
+            height: 84
             wallpaperTimestamp: root.wallpaperTimestamp
             onPowerClicked: root.powerClicked()
 
@@ -366,24 +368,19 @@ Item {
         }
     }
 
-    // 3. Color Palette / Theme Strip Component
+    // 3. Spectral Color Palette / Theme Variant Rail
     Component {
         id: paletteComponent
         Rectangle {
             id: variantStrip
             width: parent.width
-            implicitHeight: 26
-            height: 26
-            radius: 13
-            color: Theme.glassCard
-            border.color: Theme.alpha(Theme.foreground, 0.10)
+            implicitHeight: 28
+            height: 28
+            radius: 11
+            color: Theme.alpha(Theme.background, 0.44)
+            border.color: Theme.alpha(Theme.foreground, 0.07)
             border.width: 1
             clip: true
-
-            GlassRim {
-                horizontalInset: 14
-                peakOpacity: 0.75
-            }
 
             Row {
                 anchors.fill: parent
@@ -391,35 +388,35 @@ Item {
                 anchors.rightMargin: 6
                 spacing: 8
 
-                // Live 4-token wallpaper palette swatches
+                // Live 4-token wallpaper palette DNA pips
                 Row {
                     id: swatchRow
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
 
                     Repeater {
-                        model: [Theme.primary, Theme.secondary, Theme.tertiary, Theme.surface]
+                        model: [Theme.primary, Theme.secondary, Theme.tertiary, Theme.accent]
                         delegate: Rectangle {
-                            width: 10
-                            height: 10
-                            radius: 5
+                            width: 8
+                            height: 8
+                            radius: 4
                             color: modelData
                             border.width: 1
-                            border.color: Theme.alpha(Theme.foreground, 0.28)
+                            border.color: Theme.alpha(Theme.foreground, 0.22)
                             Behavior on color { ColorAnimation { duration: 220 } }
                         }
                     }
                 }
 
-                // Subtle separator
+                // Hairline separator
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 1
-                    height: 13
-                    color: Theme.alpha(Theme.foreground, 0.12)
+                    height: 12
+                    color: Theme.alpha(Theme.foreground, 0.08)
                 }
 
-                // 7 clickable harmony variant chips
+                // 7 sleek translucent HUD variant tabs
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - swatchRow.width - 17 - 8
@@ -432,11 +429,13 @@ Item {
                             readonly property bool isCurrent: activeVar === modelData.key
                             width: (parent.width - 6 * 3) / 7
                             height: 20
-                            radius: 10
+                            radius: 7
                             anchors.verticalCenter: parent.verticalCenter
                             color: isCurrent
-                                ? (root.pendingVariant === modelData.key ? Theme.alpha(Theme.primary, 0.72) : Theme.primary)
-                                : (varMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.10) : "transparent")
+                                ? Theme.alpha(Theme.accent, root.pendingVariant === modelData.key ? 0.12 : 0.16)
+                                : (varMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.07) : "transparent")
+                            border.width: isCurrent ? 1 : 0
+                            border.color: isCurrent ? Theme.alpha(Theme.accent, 0.42) : "transparent"
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Text {
@@ -445,8 +444,20 @@ Item {
                                 font.family: "Outfit"
                                 font.pixelSize: 10
                                 font.weight: isCurrent ? Font.DemiBold : Font.Medium
-                                color: isCurrent ? Theme.on_primary : Theme.alpha(Theme.foreground, varMouse.containsMouse ? 0.92 : 0.65)
+                                color: isCurrent ? Theme.accent : Theme.alpha(Theme.foreground, varMouse.containsMouse ? 0.88 : 0.56)
                                 Behavior on color { ColorAnimation { duration: 140 } }
+                            }
+
+                            // Crisp bottom laser accent dash on active variant
+                            Rectangle {
+                                visible: isCurrent
+                                width: 12
+                                height: 2
+                                radius: 1
+                                color: Theme.accent
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: -1
                             }
 
                             MouseArea {
@@ -494,9 +505,9 @@ Item {
             width: parent.width
             implicitHeight: height
             height: {
-                if (root.isAudioPlaying && root.visualizerEnabled) return 102
+                if (root.isAudioPlaying && root.visualizerEnabled) return 106
                 if (root.notificationList && root.notificationList.length > 0) return 144
-                return 138
+                return 126
             }
 
             Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -509,72 +520,93 @@ Item {
         }
     }
 
-    // 6. Footer Navigation Bar Component
+    // 6. Footer Navigation Bar (+ integrated Audio Spectrum strip above footer when playing)
     Component {
         id: footerComponent
         Item {
             width: parent.width
-            implicitHeight: 24
-            height: 24
+            implicitHeight: ((root.isAudioPlaying && root.visualizerEnabled) ? 36 : 0) + 22
 
-            // Left: Prev Page Button (← Weather, switches to 1st page)
-            Rectangle {
+            Column {
+                id: footerCol
                 anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                height: 24
-                width: weatherBtnRow.width + 16
-                radius: 12
-                color: weatherBtnMouse.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.6)
-                border.width: 1
-                border.color: weatherBtnMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
-                scale: weatherBtnMouse.pressed ? 0.94 : (weatherBtnMouse.containsMouse ? 1.05 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 120 } }
-                Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on border.color { ColorAnimation { duration: 120 } }
+                anchors.right: parent.right
+                anchors.top: parent.top
+                spacing: 8
 
-                Row {
-                    id: weatherBtnRow
+                // Sleek Audio Spectrum Bar positioned naturally above Footer navigation
+            Rectangle {
+                id: footerVizBar
+                width: parent.width
+                height: (root.isAudioPlaying && root.visualizerEnabled) ? 28 : 0
+                radius: 11
+                color: Theme.alpha(Theme.background, 0.42)
+                border.color: Theme.alpha(Theme.foreground, 0.07)
+                border.width: (root.isAudioPlaying && root.visualizerEnabled) ? 1 : 0
+                visible: (root.isAudioPlaying && root.visualizerEnabled)
+                clip: true
+
+                opacity: (root.isAudioPlaying && root.visualizerEnabled) ? Math.min(1.0, Math.max(0.0, (root.animProgress - 0.25) / 0.75)) : 0.0
+
+                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+                AudioVisualizer {
                     anchors.centerIn: parent
-                    spacing: 4
-
-                    Image {
-                        width: 10; height: 10
-                        source: root.arrowLeftSvg
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: "Weather"
-                        font.family: "Outfit"
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                        color: weatherBtnMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.8)
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: weatherBtnMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.navigateToWeather()
+                    active: root.active && root.isAudioPlaying && root.visualizerEnabled
+                    wingMode: "full"
+                    barCount: root.visualizerBarCount
+                    style: root.visualizerStyle
+                    cavaValues: root.cavaBars
+                    height: 18
+                    barW: (root.visualizerStyle === "cava" ? 4.0 : 3.2)
+                    gap: 3.0
                 }
             }
 
-            // Centered 3 Pagination Dots (1: Weather, 2: Control Center [Active], 3: System Info)
-            Row {
-                anchors.centerIn: parent
-                spacing: 8
+            Item {
+                id: footerNavRow
+                width: parent.width
+                height: 22
 
-                // Dot 1: Weather (Page 1) - Clickable
+                // Left: Ghost Prev Page Button (Weather)
                 Rectangle {
-                    width: 6; height: 5; radius: 2.5
-                    color: dot1Mouse.containsMouse ? "#38bdf8" : Theme.alpha(Theme.foreground, 0.25)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 22
+                    width: weatherBtnRow.width + 14
+                    radius: 11
+                    color: weatherBtnMouse.containsMouse ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                    border.width: weatherBtnMouse.containsMouse ? 1 : 0
+                    border.color: weatherBtnMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : "transparent"
+                    scale: weatherBtnMouse.pressed ? 0.94 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Row {
+                        id: weatherBtnRow
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Image {
+                            width: 10; height: 10
+                            source: root.arrowLeftSvg
+                            opacity: weatherBtnMouse.containsMouse ? 1.0 : 0.65
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: "Weather"
+                            font.family: "Outfit"
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            color: weatherBtnMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
 
                     MouseArea {
-                        id: dot1Mouse
+                        id: weatherBtnMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
@@ -582,21 +614,87 @@ Item {
                     }
                 }
 
-                // Dot 2: Control Center (Page 2) - ACTIVE
-                Rectangle {
-                    width: 18; height: 5; radius: 2.5
-                    color: Theme.accent
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                // Centered 3 Pagination Dots (1: Weather, 2: Control Center [Active], 3: System Info)
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 7
+
+                    // Dot 1: Weather (Page 1) - Clickable
+                    Rectangle {
+                        width: 5; height: 4; radius: 2
+                        color: dot1Mouse.containsMouse ? "#38bdf8" : Theme.alpha(Theme.foreground, 0.24)
+                        Behavior on color { ColorAnimation { duration: 150 } }
+
+                        MouseArea {
+                            id: dot1Mouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.navigateToWeather()
+                        }
+                    }
+
+                    // Dot 2: Control Center (Page 2) - ACTIVE
+                    Rectangle {
+                        width: 20; height: 4; radius: 2
+                        color: Theme.accent
+                        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    }
+
+                    // Dot 3: System Info (Page 3) - Clickable
+                    Rectangle {
+                        width: 5; height: 4; radius: 2
+                        color: dot3Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.24)
+                        Behavior on color { ColorAnimation { duration: 150 } }
+
+                        MouseArea {
+                            id: dot3Mouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.navigateToPage2()
+                        }
+                    }
                 }
 
-                // Dot 3: System Info (Page 3) - Clickable
+                // Right: Ghost Next Page Button (System)
                 Rectangle {
-                    width: 6; height: 5; radius: 2.5
-                    color: dot3Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.35)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 22
+                    width: nextRow.width + 14
+                    radius: 11
+                    color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                    border.width: nextMouse.containsMouse ? 1 : 0
+                    border.color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : "transparent"
+                    scale: nextMouse.pressed ? 0.94 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Row {
+                        id: nextRow
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Text {
+                            text: "System"
+                            font.family: "Outfit"
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Image {
+                            width: 10; height: 10
+                            source: root.arrowRightSvg
+                            opacity: nextMouse.containsMouse ? 1.0 : 0.65
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
 
                     MouseArea {
-                        id: dot3Mouse
+                        id: nextMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
@@ -604,50 +702,6 @@ Item {
                     }
                 }
             }
-
-            // Right: Next Page Arrow Button (→ System)
-            Rectangle {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                height: 24
-                width: nextRow.width + 16
-                radius: 12
-                color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.6)
-                border.width: 1
-                border.color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
-                scale: nextMouse.pressed ? 0.94 : (nextMouse.containsMouse ? 1.05 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 120 } }
-                Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                Row {
-                    id: nextRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    Text {
-                        text: "System"
-                        font.family: "Outfit"
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                        color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.8)
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Image {
-                        width: 10; height: 10
-                        source: root.arrowRightSvg
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: nextMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.navigateToPage2()
-                }
             }
         }
     }

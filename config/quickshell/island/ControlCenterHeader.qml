@@ -7,23 +7,23 @@ Rectangle {
     id: root
 
     implicitWidth: 444
-    implicitHeight: 36
-    radius: 14
-    color: Theme.glassCard
-    border.color: Theme.alpha(Theme.foreground, 0.10)
+    implicitHeight: 34
+    radius: 12
+    color: Theme.alpha(Theme.background, 0.48)
+    border.color: Theme.alpha(Theme.foreground, 0.07)
     border.width: 1
     clip: true
 
     GlassRim {
         horizontalInset: 14
-        peakOpacity: 0.85
+        peakOpacity: 0.60
     }
 
     function svgUrl(svgContent) {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
     }
 
-    readonly property string settingsSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>')
+    readonly property string settingsSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.alpha(Theme.foreground, 0.82) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>')
     readonly property string clockSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>')
 
     property string currentTime: "12:00"
@@ -113,18 +113,18 @@ Rectangle {
             // RAM load capsule
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                height: 22
-                width: ramText.implicitWidth + 16
-                radius: 11
-                color: Theme.alpha(Theme.accent, 0.14)
+                height: 20
+                width: ramText.implicitWidth + 14
+                radius: 10
+                color: Theme.alpha(Theme.accent, 0.12)
                 border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.35)
+                border.color: Theme.alpha(Theme.accent, 0.28)
 
                 Text {
                     id: ramText
                     anchors.centerIn: parent
                     text: root.ramString
-                    font.family: "Outfit"
+                    font.family: "JetBrains Mono"
                     font.pixelSize: 10
                     font.weight: Font.DemiBold
                     color: Theme.accent
@@ -134,12 +134,12 @@ Rectangle {
             // Settings button
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 26
-                height: 26
-                radius: 13
-                color: setMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.15) : Theme.alpha(Theme.surface, 0.60)
+                width: 24
+                height: 24
+                radius: 12
+                color: setMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.12) : "transparent"
                 border.width: 1
-                border.color: setMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : Theme.alpha(Theme.foreground, 0.10)
+                border.color: setMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : "transparent"
                 scale: setMouse.pressed ? 0.92 : (setMouse.containsMouse ? 1.05 : 1.0)
 
                 Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }

@@ -21,16 +21,16 @@ Item {
     signal sliderMoved(int newValue)
     signal iconClicked()
 
-    implicitWidth: isHorizontal ? 218 : 70
-    implicitHeight: isHorizontal ? 48 : 164
+    implicitWidth: isHorizontal ? 218 : 58
+    implicitHeight: isHorizontal ? 46 : 166
 
-    // Frosted glass slider track
+    // Futuristic Obsidian Glass HUD Slider Track
     Rectangle {
         id: track
         anchors.fill: parent
-        radius: root.isHorizontal ? Math.min(16, height / 2) : 20
-        color: Theme.glassElevated
-        border.color: trackMouse.containsMouse ? Theme.alpha(root.fillColor, 0.35) : Theme.alpha(Theme.foreground, 0.10)
+        radius: root.isHorizontal ? Math.min(14, height / 2) : 15
+        color: Theme.alpha(Theme.background, 0.56)
+        border.color: trackMouse.containsMouse ? Theme.alpha(root.fillColor, 0.45) : Theme.alpha(Theme.foreground, 0.08)
         border.width: 1
         clip: true
         scale: trackMouse.pressed ? 0.985 : 1.0
@@ -39,11 +39,11 @@ Item {
         Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
         GlassRim {
-            horizontalInset: root.isHorizontal ? 16 : 12
-            peakOpacity: 0.9
+            horizontalInset: root.isHorizontal ? 14 : 10
+            peakOpacity: 0.70
         }
 
-        // Filled level indicator (adapts: vertical grows upward from bottom; horizontal grows rightward from left)
+        // Holographic translucent level indicator with luminous meniscus cap
         Rectangle {
             id: fillLevel
             anchors.left: parent.left
@@ -54,16 +54,27 @@ Item {
             height: root.isHorizontal ? parent.height : parent.height * Math.max(0.0, Math.min(1.0, root.value / root.maxValue))
             width: root.isHorizontal ? parent.width * Math.max(0.0, Math.min(1.0, root.value / root.maxValue)) : parent.width
 
-            radius: root.isHorizontal ? Math.min(16, height / 2) : 20
-            opacity: 0.96
+            radius: root.isHorizontal ? Math.min(14, height / 2) : 15
             clip: true
+
+            readonly property color effectiveColor: root.isMuted ? Theme.muted : root.fillColor
 
             gradient: Gradient {
                 orientation: root.isHorizontal ? Gradient.Horizontal : Gradient.Vertical
-                GradientStop { position: 0.0; color: root.isMuted ? Theme.muted : Qt.lighter(root.fillColor, 1.10) }
-                GradientStop { position: 1.0; color: root.isMuted ? Theme.alpha(Theme.muted, 0.85) : root.fillColor }
+                GradientStop { position: 0.0; color: root.isHorizontal ? Theme.alpha(fillLevel.effectiveColor, 0.18) : Theme.alpha(fillLevel.effectiveColor, 0.56) }
+                GradientStop { position: 1.0; color: root.isHorizontal ? Theme.alpha(fillLevel.effectiveColor, 0.56) : Theme.alpha(fillLevel.effectiveColor, 0.18) }
             }
 
+            // Luminous meniscus edge hairline
+            Rectangle {
+                visible: root.value > 2
+                x: root.isHorizontal ? Math.max(0, parent.width - 2) : 0
+                y: 0
+                width: root.isHorizontal ? 2 : parent.width
+                height: root.isHorizontal ? parent.height : 2
+                color: Qt.lighter(fillLevel.effectiveColor, 1.38)
+                opacity: 0.92
+            }
 
             Behavior on height {
                 enabled: !root.isHorizontal
@@ -80,22 +91,28 @@ Item {
             id: iconBadge
             z: 10
             anchors.bottom: root.isHorizontal ? undefined : parent.bottom
-            anchors.bottomMargin: root.isHorizontal ? 0 : 10
+            anchors.bottomMargin: root.isHorizontal ? 0 : 9
             anchors.horizontalCenter: root.isHorizontal ? undefined : parent.horizontalCenter
             anchors.left: root.isHorizontal ? parent.left : undefined
             anchors.leftMargin: root.isHorizontal ? 10 : 0
             anchors.verticalCenter: root.isHorizontal ? parent.verticalCenter : undefined
 
-            width: root.isHorizontal ? 28 : 32
-            height: root.isHorizontal ? 28 : 32
+            width: root.isHorizontal ? 26 : 28
+            height: root.isHorizontal ? 26 : 28
             radius: width / 2
-            color: iconMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.15) : "transparent"
+            color: iconMouse.containsMouse
+                ? Theme.alpha(Theme.foreground, 0.16)
+                : (root.value > 8 ? Theme.alpha(Theme.background, 0.38) : "transparent")
+            border.width: root.value > 8 || iconMouse.containsMouse ? 1 : 0
+            border.color: iconMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.24) : Theme.alpha(Theme.foreground, 0.10)
+
+            Behavior on color { ColorAnimation { duration: 120 } }
 
             Image {
                 anchors.centerIn: parent
-                width: root.isHorizontal ? 15 : 18
-                height: root.isHorizontal ? 15 : 18
-                sourceSize: Qt.size(36, 36)
+                width: root.isHorizontal ? 14 : 15
+                height: root.isHorizontal ? 14 : 15
+                sourceSize: Qt.size(32, 32)
                 source: root.iconSvg
             }
 
@@ -119,12 +136,11 @@ Item {
             font.family: "Outfit"
             font.pixelSize: 11
             font.weight: Font.DemiBold
-            color: (fillLevel.width >= (horizontalTitle.x + horizontalTitle.width * 0.6)) ? Theme.background : Theme.foreground
+            color: Theme.foreground
             opacity: 0.92
-            Behavior on color { ColorAnimation { duration: 100 } }
         }
 
-        // Percentage value badge
+        // Crisp Percentage Readout
         Text {
             id: percentLabel
             anchors.top: root.isHorizontal ? undefined : parent.top
@@ -135,14 +151,11 @@ Item {
             anchors.verticalCenter: root.isHorizontal ? parent.verticalCenter : undefined
 
             text: root.isMuted ? "MUTE" : (root.value + "%")
-            font.family: "Outfit"
-            font.pixelSize: 12
+            font.family: "JetBrains Mono"
+            font.pixelSize: 10
             font.weight: Font.Bold
-            color: root.isHorizontal
-                ? ((fillLevel.width >= (percentLabel.x + percentLabel.width * 0.5)) ? Theme.background : Theme.foreground)
-                : ((fillLevel.height >= (parent.height - 28)) ? Theme.background : Theme.foreground)
-            opacity: 0.95
-            Behavior on color { ColorAnimation { duration: 100 } }
+            color: root.isMuted ? Theme.error : Theme.foreground
+            opacity: 0.92
         }
 
         // Mouse interaction across the slider track
