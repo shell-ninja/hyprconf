@@ -767,6 +767,7 @@ if [[ -f "$settings_dir/qmldir" ]]; then
     grep -q "PluginsSection" "$settings_dir/qmldir" || echo "PluginsSection 1.0 PluginsSection.qml" >> "$settings_dir/qmldir"
     grep -q "ControlCenterSection" "$settings_dir/qmldir" || echo "ControlCenterSection 1.0 ControlCenterSection.qml" >> "$settings_dir/qmldir"
     grep -q "WeatherAtmosphere" "$settings_dir/qmldir" || echo "WeatherAtmosphere 1.0 WeatherAtmosphere.qml" >> "$settings_dir/qmldir"
+    grep -q "CanvasPresetsModal" "$settings_dir/qmldir" || echo "CanvasPresetsModal 1.0 CanvasPresetsModal.qml" >> "$settings_dir/qmldir"
     if ! grep -q "BarSection" "$settings_dir/qmldir" && [[ -f "$settings_dir/BarSection.qml" ]]; then
         echo "BarSection 1.0 BarSection.qml" >> "$settings_dir/qmldir"
     fi
@@ -778,6 +779,8 @@ if [[ -f "$island_dir/qmldir" ]]; then
     grep -q "KeybindsView" "$island_dir/qmldir" || echo "KeybindsView 1.0 KeybindsView.qml" >> "$island_dir/qmldir"
     grep -q "WifiNetworkDialog" "$island_dir/qmldir" || echo "WifiNetworkDialog 1.0 WifiNetworkDialog.qml" >> "$island_dir/qmldir"
     grep -q "EthernetNetworkDialog" "$island_dir/qmldir" || echo "EthernetNetworkDialog 1.0 EthernetNetworkDialog.qml" >> "$island_dir/qmldir"
+    grep -q "BluetoothDialog" "$island_dir/qmldir" || echo "BluetoothDialog 1.0 BluetoothDialog.qml" >> "$island_dir/qmldir"
+    grep -q "AudioMixerDialog" "$island_dir/qmldir" || echo "AudioMixerDialog 1.0 AudioMixerDialog.qml" >> "$island_dir/qmldir"
     grep -q "WeatherPage" "$island_dir/qmldir" || echo "WeatherPage 1.0 WeatherPage.qml" >> "$island_dir/qmldir"
     grep -q "WeatherAtmosphere" "$island_dir/qmldir" || echo "WeatherAtmosphere 1.0 WeatherAtmosphere.qml" >> "$island_dir/qmldir"
     grep -q "MediaDownloaderView" "$island_dir/qmldir" || echo "MediaDownloaderView 1.0 MediaDownloaderView.qml" >> "$island_dir/qmldir"

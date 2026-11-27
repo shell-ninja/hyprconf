@@ -7,7 +7,7 @@ Item {
     id: root
 
     implicitWidth: 444
-    implicitHeight: Math.max((wifiDialog.isOpen || ethernetDialog.isOpen) ? 496 : 160, mainCol.implicitHeight)
+    implicitHeight: Math.max((wifiDialog.isOpen || ethernetDialog.isOpen || bluetoothDialog.isOpen || audioMixerDialog.isOpen) ? 496 : 160, mainCol.implicitHeight)
 
     property bool active: false
     signal powerClicked()
@@ -25,15 +25,24 @@ Item {
     property bool visualizerEnabled: true
     property string visualizerStyle: "wave"
     property int visualizerBarCount: 8
+    property bool showWeatherPage: true
+    property bool showStatusPage: true
+    property bool swapSidePages: false
     property real animProgress: 1.0
 
     property alias isWifiDialogOpen: wifiDialog.isOpen
     property alias isEthernetDialogOpen: ethernetDialog.isOpen
+    property alias isBluetoothDialogOpen: bluetoothDialog.isOpen
+    property alias isAudioMixerOpen: audioMixerDialog.isOpen
     property var profileBanner: null
-    function openWifiDialog() { ethernetDialog.close(); wifiDialog.open() }
+    function openWifiDialog() { ethernetDialog.close(); bluetoothDialog.close(); audioMixerDialog.close(); wifiDialog.open() }
     function closeWifiDialog() { wifiDialog.close() }
-    function openEthernetDialog() { wifiDialog.close(); ethernetDialog.open() }
+    function openEthernetDialog() { wifiDialog.close(); bluetoothDialog.close(); audioMixerDialog.close(); ethernetDialog.open() }
     function closeEthernetDialog() { ethernetDialog.close() }
+    function openBluetoothDialog() { wifiDialog.close(); ethernetDialog.close(); audioMixerDialog.close(); bluetoothDialog.open() }
+    function closeBluetoothDialog() { bluetoothDialog.close() }
+    function openAudioMixerDialog() { wifiDialog.close(); ethernetDialog.close(); bluetoothDialog.close(); audioMixerDialog.open() }
+    function closeAudioMixerDialog() { audioMixerDialog.close() }
 
     function svgUrl(svgContent) {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
@@ -490,6 +499,8 @@ Item {
             onMuteToggled: root.toggleMute()
             onOpenWifiDialogRequested: root.openWifiDialog()
             onOpenEthernetDialogRequested: root.openEthernetDialog()
+            onOpenBluetoothDialogRequested: root.openBluetoothDialog()
+            onOpenAudioMixerRequested: root.openAudioMixerDialog()
             onCycleSystemModeRequested: {
                 if (root.profileBanner && typeof root.profileBanner.cycleSystemMode === "function") {
                     root.profileBanner.cycleSystemMode()
@@ -569,8 +580,12 @@ Item {
                 width: parent.width
                 height: 22
 
-                // Left: Ghost Prev Page Button (Weather)
+                readonly property bool hasLeftWing: root.swapSidePages ? root.showStatusPage : root.showWeatherPage
+                readonly property bool hasRightWing: root.swapSidePages ? root.showWeatherPage : root.showStatusPage
+
+                // Left: Ghost Prev Page Button (Weather or System depending on wing order)
                 Rectangle {
+                    visible: footerNavRow.hasLeftWing
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     height: 22
@@ -596,7 +611,7 @@ Item {
                         }
 
                         Text {
-                            text: "Weather"
+                            text: root.swapSidePages ? "System" : "Weather"
                             font.family: "Outfit"
                             font.pixelSize: 10
                             font.weight: Font.DemiBold
@@ -610,19 +625,20 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.navigateToWeather()
+                        onClicked: root.swapSidePages ? root.navigateToPage2() : root.navigateToWeather()
                     }
                 }
 
-                // Centered 3 Pagination Dots (1: Weather, 2: Control Center [Active], 3: System Info)
+                // Centered Pagination Dots
                 Row {
                     anchors.centerIn: parent
                     spacing: 7
 
-                    // Dot 1: Weather (Page 1) - Clickable
+                    // Dot Left
                     Rectangle {
+                        visible: footerNavRow.hasLeftWing
                         width: 5; height: 4; radius: 2
-                        color: dot1Mouse.containsMouse ? "#38bdf8" : Theme.alpha(Theme.foreground, 0.24)
+                        color: dot1Mouse.containsMouse ? (root.swapSidePages ? Theme.accent : "#38bdf8") : Theme.alpha(Theme.foreground, 0.24)
                         Behavior on color { ColorAnimation { duration: 150 } }
 
                         MouseArea {
@@ -630,21 +646,22 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.navigateToWeather()
+                            onClicked: root.swapSidePages ? root.navigateToPage2() : root.navigateToWeather()
                         }
                     }
 
-                    // Dot 2: Control Center (Page 2) - ACTIVE
+                    // Dot Center: Control Center (Page 2) - ACTIVE
                     Rectangle {
                         width: 20; height: 4; radius: 2
                         color: Theme.accent
                         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     }
 
-                    // Dot 3: System Info (Page 3) - Clickable
+                    // Dot Right
                     Rectangle {
+                        visible: footerNavRow.hasRightWing
                         width: 5; height: 4; radius: 2
-                        color: dot3Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.24)
+                        color: dot3Mouse.containsMouse ? (root.swapSidePages ? "#38bdf8" : Theme.foreground) : Theme.alpha(Theme.foreground, 0.24)
                         Behavior on color { ColorAnimation { duration: 150 } }
 
                         MouseArea {
@@ -652,13 +669,14 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.navigateToPage2()
+                            onClicked: root.swapSidePages ? root.navigateToWeather() : root.navigateToPage2()
                         }
                     }
                 }
 
-                // Right: Ghost Next Page Button (System)
+                // Right: Ghost Next Page Button (System or Weather depending on wing order)
                 Rectangle {
+                    visible: footerNavRow.hasRightWing
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     height: 22
@@ -677,7 +695,7 @@ Item {
                         spacing: 4
 
                         Text {
-                            text: "System"
+                            text: root.swapSidePages ? "Weather" : "System"
                             font.family: "Outfit"
                             font.pixelSize: 10
                             font.weight: Font.DemiBold
@@ -698,7 +716,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.navigateToPage2()
+                        onClicked: root.swapSidePages ? root.navigateToWeather() : root.navigateToPage2()
                     }
                 }
             }
@@ -706,12 +724,24 @@ Item {
         }
     }
 
-    // ── WI-FI & ETHERNET NETWORK DIALOGUE OVERLAYS ───────────────────────────
+    // ── WI-FI, ETHERNET, BLUETOOTH & AUDIO MIXER OVERLAYS ────────────────────
     WifiNetworkDialog {
         id: wifiDialog
     }
 
     EthernetNetworkDialog {
         id: ethernetDialog
+    }
+
+    BluetoothDialog {
+        id: bluetoothDialog
+    }
+
+    AudioMixerDialog {
+        id: audioMixerDialog
+        onMasterVolumeUpdated: function(vol, muted) {
+            root.currentVolume = vol
+            root.isMuted = muted
+        }
     }
 }

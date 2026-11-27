@@ -80,6 +80,35 @@ Item {
     property real animProgress: 0.0
     property bool matrixStreamEnabled: false
 
+    // Compact Notch Pill Toggles (driven reactively from island.json)
+    property bool pillWorkspaces: true
+    property bool pillClock: true
+    property bool pillBattery: true
+    property bool pillVolume: true
+    property bool pillNotifications: true
+
+    function applyPillPrefs(raw) {
+        if (!raw || !raw.trim()) return
+        try {
+            var d = JSON.parse(raw.trim())
+            if (d.collapsed_pills) {
+                if (d.collapsed_pills.workspaces !== undefined) root.pillWorkspaces = Boolean(d.collapsed_pills.workspaces)
+                if (d.collapsed_pills.clock !== undefined) root.pillClock = Boolean(d.collapsed_pills.clock)
+                if (d.collapsed_pills.battery !== undefined) root.pillBattery = Boolean(d.collapsed_pills.battery)
+                if (d.collapsed_pills.volume !== undefined) root.pillVolume = Boolean(d.collapsed_pills.volume)
+                if (d.collapsed_pills.notifications !== undefined) root.pillNotifications = Boolean(d.collapsed_pills.notifications)
+            }
+        } catch(e) {}
+    }
+
+    FileView {
+        id: collapsedPillsWatcher
+        path: root.homeDir + "/.local/share/hyprconf/island.json"
+        watchChanges: true
+        onLoaded: root.applyPillPrefs(text())
+        onFileChanged: reload()
+    }
+
     // Hardware & Media Status
     property real currentVolume: 0.50
     property bool isDraggingVolume: false
@@ -521,6 +550,7 @@ Item {
                 // ── ZONE 1: RECESSED TABULAR WORKSPACE MATRIX ────────────────
                 Rectangle {
                     id: wsClusterPrism
+                    visible: root.pillWorkspaces
                     width: 124
                     height: 26
                     radius: 7
@@ -687,6 +717,7 @@ Item {
                     }
 
                     Item {
+                        visible: root.pillClock
                         width: prismClockRow.implicitWidth
                         height: 26
                         anchors.verticalCenter: parent.verticalCenter
@@ -798,6 +829,7 @@ Item {
 
                         // A. Interactive Volume Trigger + Inline Micro-Gauge
                         Item {
+                            visible: root.pillVolume
                             width: 36
                             height: 20
                             anchors.verticalCenter: parent.verticalCenter
@@ -861,7 +893,7 @@ Item {
                             width: 15
                             height: 15
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: !root.hasBattery || root.batteryPct < 0
+                            visible: root.pillBattery && (!root.hasBattery || root.batteryPct < 0)
 
                             Image {
                                 anchors.centerIn: parent
@@ -872,7 +904,7 @@ Item {
                         }
 
                         IslandBatteryIndicator {
-                            hasBattery: root.hasBattery
+                            hasBattery: root.hasBattery && root.pillBattery
                             batteryPct: root.batteryPct
                             batteryStatus: root.batteryStatus
                             isCharging: root.isCharging
@@ -882,6 +914,7 @@ Item {
 
                         // C. Notification Bell with Unread Badge
                         Item {
+                            visible: root.pillNotifications
                             width: (root.notificationCount > 0) ? 20 : 15
                             height: 18
                             anchors.verticalCenter: parent.verticalCenter
@@ -1021,6 +1054,7 @@ Item {
                 // 2. Workspaces with Western digits 1, 2, 3, 4, 5
                 Item {
                     id: wsClusterOrbital
+                    visible: root.pillWorkspaces
                     width: 128
                     height: 24
                     anchors.verticalCenter: parent.verticalCenter
@@ -1215,6 +1249,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
 
                     Text {
+                        visible: root.pillClock
                         text: root.timeString
                         font.family: "Outfit"
                         font.pixelSize: 12
@@ -1238,7 +1273,7 @@ Item {
 
                     // Laptop Battery Indicator beside the clock
                     IslandBatteryIndicator {
-                        hasBattery: root.hasBattery
+                        hasBattery: root.hasBattery && root.pillBattery
                         batteryPct: root.batteryPct
                         batteryStatus: root.batteryStatus
                         isCharging: root.isCharging
@@ -1251,6 +1286,7 @@ Item {
             // The Protruding Satellite Pearl (overlaps the top border right above active workspace!)
             Item {
                 id: orbitalPearl
+                visible: root.pillWorkspaces
                 z: 40
                 width: 8
                 height: 8
@@ -1499,6 +1535,7 @@ Item {
                 // ── Module 1: Celestial Workspace Cluster (Capsule 1) ───────
                 Rectangle {
                     id: wsClusterMinimal
+                    visible: root.pillWorkspaces
                     width: 136
                     height: 28
                     radius: 14
@@ -1644,6 +1681,7 @@ Item {
 
                         Text {
                             id: minimalClockText
+                            visible: root.pillClock
                             text: root.timeString + " • " + root.dayOfWeek
                             color: Theme.accent
                             font.family: "Outfit"
@@ -1661,7 +1699,7 @@ Item {
 
                         // Laptop Battery Indicator beside the clock
                         IslandBatteryIndicator {
-                            hasBattery: root.hasBattery
+                            hasBattery: root.hasBattery && root.pillBattery
                             batteryPct: root.batteryPct
                             batteryStatus: root.batteryStatus
                             isCharging: root.isCharging

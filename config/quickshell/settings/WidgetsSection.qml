@@ -247,6 +247,34 @@ Item {
 
                     Item { Layout.fillWidth: true }
 
+                    // Presets Export / Import Button
+                    Rectangle {
+                        width: widgetsPresetTxt.implicitWidth + 18
+                        height: 24
+                        radius: 12
+                        color: widgetsPresetMouse.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.background, 0.50)
+                        border.width: 1
+                        border.color: widgetsPresetMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+
+                        Text {
+                            id: widgetsPresetTxt
+                            anchors.centerIn: parent
+                            text: "Presets"
+                            color: widgetsPresetMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.85)
+                            font.family: "Outfit"
+                            font.pixelSize: 10
+                            font.weight: Font.Medium
+                        }
+
+                        MouseArea {
+                            id: widgetsPresetMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: widgetsPresetsModal.open()
+                        }
+                    }
+
                     // Reset Positions Button
                     Rectangle {
                         width: resetBtnText.implicitWidth + 16
@@ -1745,6 +1773,18 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    CanvasPresetsModal {
+        id: widgetsPresetsModal
+        domain: "widgets"
+        modalTitle: "Desktop Widgets Canvas Presets"
+        currentConfig: root.widgetsConfig
+        onApplyPreset: function(parsed) {
+            root.widgetsConfig = parsed
+            root.isDirty = false
+            root.saveWidgetsConfig()
         }
     }
 }

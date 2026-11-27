@@ -3,6 +3,18 @@
   "auto_hide": false,
   "style": "prism_blade",
   "matrix_stream": false,
+  "pages": {
+    "weather_enabled": true,
+    "status_enabled": true,
+    "swap_sides": false
+  },
+  "collapsed_pills": {
+    "workspaces": true,
+    "clock": true,
+    "battery": true,
+    "volume": true,
+    "notifications": true
+  },
   "visualizer": {
     "enabled": true,
     "bar_count": 16,

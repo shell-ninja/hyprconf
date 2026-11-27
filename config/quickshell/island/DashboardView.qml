@@ -22,6 +22,34 @@ Item {
     property var controlCenterConfig: null
     property int controlCenterRevision: 0
 
+    readonly property string homeDir: {
+        var h = Quickshell.env("HOME")
+        return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
+    }
+    property bool showWeatherPage: true
+    property bool showStatusPage: true
+    property bool swapSidePages: false
+
+    function applyIslandPagePrefs(raw) {
+        if (!raw || !raw.trim()) return
+        try {
+            var d = JSON.parse(raw.trim())
+            if (d.pages) {
+                if (d.pages.weather_enabled !== undefined) root.showWeatherPage = Boolean(d.pages.weather_enabled)
+                if (d.pages.status_enabled !== undefined) root.showStatusPage = Boolean(d.pages.status_enabled)
+                if (d.pages.swap_sides !== undefined) root.swapSidePages = Boolean(d.pages.swap_sides)
+            }
+        } catch(e) {}
+    }
+
+    FileView {
+        id: islandPagePrefsView
+        path: root.homeDir + "/.local/share/hyprconf/island.json"
+        watchChanges: true
+        onLoaded: root.applyIslandPagePrefs(text())
+        onFileChanged: reload()
+    }
+
     implicitWidth: {
         if (currentView === 2) return 960
         if (currentView === 3) return launcherView ? launcherView.preferredWidth : 880
@@ -78,10 +106,12 @@ Item {
                 }
             }
         } else if (root.currentView === 0) {
-            if (root.dashboardPage === 1 && (homePage.isWifiDialogOpen || homePage.isEthernetDialogOpen)) {
+            if (root.dashboardPage === 1 && (homePage.isWifiDialogOpen || homePage.isEthernetDialogOpen || homePage.isBluetoothDialogOpen || homePage.isAudioMixerOpen)) {
                 if (event.key === Qt.Key_Escape) {
                     if (homePage.isEthernetDialogOpen) homePage.closeEthernetDialog()
                     if (homePage.isWifiDialogOpen) homePage.closeWifiDialog()
+                    if (homePage.isBluetoothDialogOpen) homePage.closeBluetoothDialog()
+                    if (homePage.isAudioMixerOpen) homePage.closeAudioMixerDialog()
                     event.accepted = true
                     return true
                 }
@@ -102,24 +132,28 @@ Item {
                     return true
                 }
             }
+            var leftPage = root.swapSidePages ? 2 : 0
+            var leftEnabled = root.swapSidePages ? root.showStatusPage : root.showWeatherPage
+            var rightPage = root.swapSidePages ? 0 : 2
+            var rightEnabled = root.swapSidePages ? root.showWeatherPage : root.showStatusPage
             if (event.key === Qt.Key_Right) {
-                if (root.dashboardPage === 0) {
+                if (root.dashboardPage === leftPage) {
                     event.accepted = true
                     root.dashboardPage = 1
                     return true
-                } else if (root.dashboardPage === 1) {
+                } else if (root.dashboardPage === 1 && rightEnabled) {
                     event.accepted = true
-                    root.dashboardPage = 2
+                    root.dashboardPage = rightPage
                     return true
                 }
             } else if (event.key === Qt.Key_Left) {
-                if (root.dashboardPage === 2) {
+                if (root.dashboardPage === rightPage) {
                     event.accepted = true
                     root.dashboardPage = 1
                     return true
-                } else if (root.dashboardPage === 1) {
+                } else if (root.dashboardPage === 1 && leftEnabled) {
                     event.accepted = true
-                    root.dashboardPage = 0
+                    root.dashboardPage = leftPage
                     return true
                 }
             }
@@ -264,7 +298,7 @@ Item {
         visible: opacity > 0.001
         opacity: root.wantWeather ? 1.0 : 0.0
         scale: root.wantWeather ? 1.0 : 0.95
-        x: (root.dashboardPage === 0) ? 0 : -28
+        x: (root.dashboardPage === 0) ? 0 : (root.swapSidePages ? 28 : -28)
 
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -287,12 +321,15 @@ Item {
         controlCenterConfig: root.controlCenterConfig
         controlCenterRevision: root.controlCenterRevision
         wallpaperTimestamp: root.wallpaperTimestamp
+        showWeatherPage: root.showWeatherPage
+        showStatusPage: root.showStatusPage
+        swapSidePages: root.swapSidePages
         anchors.fill: parent
         active: root.active && root.currentView === 0 && root.dashboardPage === 1
         visible: opacity > 0.001
         opacity: (root.currentView === 0 && root.dashboardPage === 1) ? 1.0 : 0.0
         scale: (root.currentView === 0 && root.dashboardPage === 1) ? 1.0 : 0.95
-        x: (root.dashboardPage === 1) ? 0 : ((root.dashboardPage === 0) ? 28 : -28)
+        x: (root.dashboardPage === 1) ? 0 : (((root.dashboardPage === 0 && !root.swapSidePages) || (root.dashboardPage === 2 && root.swapSidePages)) ? 28 : -28)
 
         externalBrightness: root.systemBrightness
         externalVolume: root.systemVolume
@@ -342,7 +379,7 @@ Item {
         visible: opacity > 0.001
         opacity: root.wantStatus ? 1.0 : 0.0
         scale: root.wantStatus ? 1.0 : 0.95
-        x: (root.dashboardPage === 2) ? 0 : 28
+        x: (root.dashboardPage === 2) ? 0 : (root.swapSidePages ? -28 : 28)
 
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }

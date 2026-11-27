@@ -22,19 +22,19 @@
 ---
 
 ### 3. 🎨 Adobe-Style Visual Canvas Studio (Lockscreen & Desktop Widgets)
-- [ ] **Freeform WYSIWYG Editor**: Interactive drag-and-drop design canvas directly inside Quickshell Settings Studio.
-- [ ] **Granular Object Customization**:
+- [x] **Freeform WYSIWYG Editor**: Interactive drag-and-drop design canvas directly inside Quickshell Settings Studio.
+- [x] **Granular Object Customization**:
   - Live spatial controls: position $(x, y)$, sizing, alignment, and layering order (z-index).
   - Style properties: typography, obsidian glass rim opacity, accent blending, padding, and corner radius.
-- [ ] **Live Instant Preview**: Real-time rendering of lockscreen and desktop widget layouts prior to saving.
-- [ ] **Preset Export / Import**: Save and share custom canvas layouts as clean JSON templates.
+- [x] **Live Instant Preview**: Real-time rendering of lockscreen and desktop widget layouts prior to saving.
+- [x] **Preset Export / Import**: Save and share custom canvas layouts as clean JSON templates.
 
 ---
 
 ### 4. 🎛️ User-Curated Dynamic Island Composition
-- [ ] **Widget Slot Manager**: Let users select exactly what appears in their Island (weather, media, resource monitors, network, polkit, notifications).
-- [ ] **Page Ordering & Visibility Toggles**: Enable/disable and reorder carousel pages (Control Center, Weather, Status, Audio).
-- [ ] **Compact Notch Pill Selectors**: Custom rules for idle-notch indicators (e.g. choose between clock, active app icon, mini visualizer, or battery).
+- [x] **Widget Slot Manager**: Let users select exactly what appears in their Island (weather, media, resource monitors, network, polkit, notifications).
+- [x] **Page Ordering & Visibility Toggles**: Enable/disable and reorder carousel pages (Control Center, Weather, Status).
+- [x] **Compact Notch Pill Selectors**: Custom rules for idle-notch indicators (e.g. choose between workspaces, clock, volume gauge, battery/net, or notifications).
 
 ---
 

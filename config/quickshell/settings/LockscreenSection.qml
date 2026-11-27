@@ -375,6 +375,35 @@ Item {
                         }
                     }
 
+                    // Presets Export / Import Button
+                    Rectangle {
+                        height: 30
+                        radius: 15
+                        implicitWidth: presetsLockTxt.implicitWidth + 20
+                        color: presetsLockMouse.containsMouse ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.background, 0.45)
+                        border.width: 1
+                        border.color: presetsLockMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Text {
+                            id: presetsLockTxt
+                            anchors.centerIn: parent
+                            text: "Presets"
+                            color: presetsLockMouse.containsMouse ? Theme.accent : Theme.foreground
+                            font.family: "Outfit"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
+
+                        MouseArea {
+                            id: presetsLockMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: lockscreenPresetsModal.open()
+                        }
+                    }
+
                     // Clean Vertical Separator
                     Rectangle {
                         width: 1
@@ -546,14 +575,15 @@ Item {
 
                         // Vignette Overlay (only visible when vignette > 0)
                         Rectangle {
+                            id: lockVignetteOverlay
                             anchors.fill: parent
                             readonly property real vigVal: (window.config.backdrop && window.config.backdrop.vignette !== undefined) ? window.config.backdrop.vignette : 0.0
                             visible: vigVal > 0.001
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, vigVal * 0.40) }
+                                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, lockVignetteOverlay.vigVal * 0.40) }
                                 GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.0) }
                                 GradientStop { position: 0.6; color: Qt.rgba(0, 0, 0, 0.0) }
-                                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, vigVal * 0.60) }
+                                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, lockVignetteOverlay.vigVal * 0.60) }
                             }
                         }
                     }
@@ -2738,6 +2768,18 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    CanvasPresetsModal {
+        id: lockscreenPresetsModal
+        domain: "lockscreen"
+        modalTitle: "Lockscreen Canvas Presets"
+        currentConfig: window.config
+        onApplyPreset: function(parsed) {
+            window.config = parsed
+            window.markDirty()
+            window.applyAllChanges()
         }
     }
 }

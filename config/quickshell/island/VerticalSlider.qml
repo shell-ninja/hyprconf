@@ -16,10 +16,13 @@ Item {
     property string orientation: "vertical" // "vertical" | "horizontal" | "auto"
     property int colSpan: 1
     property int rowSpan: 3
+    property bool showMixerBadge: false
     readonly property bool isHorizontal: orientation === "horizontal" || (orientation !== "vertical" && (colSpan > rowSpan || width > height))
 
     signal sliderMoved(int newValue)
     signal iconClicked()
+    signal rightClicked()
+    signal mixerRequested()
 
     implicitWidth: isHorizontal ? 218 : 58
     implicitHeight: isHorizontal ? 46 : 166
@@ -154,6 +157,7 @@ Item {
             enabled: root.interactive
             hoverEnabled: true
             preventStealing: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
 
             function updateFromCoord(posX, posY) {
@@ -168,11 +172,48 @@ Item {
                 root.sliderMoved(newVal)
             }
 
-            onPressed: function(mouse) { updateFromCoord(mouse.x, mouse.y) }
+            onPressed: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                    root.rightClicked()
+                    return
+                }
+                updateFromCoord(mouse.x, mouse.y)
+            }
             onPositionChanged: function(mouse) {
-                if (pressed) {
+                if (pressed && (mouse.buttons & Qt.LeftButton)) {
                     updateFromCoord(mouse.x, mouse.y)
                 }
+            }
+        }
+
+        // Compact Mixer Trigger Badge (Volume slider)
+        Rectangle {
+            visible: root.showMixerBadge && !root.isHorizontal
+            z: 12
+            anchors.top: percentLabel.bottom
+            anchors.topMargin: 4
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 24
+            height: 14
+            radius: 7
+            color: mixerMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : Theme.alpha(Theme.background, 0.45)
+            border.width: 1
+            border.color: mixerMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+
+            Row {
+                anchors.centerIn: parent
+                spacing: 2
+                Rectangle { width: 2.5; height: 2.5; radius: 1.25; color: mixerMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.72) }
+                Rectangle { width: 2.5; height: 2.5; radius: 1.25; color: mixerMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.72) }
+                Rectangle { width: 2.5; height: 2.5; radius: 1.25; color: mixerMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.72) }
+            }
+
+            MouseArea {
+                id: mixerMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.mixerRequested()
             }
         }
 

@@ -32,6 +32,14 @@ Item {
     property int visualizerBarCount: 8
     property string visualizerStyle: "wave"
     property bool visualizerMoveOnHover: true
+    property bool showWeatherPage: true
+    property bool showStatusPage: true
+    property bool swapSidePages: false
+    property bool pillWorkspaces: true
+    property bool pillClock: true
+    property bool pillBattery: true
+    property bool pillVolume: true
+    property bool pillNotifications: true
 
     property bool localIslandDirty: false
     readonly property bool isDirty: localIslandDirty || (Boolean(ccSection) && ccSection.isDirty)
@@ -91,6 +99,18 @@ Item {
                         if (data.visualizer.style) root.visualizerStyle = data.visualizer.style
                         if (data.visualizer.move_to_bottom_on_hover !== undefined) root.visualizerMoveOnHover = data.visualizer.move_to_bottom_on_hover
                     }
+                    if (data.pages) {
+                        if (data.pages.weather_enabled !== undefined) root.showWeatherPage = Boolean(data.pages.weather_enabled)
+                        if (data.pages.status_enabled !== undefined) root.showStatusPage = Boolean(data.pages.status_enabled)
+                        if (data.pages.swap_sides !== undefined) root.swapSidePages = Boolean(data.pages.swap_sides)
+                    }
+                    if (data.collapsed_pills) {
+                        if (data.collapsed_pills.workspaces !== undefined) root.pillWorkspaces = Boolean(data.collapsed_pills.workspaces)
+                        if (data.collapsed_pills.clock !== undefined) root.pillClock = Boolean(data.collapsed_pills.clock)
+                        if (data.collapsed_pills.battery !== undefined) root.pillBattery = Boolean(data.collapsed_pills.battery)
+                        if (data.collapsed_pills.volume !== undefined) root.pillVolume = Boolean(data.collapsed_pills.volume)
+                        if (data.collapsed_pills.notifications !== undefined) root.pillNotifications = Boolean(data.collapsed_pills.notifications)
+                    }
                     root.isInitialized = true
                 } catch(e) {
                     console.log("[IslandSection] Error loading config.json:", e)
@@ -140,6 +160,18 @@ Item {
                 "bar_count": root.visualizerBarCount,
                 "style": root.visualizerStyle,
                 "move_to_bottom_on_hover": root.visualizerMoveOnHover
+            },
+            "pages": {
+                "weather_enabled": root.showWeatherPage,
+                "status_enabled": root.showStatusPage,
+                "swap_sides": root.swapSidePages
+            },
+            "collapsed_pills": {
+                "workspaces": root.pillWorkspaces,
+                "clock": root.pillClock,
+                "battery": root.pillBattery,
+                "volume": root.pillVolume,
+                "notifications": root.pillNotifications
             }
         }
         var ccPayload = (ccSection && typeof ccSection.getDraftPayload === "function")
@@ -1248,6 +1280,145 @@ Item {
                         onToggled: {
                             root.matrixStreamEnabled = checked
                             root.triggerAutoSave()
+                        }
+                    }
+                }
+            }
+
+            // ── Setting Card 1B: Carousel Pages & Compact Notch Pills ────────
+            SettingCard {
+                title: "Carousel Pages & Compact Notch Pills"
+                description: "Reorder or hide Dynamic Island dashboard wings and choose which telemetry pills show on the idle notch."
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Dashboard Wing Order"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: "Arrange Weather Forecast and System Metrics around your Control Center."; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 11 }
+                    }
+
+                    Row {
+                        spacing: 6
+                        Repeater {
+                            model: [
+                                { swap: false, label: "Weather · Home · System" },
+                                { swap: true, label: "System · Home · Weather" }
+                            ]
+                            Rectangle {
+                                height: 30
+                                implicitWidth: wingTxt.implicitWidth + 18
+                                radius: 8
+                                color: root.swapSidePages === modelData.swap ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
+                                border.width: 1
+                                border.color: root.swapSidePages === modelData.swap ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                                Text {
+                                    id: wingTxt
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    font.family: "Outfit"; font.pixelSize: 10
+                                    font.weight: root.swapSidePages === modelData.swap ? Font.DemiBold : Font.Medium
+                                    color: root.swapSidePages === modelData.swap ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.swapSidePages = modelData.swap
+                                        root.triggerAutoSave()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: Theme.alpha(Theme.foreground, 0.06) }
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Weather Forecast Wing"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: "Enable 7-day forecast & hourly outlook page beside Control Center."; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 11 }
+                    }
+                    CapsuleSwitch {
+                        checked: root.showWeatherPage
+                        onToggled: { root.showWeatherPage = checked; root.triggerAutoSave() }
+                    }
+                }
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "System Metrics Wing"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: "Enable CPU, RAM, GPU, and per-socket network monitor page."; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 11 }
+                    }
+                    CapsuleSwitch {
+                        checked: root.showStatusPage
+                        onToggled: { root.showStatusPage = checked; root.triggerAutoSave() }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: Theme.alpha(Theme.foreground, 0.06) }
+
+                Text { text: "Idle Notch Pills Visibility"; color: Theme.alpha(Theme.foreground, 0.78); font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.DemiBold }
+
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    Repeater {
+                        model: [
+                            { key: "workspaces", label: "Workspaces", val: root.pillWorkspaces },
+                            { key: "clock", label: "Clock & Day", val: root.pillClock },
+                            { key: "volume", label: "Volume Gauge", val: root.pillVolume },
+                            { key: "battery", label: "Battery / Net", val: root.pillBattery },
+                            { key: "notifications", label: "Notifications", val: root.pillNotifications }
+                        ]
+                        delegate: Rectangle {
+                            height: 30
+                            implicitWidth: pillLbl.implicitWidth + 24
+                            radius: 8
+                            color: modelData.val ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
+                            border.width: 1
+                            border.color: modelData.val ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 6
+                                Rectangle {
+                                    width: 6; height: 6; radius: 3
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: modelData.val ? Theme.accent : Theme.alpha(Theme.foreground, 0.25)
+                                }
+                                Text {
+                                    id: pillLbl
+                                    text: modelData.label
+                                    font.family: "Outfit"; font.pixelSize: 11
+                                    font.weight: modelData.val ? Font.DemiBold : Font.Medium
+                                    color: modelData.val ? Theme.accent : Theme.alpha(Theme.foreground, 0.70)
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (modelData.key === "workspaces") root.pillWorkspaces = !root.pillWorkspaces
+                                    else if (modelData.key === "clock") root.pillClock = !root.pillClock
+                                    else if (modelData.key === "volume") root.pillVolume = !root.pillVolume
+                                    else if (modelData.key === "battery") root.pillBattery = !root.pillBattery
+                                    else if (modelData.key === "notifications") root.pillNotifications = !root.pillNotifications
+                                    root.triggerAutoSave()
+                                }
+                            }
                         }
                     }
                 }

@@ -37,6 +37,8 @@ Item {
     signal muteToggled()
     signal openWifiDialogRequested()
     signal openEthernetDialogRequested()
+    signal openBluetoothDialogRequested()
+    signal openAudioMixerRequested()
     signal cycleSystemModeRequested()
 
     function svgUrl(svgContent) {
@@ -397,6 +399,7 @@ Item {
                         title: itemData.id === "brightness" ? "Brightness" : (itemData.id === "volume" ? "Volume" : (itemData.name || "Level"))
                         value: itemData.id === "brightness" ? root.currentBrightness : root.currentVolume
                         isMuted: itemData.id === "volume" ? root.isMuted : false
+                        showMixerBadge: itemData.id === "volume"
                         fillColor: itemData.id === "brightness" ? Theme.primary : Theme.accent
                         iconSvg: itemData.id === "brightness"
                             ? root.brightnessSvg
@@ -409,6 +412,14 @@ Item {
 
                         onIconClicked: {
                             if (itemData.id === "volume") root.muteToggled()
+                        }
+
+                        onRightClicked: {
+                            if (itemData.id === "volume") root.openAudioMixerRequested()
+                        }
+
+                        onMixerRequested: {
+                            if (itemData.id === "volume") root.openAudioMixerRequested()
                         }
                     }
                 }
@@ -522,7 +533,7 @@ Item {
 
                         // Top-right micro LED telemetry pip
                         Rectangle {
-                            visible: !(isWide && tileId === "network")
+                            visible: !(isWide && tileId === "network") && tileId !== "bluetooth"
                             anchors.top: parent.top
                             anchors.topMargin: 8
                             anchors.right: parent.right
@@ -540,8 +551,8 @@ Item {
                         Row {
                             anchors.left: parent.left
                             anchors.leftMargin: 9
-                            anchors.right: (isWide && tileId === "network") ? chevronBox.left : parent.right
-                            anchors.rightMargin: (isWide && tileId === "network") ? 4 : 14
+                            anchors.right: ((isWide && tileId === "network") || tileId === "bluetooth") ? chevronBox.left : parent.right
+                            anchors.rightMargin: ((isWide && tileId === "network") || tileId === "bluetooth") ? 4 : 14
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 9
 
@@ -595,10 +606,10 @@ Item {
                             }
                         }
 
-                        // Right chevron arrow for Network when wide
+                        // Right chevron arrow for Network (when wide) and Bluetooth
                         Rectangle {
                             id: chevronBox
-                            visible: isWide && tileId === "network"
+                            visible: (isWide && tileId === "network") || tileId === "bluetooth"
                             anchors.right: parent.right
                             anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
@@ -609,6 +620,7 @@ Item {
                             Image {
                                 anchors.centerIn: parent
                                 width: 12; height: 12
+                                sourceSize: Qt.size(24, 24)
                                 source: root.tintSvg(root.chevronRightRaw, tileCard.strokeCol)
                             }
 
@@ -618,7 +630,9 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    if (root.networkType === "ethernet") {
+                                    if (tileId === "bluetooth") {
+                                        root.openBluetoothDialogRequested()
+                                    } else if (root.networkType === "ethernet") {
                                         root.openEthernetDialogRequested()
                                     } else {
                                         root.openWifiDialogRequested()
@@ -631,8 +645,20 @@ Item {
                             id: tileMouse
                             anchors.fill: parent
                             hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            onClicked: function(mouse) {
+                                if (mouse.button === Qt.RightButton) {
+                                    if (tileId === "bluetooth") {
+                                        root.openBluetoothDialogRequested()
+                                    } else if (tileId === "mute") {
+                                        root.openAudioMixerRequested()
+                                    } else if (tileId === "network") {
+                                        if (root.networkType === "ethernet") root.openEthernetDialogRequested()
+                                        else root.openWifiDialogRequested()
+                                    }
+                                    return
+                                }
                                 if (tileId === "network") {
                                     if (root.networkType === "ethernet") {
                                         root.openEthernetDialogRequested()

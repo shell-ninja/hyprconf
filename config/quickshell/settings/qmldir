@@ -26,3 +26,4 @@ KeybindsSection 1.0 KeybindsSection.qml
 UpdateSection 1.0 UpdateSection.qml
 PluginsSection 1.0 PluginsSection.qml
 ControlCenterSection 1.0 ControlCenterSection.qml
+CanvasPresetsModal 1.0 CanvasPresetsModal.qml
