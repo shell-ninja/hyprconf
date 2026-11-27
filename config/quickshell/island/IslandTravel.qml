@@ -29,66 +29,61 @@ Item {
     height: 0
 
     // ── Pacing (milliseconds) ──────────────────────────────────────────────
-    readonly property int fadeOutDuration: 90
-    readonly property int reachCornerDuration: 200
-    readonly property int squeezeDuration: 170
-    readonly property int stretchDuration: 150
-    readonly property int fallDuration: 380
-    readonly property int impactDuration: 100
-    readonly property int hopDuration: 140
-    readonly property int dropBackDuration: 130
-    readonly property int settleBounceDuration: 190
-    readonly property int stretchHoldDuration: 300
-    readonly property int glideDuration: 360
-    readonly property int reformWobbleDuration: 170
-    readonly property int reformSettleDuration: 230
-    readonly property int fadeInDuration: 100
-    readonly property int departureImpactDuration: 90
-    readonly property int departureReboundDuration: 220
+    readonly property int fadeOutDuration: 75
+    readonly property int reachCornerDuration: 165
+    readonly property int squeezeDuration: 120
+    readonly property int stretchDuration: 125
+    readonly property int fallDuration: 310
+    readonly property int impactDuration: 85
+    readonly property int hopDuration: 115
+    readonly property int dropBackDuration: 105
+    readonly property int settleBounceDuration: 145
+    readonly property int stretchHoldDuration: 55
+    readonly property int glideDuration: 270
+    readonly property int reformWobbleDuration: 135
+    readonly property int reformSettleDuration: 190
+    readonly property int fadeInDuration: 90
+    readonly property int departureImpactDuration: 75
+    readonly property int departureReboundDuration: 165
 
     // ── Water-drop proportions ─────────────────────────────────────────────
     // Horizontal reach along the bezel.
-    readonly property real stretchFactor: 1.35
+    readonly property real stretchFactor: 1.32
     // Thickness of the stretched pill / drip.
-    readonly property real thicknessFactor: 0.8
+    readonly property real thicknessFactor: 0.78
     // Ball diameter, relative to the resting island height.
-    readonly property real ballFactor: 1.7
+    readonly property real ballFactor: 1.58
     // Drip width, relative to the resting island height.
-    readonly property real dropWidthFactor: 0.9
+    readonly property real dropWidthFactor: 0.84
     // Drip length, relative to the resting island height.
-    readonly property real dropLengthFactor: 4.2
-    // Extra elongation during the fall (speed stretch).
-    readonly property real fallStretchFactor: 1.25
-    // Arrival squash: the ball stretches only slightly wider than itself, the
-    // way a gel bead flattens a little when it lands.
-    readonly property real splashWidthFactor: 1.28
-    readonly property real splashHeightFactor: 0.86
-    // Bouncy impacts: on contact the ball over-squashes, then rebounds back
-    // through neutral into the held shape. Departure hits the bezel first.
-    readonly property real departureImpactWidthFactor: 1.3
-    readonly property real departureImpactHeightFactor: 0.78
-    readonly property real arrivalImpactWidthFactor: 1.42
-    readonly property real arrivalImpactHeightFactor: 0.7
-    // Second bounce: the ball lifts off the destination surface, drops back
-    // and squashes again, less than the first time.
-    readonly property real hopFactor: 0.4
-    readonly property real contactWidthFactor: 1.34
-    readonly property real contactHeightFactor: 0.76
-    // Final reform: the pill overshoots wide/flat, then narrow/tall, before it
-    // settles exactly on the resting shape.
-    readonly property real reformWideWidthFactor: 1.09
-    readonly property real reformWideHeightFactor: 0.8
-    readonly property real reformTallWidthFactor: 0.965
-    readonly property real reformTallHeightFactor: 1.15
+    readonly property real dropLengthFactor: 3.6
+    // Extra elongation during the high-velocity bezel streak.
+    readonly property real fallStretchFactor: 1.28
+    // Arrival squash: the ball flattens softly against the opposite bezel.
+    readonly property real splashWidthFactor: 1.26
+    readonly property real splashHeightFactor: 0.85
+    // Bouncy impacts: kinetic over-squash before elastic rebound.
+    readonly property real departureImpactWidthFactor: 1.32
+    readonly property real departureImpactHeightFactor: 0.76
+    readonly property real arrivalImpactWidthFactor: 1.44
+    readonly property real arrivalImpactHeightFactor: 0.68
+    // Second bounce: physical lift-off from the destination surface and soft contact.
+    readonly property real hopFactor: 0.42
+    readonly property real contactWidthFactor: 1.30
+    readonly property real contactHeightFactor: 0.78
+    // Final reform: damped harmonic wide/flat -> narrow/tall oscillation into rest.
+    readonly property real reformWideWidthFactor: 1.08
+    readonly property real reformWideHeightFactor: 0.82
+    readonly property real reformTallWidthFactor: 0.97
+    readonly property real reformTallHeightFactor: 1.13
 
     // ── Motion trail (velocity smear) ──────────────────────────────────────
-    // Offset, in pixels, that the ghost echoes trail behind the body, plus the
-    // overall strength (0..1). Sampled from the body's own motion.
+    // Frame-rate independent offset (in px) and normalized strength (0..1).
     property real trailX: 0
     property real trailY: 0
     property real trailStrength: 0
-    readonly property real trailMaxLength: 34
-    // Low-pass velocity state (internal).
+    readonly property real trailMaxLength: 42
+    // Low-pass velocity state in px/sec (internal).
     property real _velX: 0
     property real _velY: 0
     property real _lastX: 0
@@ -375,25 +370,27 @@ Item {
         controller.finished(controller.targetBottom)
     }
 
-    // Samples the body's motion every frame and converts it into a trailing
-    // offset plus a strength value. Ghost echoes rendered behind the body use
-    // the offset; fainter, further echoes sell the smear.
-    function sampleTravel() {
+    // Samples the body's motion every compositor frame (delta-time normalized)
+    // so the liquid wake behaves consistently on 60Hz, 120Hz, and 144Hz panels.
+    function sampleTravel(dtSeconds) {
+        var dt = (dtSeconds && dtSeconds > 0.0005 && dtSeconds < 0.1) ? dtSeconds : (1.0 / 60.0)
         var dx = controller.bodyX - controller._lastX
         var dy = controller.bodyY - controller._lastY
         controller._lastX = controller.bodyX
         controller._lastY = controller.bodyY
 
-        // Low-pass filter so the smear follows the gesture, not frame jitter.
-        controller._velX = controller._velX * 0.6 + dx * 0.4
-        controller._velY = controller._velY * 0.6 + dy * 0.4
+        var vx = dx / dt
+        var vy = dy / dt
+        var blend = 1.0 - Math.exp(-dt * 28.0)
+        controller._velX = controller._velX + (vx - controller._velX) * blend
+        controller._velY = controller._velY + (vy - controller._velY) * blend
 
         var mag = Math.sqrt(controller._velX * controller._velX
                             + controller._velY * controller._velY)
 
-        if (mag < 0.15) {
-            // Motion stopped: fade the smear out instead of snapping it.
-            controller.trailStrength *= 0.72
+        if (mag < 25.0) {
+            var decay = Math.exp(-dt * 18.0)
+            controller.trailStrength *= decay
             if (controller.trailStrength < 0.01) {
                 controller.trailStrength = 0
                 controller.trailX = 0
@@ -402,18 +399,18 @@ Item {
             return
         }
 
-        var len = Math.min(controller.trailMaxLength, mag * 2.6)
+        // Normalize visual streak (peaks around ~2400 px/sec on vertical dash)
+        var len = Math.min(controller.trailMaxLength, mag * 0.018)
         controller.trailX = -controller._velX / mag * len
         controller.trailY = -controller._velY / mag * len
-        var target = Math.min(1, mag / 16)
-        controller.trailStrength = controller.trailStrength * 0.55 + target * 0.45
+        var target = Math.min(1.0, mag / 1100.0)
+        var sBlend = 1.0 - Math.exp(-dt * 24.0)
+        controller.trailStrength = controller.trailStrength + (target - controller.trailStrength) * sBlend
     }
 
-    Timer {
-        interval: 16
-        repeat: true
+    FrameAnimation {
         running: controller.running
-        onTriggered: controller.sampleTravel()
+        onTriggered: controller.sampleTravel(frameTime)
     }
 
     // ── Timeline ───────────────────────────────────────────────────────────
@@ -828,43 +825,43 @@ Item {
         }
 
         // ── Phase 6 · glide home and reform ───────────────────────────────
-        // The blob slides to the destination centre while it stretches into a
-        // slightly over-wide, over-flat pill.
+        // The blob jets along the bezel to the destination centre while stretching
+        // into an aerodynamic slightly-flat pill before damped surface wobble.
         ParallelAnimation {
             NumberAnimation {
                 target: controller
                 property: "bodyX"
                 to: controller.wideX
                 duration: controller.glideDuration
-                easing.type: Easing.InOutCubic
+                easing.type: Easing.InOutQuart
             }
             NumberAnimation {
                 target: controller
                 property: "bodyY"
                 to: controller.wideY
                 duration: controller.glideDuration
-                easing.type: Easing.InOutCubic
+                easing.type: Easing.InOutQuart
             }
             NumberAnimation {
                 target: controller
                 property: "bodyWidth"
                 to: controller.wideW
                 duration: controller.glideDuration
-                easing.type: Easing.InOutCubic
+                easing.type: Easing.InOutQuart
             }
             NumberAnimation {
                 target: controller
                 property: "bodyHeight"
                 to: controller.wideH
                 duration: controller.glideDuration
-                easing.type: Easing.InOutCubic
+                easing.type: Easing.InOutQuart
             }
             NumberAnimation {
                 target: controller
                 property: "bodyRadius"
                 to: controller.wideR
                 duration: controller.glideDuration
-                easing.type: Easing.InOutCubic
+                easing.type: Easing.InOutQuart
             }
         }
 

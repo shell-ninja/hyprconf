@@ -32,27 +32,30 @@ Item {
     height: animatedHeight
     clip: false
 
-    // Main Obsidian Shape with Bezel Adaptation
+    // Main Obsidian Shape with Futuristic Liquid & Photonic Travel Wake
     Item {
         id: shapeClipContainer
         anchors.fill: parent
 
-        // Motion blur: offset copies of the body, fading with distance, drawn
-        // behind the glass body. They trail the motion sampled by IslandTravel
-        // and vanish again once the body slows down.
+        // Photonic Ghost Wake: tapered obsidian-accent echoes with luminous rim
+        // following velocity vector behind the travelling droplet.
         Repeater {
-            model: 4
+            model: 6
 
             Rectangle {
                 required property int index
-                readonly property real fraction: (index + 1) / 5
+                readonly property real fraction: (index + 1) / 6.0
+                readonly property real decay: 1.0 - (index / 6.0)
 
                 anchors.fill: parent
-                z: -1
-                visible: root.trailStrength > 0.02
-                color: root.fillColor
-                opacity: root.trailStrength * (0.26 - index * 0.05)
+                z: -1 - index
+                visible: root.trailStrength > 0.015
+                color: Theme.mix(root.fillColor, Theme.accent, 0.24 * decay)
+                border.width: 1
+                border.color: Theme.alpha(Theme.accent, 0.42 * decay * root.trailStrength)
+                opacity: root.trailStrength * (0.28 * decay * decay + 0.04)
                 radius: bgCard.radius
+                scale: 1.0 - (0.045 * (index + 1) * root.trailStrength)
                 transform: Translate {
                     x: root.trailX * fraction
                     y: root.trailY * fraction
@@ -60,16 +63,32 @@ Item {
             }
         }
 
+        // Subtle outer ambient plasma aura active only while kinetic travel occurs
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -3
+            z: -1
+            visible: root.travelling && root.trailStrength > 0.02
+            radius: bgCard.radius + 3
+            color: "transparent"
+            border.width: 1.5
+            border.color: Theme.alpha(Theme.accent, 0.28 * root.trailStrength)
+        }
+
         Rectangle {
             id: bgCard
-            color: root.fillColor
+            color: root.travelling
+                ? Theme.mix(root.fillColor, Theme.surface, 0.18 + 0.22 * root.trailStrength)
+                : root.fillColor
             border.color: {
+                if (root.travelling) return Theme.mix(Theme.alpha(Theme.accent, 0.62), Theme.accent, root.trailStrength)
                 if (root.isExpanded) return root.strokeColor
                 if (root.islandStyle === "minimal_rail") return Theme.alpha(Theme.foreground, 0.16)
                 if (root.islandStyle === "orbital") return Theme.alpha(Theme.accent, 0.55)
                 return Theme.alpha(Theme.accent, 0.44)
             }
             border.width: {
+                if (root.travelling) return 1.2 + (root.trailStrength * 0.9)
                 if (root.isExpanded) return root.strokeWidth
                 if (root.islandStyle === "minimal_rail") return 1.0
                 if (root.islandStyle === "orbital") return 1.2
@@ -77,6 +96,7 @@ Item {
             }
 
             anchors.fill: parent
+            clip: true
 
             radius: {
                 if (root.travelling) return root.travelRadius
@@ -91,6 +111,21 @@ Item {
             Behavior on radius {
                 enabled: !root.travelling
                 NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            }
+
+            // Liquid Obsidian Internal Meniscus Specular Highlight (only in droplet flight)
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1.5
+                radius: Math.max(0, bgCard.radius - 1.5)
+                visible: root.travelling
+                opacity: root.travelling ? (0.45 + 0.45 * root.trailStrength) : 0.0
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0.0; color: Theme.alpha("#ffffff", 0.20) }
+                    GradientStop { position: 0.35; color: Theme.alpha(Theme.accent, 0.10) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
             }
         }
     }
