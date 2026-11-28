@@ -1103,7 +1103,7 @@ Item {
             borderWidth: 1.6
             spotRadius: 220
             proximityMargin: 14
-            glowColor: Theme.foreground
+            glowColor: Theme.primary
         }
 
         Rectangle {

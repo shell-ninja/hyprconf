@@ -312,7 +312,7 @@ Item {
             borderWidth: 1.5
             spotRadius: 200
             proximityMargin: 14
-            glowColor: Theme.foreground
+            glowColor: Theme.primary
         }
     }
 

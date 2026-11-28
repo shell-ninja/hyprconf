@@ -22,7 +22,7 @@ Rectangle {
         borderWidth: 1.5
         spotRadius: 150
         proximityMargin: 24
-        glowColor: Theme.foreground
+        glowColor: Theme.primary
     }
 
     // Specular top rim hairline

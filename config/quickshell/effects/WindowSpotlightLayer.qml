@@ -14,17 +14,32 @@ Scope {
 
     property int borderSize: 2
     property int roundingSize: 14
-    property color glowColor: "#ffffff"
+    property color glowColor: "#64aac4"
     property real cursorX: -9999
     property real cursorY: -9999
     property bool hasCursor: false
     property int _refreshTick: 0
+    readonly property bool windowSpotlightEnabled: SpotlightConfig.hyprWindows
+
+    onWindowSpotlightEnabledChanged: {
+        if (!windowSpotlightEnabled) {
+            root.hasCursor = false
+            root.cursorX = -9999
+            root.cursorY = -9999
+        } else {
+            Hyprland.refreshToplevels()
+            root._refreshTick++
+        }
+    }
 
     function parseThemeColors(raw) {
         if (!raw || !raw.trim()) return
         try {
             var c = JSON.parse(raw.trim())
-            if (c.foreground) root.glowColor = c.foreground
+            if (c.primary) root.glowColor = c.primary
+            else if (c.accent) root.glowColor = c.accent
+            else if (c.active_border_color) root.glowColor = c.active_border_color
+            else if (c.foreground) root.glowColor = c.foreground
         } catch (e) {}
     }
 
@@ -58,11 +73,11 @@ Scope {
         onLoaded: root.parseConfigsLua(text())
     }
 
-    // Persistent UNIX-socket cursor watcher (zero forks, ~0.0% idle CPU)
+    // Persistent UNIX-socket cursor watcher (zero forks, ~0.0% idle CPU; stopped when disabled)
     Process {
         id: cursorWatchProc
         command: ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/window-cursor-watch.py"]
-        running: true
+        running: root.windowSpotlightEnabled
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: function(line) {
@@ -94,7 +109,7 @@ Scope {
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
-            if (!ev || !ev.name) return
+            if (!root.windowSpotlightEnabled || !ev || !ev.name) return
             var n = ev.name
             if (n === "openwindow" || n === "closewindow" || n === "movewindow" || n === "movewindowv2" ||
                 n === "changefloatingmode" || n === "fullscreen" || n === "workspace" ||
@@ -217,7 +232,7 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             mask: Region {}
             color: "transparent"
-            visible: root.hasCursor && root.borderSize > 0 && monitorWindows.length > 0
+            visible: root.windowSpotlightEnabled && root.hasCursor && root.borderSize > 0 && monitorWindows.length > 0
 
             Repeater {
                 model: win.monitorWindows
@@ -234,7 +249,7 @@ Scope {
                     readonly property real perimDist: root.hasCursor
                         ? root.distToBoxPerimeter(win.localCursorX, win.localCursorY, x, y, width, height)
                         : 9999
-                    readonly property bool nearBorder: !modelData.occluded && perimDist <= (spotRadius * 0.72)
+                    readonly property bool nearBorder: root.windowSpotlightEnabled && !modelData.occluded && perimDist <= (spotRadius * 0.72)
 
                     property real _strength: nearBorder ? 1.0 : 0.0
                     Behavior on _strength {
@@ -246,7 +261,7 @@ Scope {
 
                     ShaderEffect {
                         anchors.fill: parent
-                        visible: root.hasCursor && width > 4 && height > 4 && winSlot._strength > 0.002
+                        visible: root.windowSpotlightEnabled && root.hasCursor && width > 4 && height > 4 && winSlot._strength > 0.002
 
                         readonly property real w: width
                         readonly property real h: height

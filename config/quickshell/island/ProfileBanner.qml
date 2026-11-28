@@ -225,7 +225,7 @@ Rectangle {
             borderWidth: 1.4
             spotRadius: 150
             proximityMargin: 16
-            glowColor: Theme.foreground
+            glowColor: Theme.primary
         }
     }
 

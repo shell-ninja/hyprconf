@@ -27,7 +27,7 @@ Rectangle {
         borderWidth: 1.5
         spotRadius: 190
         proximityMargin: 14
-        glowColor: Theme.foreground
+        glowColor: Theme.primary
     }
 
     signal closeRequested()

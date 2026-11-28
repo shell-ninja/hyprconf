@@ -323,7 +323,7 @@ ShellRoot {
                     borderWidth: 1.6
                     spotRadius: 210
                     proximityMargin: 16
-                    glowColor: Theme.foreground
+                    glowColor: Theme.primary
                 }
 
                 MouseArea {
@@ -480,7 +480,7 @@ ShellRoot {
                                     borderWidth: 1.5
                                     spotRadius: 145
                                     proximityMargin: 16
-                                    glowColor: Theme.foreground
+                                    glowColor: Theme.primary
                                 }
 
                                 ColumnLayout {

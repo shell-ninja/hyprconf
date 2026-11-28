@@ -685,7 +685,7 @@ FloatingWindow {
             spotRadius: 210
             innerWash: 0.03
             proximityMargin: 0
-            glowColor: Theme.foreground
+            glowColor: Theme.primary
         }
 
         // Top specular edge highlight across modal

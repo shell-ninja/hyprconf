@@ -641,7 +641,7 @@ FloatingWindow {
             spotRadius: 210
             innerWash: 0.03
             proximityMargin: 0
-            glowColor: Theme.foreground
+            glowColor: Theme.primary
         }
 
         // Top specular edge highlight across modal
@@ -1726,7 +1726,7 @@ FloatingWindow {
                     borderWidth: 1.5
                     spotRadius: 150
                     proximityMargin: 18
-                    glowColor: Theme.foreground
+                    glowColor: Theme.primary
                 }
 
                 MouseArea {

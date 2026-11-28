@@ -190,7 +190,7 @@ Item {
             borderWidth: 1.5
             spotRadius: 185
             proximityMargin: 14
-            glowColor: Theme.foreground
+            glowColor: Theme.primary
         }
     }
 

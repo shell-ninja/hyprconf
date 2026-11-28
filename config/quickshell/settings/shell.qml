@@ -748,6 +748,30 @@ FloatingWindow {
         }
     }
 
+    // ── Spotlight Config Save Process ─────────────────────────────────────────
+    Process {
+        id: spotlightSaveProc
+    }
+
+    function saveSpotlightConfig(hyprWin, qsElem) {
+        Effects.SpotlightConfig.hyprWindows = hyprWin
+        Effects.SpotlightConfig.qsElements = qsElem
+        var pySpot = "import sys, json, os\n" +
+                     "p = os.path.expanduser('~/.local/share/hyprconf/spotlight.json')\n" +
+                     "os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
+                     "data = {'hypr_windows': sys.argv[1] == '1', 'qs_elements': sys.argv[2] == '1'}\n" +
+                     "with open(p, 'w', encoding='utf-8') as f:\n" +
+                     "    json.dump(data, f, indent=2)\n" +
+                     "    f.write('\\n')\n"
+        spotlightSaveProc.command = [
+            "python3", "-c", pySpot,
+            hyprWin ? "1" : "0",
+            qsElem ? "1" : "0"
+        ]
+        spotlightSaveProc.running = false
+        spotlightSaveProc.running = true
+    }
+
     // ── Lockscreen Config Save/Load ──────────────────────────────────────────
     Process {
         id: loadProc
@@ -1260,7 +1284,7 @@ FloatingWindow {
                 spotRadius: 210
                 innerWash: 0.03
                 proximityMargin: 0
-                glowColor: Theme.foreground
+                glowColor: Theme.primary
             }
 
             Rectangle {
@@ -2380,6 +2404,72 @@ FloatingWindow {
                                         window.liveAppearance.outer_gap = Math.round(value)
                                         window.markHypr("outer_gap", Math.round(value))
                                     }
+                                }
+                            }
+                        }
+
+                        // Border Spotlight Card
+                        SettingCard {
+                            title: "Border Spotlight"
+                            description: "Cursor-reactive border illumination using the active wallpaper primary color."
+
+                            RowLayout {
+                                width: parent.width
+                                spacing: 16
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: "Hyprland Window Border Spotlight"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 13
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: "Highlight window borders near the cursor and stop background tracking when off"
+                                        color: Theme.alpha(Theme.foreground, 0.55)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                CapsuleSwitch {
+                                    checked: Effects.SpotlightConfig.hyprWindows
+                                    onToggled: window.saveSpotlightConfig(checked, Effects.SpotlightConfig.qsElements)
+                                }
+                            }
+
+                            RowLayout {
+                                width: parent.width
+                                spacing: 16
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: "Quickshell UI Border Spotlight"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 13
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: "Highlight borders on Quickshell cards, panels, and modals on hover"
+                                        color: Theme.alpha(Theme.foreground, 0.55)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                CapsuleSwitch {
+                                    checked: Effects.SpotlightConfig.qsElements
+                                    onToggled: window.saveSpotlightConfig(Effects.SpotlightConfig.hyprWindows, checked)
                                 }
                             }
                         }

@@ -463,7 +463,7 @@ Item {
                             borderWidth: 1.4
                             spotRadius: 115
                             proximityMargin: 16
-                            glowColor: Theme.foreground
+                            glowColor: Theme.primary
                         }
 
                         readonly property string tileId: itemData.id || ""

@@ -250,7 +250,7 @@ Item {
             borderWidth: 1.6
             spotRadius: 200
             proximityMargin: 14
-            glowColor: Theme.foreground
+            glowColor: Theme.primary
         }
     }
 
@@ -413,7 +413,7 @@ Item {
                         borderWidth: 1.5
                         spotRadius: 140
                         proximityMargin: 16
-                        glowColor: Theme.foreground
+                        glowColor: Theme.primary
                     }
 
                     ColumnLayout {

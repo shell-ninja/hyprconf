@@ -11,10 +11,11 @@ Item {
     property real spotRadius: 145
     property real innerWash: 0.055
     property real proximityMargin: 24
-    property color glowColor: "#ffffff"
+    property color glowColor: "#64aac4"
     property bool spotlightEnabled: true
 
-    property real _strength: (root.spotlightEnabled && hoverTracker.hovered) ? 1.0 : 0.0
+    readonly property bool _effectiveEnabled: root.spotlightEnabled && SpotlightConfig.qsElements
+    property real _strength: (root._effectiveEnabled && hoverTracker.hovered) ? 1.0 : 0.0
     Behavior on _strength {
         NumberAnimation {
             duration: hoverTracker.hovered ? 110 : 210
@@ -24,14 +25,14 @@ Item {
 
     HoverHandler {
         id: hoverTracker
-        enabled: root.spotlightEnabled && root.width > 4 && root.height > 4
+        enabled: root._effectiveEnabled && root.width > 4 && root.height > 4
         margin: root.proximityMargin
     }
 
     ShaderEffect {
         id: shaderOverlay
         anchors.fill: parent
-        visible: root.spotlightEnabled && root.width > 4 && root.height > 4 && root._strength > 0.002
+        visible: root._effectiveEnabled && root.width > 4 && root.height > 4 && root._strength > 0.002
 
         readonly property real w: width
         readonly property real h: height
