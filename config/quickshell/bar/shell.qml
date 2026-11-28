@@ -6,10 +6,12 @@ import QtQuick
 import "./dock_mod" as DockMod
 import "./widgets_mod" as WidgetsMod
 import "./island_mod" as IslandMod
+import "./effects_mod" as Effects
 
 ShellRoot {
     DockMod.DockLayer {}
     WidgetsMod.DesktopWidgetsLayer {}
+    Effects.WindowSpotlightLayer {}
     IslandMod.WallpaperFx {}
 
     // Native Polkit Agent parity for Top Bar mode

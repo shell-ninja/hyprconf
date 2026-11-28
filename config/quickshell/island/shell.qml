@@ -11,12 +11,14 @@ import Quickshell.Services.Mpris
 import "."
 import "./dock_mod" as DockMod
 import "./widgets_mod" as WidgetsMod
+import "./effects_mod" as Effects
 
 ShellRoot {
     id: shellRoot
 
     DockMod.DockLayer {}
     WidgetsMod.DesktopWidgetsLayer {}
+    Effects.WindowSpotlightLayer {}
     WallpaperFx {}
 
     // ── DYNAMIC ISLAND WORKSPACE RESERVED ZONE ──────────────────────────────
