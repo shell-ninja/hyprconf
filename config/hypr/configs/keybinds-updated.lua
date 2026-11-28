@@ -39,10 +39,60 @@ local qsEmoji         = sh_dir .. "/qs-emoji.sh"
 local qsKeybinds      = sh_dir .. "/qs-keybinds.sh"
 local qsReload        = sh_dir .. "/qs-reload.sh"
 local qsBar           = sh_dir .. "/qs-bar.sh"
+local qsMediaDownloader = sh_dir .. "/qs-media-downloader.sh"
+local qsSwitcher      = sh_dir .. "/qs-switcher.sh"
 local inputMethodCTRL = sh_dir .. "/input-method.sh"
 
 -- ==============================================================================
--- ── qs-v1.0.2 — NEW & UPDATED KEYBINDS (COPY TO YOUR keybinds.lua) ────────────
+-- ── qs-v1.0.3 — NEW & UPDATED KEYBINDS (COPY TO YOUR keybinds.lua) ────────────
+-- ==============================================================================
+-- Media Downloader Studio
+hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd(qsMediaDownloader))
+
+-- Workspace Window Overview (Grid Preview across all workspaces)
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd(qsSwitcher .. " --overview"))
+
+-- Visual Live Window Switcher (Alt+Tab / Alt+Shift+Tab; releases Alt to switch immediately)
+-- Works adaptively: expands Dynamic Island in Island mode or opens overlay in Top Bar mode.
+local function alttab_commit_and_reset()
+    hl.dispatch(hl.dsp.exec_cmd(qsSwitcher .. " --commit"))
+    hl.dispatch(hl.dsp.submap("reset"))
+end
+
+hl.bind(alt .. " + Tab", function()
+    hl.dispatch(hl.dsp.exec_cmd(qsSwitcher .. " --next"))
+    hl.dispatch(hl.dsp.submap("alttab"))
+end)
+hl.bind(alt .. " + SHIFT + Tab", function()
+    hl.dispatch(hl.dsp.exec_cmd(qsSwitcher .. " --prev"))
+    hl.dispatch(hl.dsp.submap("alttab"))
+end)
+
+-- Universal Alt release handlers cover keydown before submap transition
+hl.bind("code:64", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+hl.bind("code:108", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+
+hl.define_submap("alttab", function()
+    hl.bind("Tab", hl.dsp.exec_cmd(qsSwitcher .. " --next"), { ignore_mods = true })
+    hl.bind("ALT + Tab", hl.dsp.exec_cmd(qsSwitcher .. " --next"))
+    hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qsSwitcher .. " --prev"))
+    hl.bind("SHIFT + Tab", hl.dsp.exec_cmd(qsSwitcher .. " --prev"))
+    hl.bind("Right", hl.dsp.exec_cmd(qsSwitcher .. " --next"), { ignore_mods = true })
+    hl.bind("Left", hl.dsp.exec_cmd(qsSwitcher .. " --prev"), { ignore_mods = true })
+
+    local function cancel_and_reset()
+        hl.dispatch(hl.dsp.exec_cmd(qsSwitcher .. " --cancel"))
+        hl.dispatch(hl.dsp.submap("reset"))
+    end
+
+    hl.bind("code:64", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+    hl.bind("code:108", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+    hl.bind("Escape", cancel_and_reset, { ignore_mods = true })
+    hl.bind("Return", alttab_commit_and_reset, { ignore_mods = true })
+end)
+
+-- ==============================================================================
+-- ── qs-v1.0.2 — PREVIOUS VERSION ADDED & UPDATED KEYBINDS ─────────────────────
 -- ==============================================================================
 -- Quick Paste Tooltip: cursor popup of recent copied texts & links
 -- (Window float toggle moved from SUPER + V to SUPER + SHIFT + V)

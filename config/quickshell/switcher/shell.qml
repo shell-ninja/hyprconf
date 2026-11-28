@@ -182,6 +182,7 @@ ShellRoot {
     function close() {
         root.shown = false
         root.searchQuery = ""
+        root.filteredWindows = []
         Quickshell.execDetached(["sh", "-c", "rm -f /tmp/hyprconf_switcher_alttab; hyprctl dispatch 'hl.dsp.submap(\"reset\")' >/dev/null 2>&1 || true"])
     }
 
@@ -491,10 +492,25 @@ ShellRoot {
                                         }
 
                                         ScreencopyView {
+                                            id: previewShot
                                             anchors.fill: parent
-                                            captureSource: cardSlot.modelData.wayland
-                                            live: root.shown && cardSlot.modelData.wayland !== null
+                                            captureSource: root.shown ? cardSlot.modelData.wayland : null
+                                            live: false
                                             paintCursor: false
+                                            Component.onCompleted: {
+                                                if (root.shown && captureSource) captureFrame()
+                                            }
+                                            onCaptureSourceChanged: {
+                                                if (root.shown && captureSource) captureFrame()
+                                            }
+                                            Connections {
+                                                target: root
+                                                function onShownChanged() {
+                                                    if (root.shown && previewShot.captureSource) {
+                                                        previewShot.captureFrame()
+                                                    }
+                                                }
+                                            }
                                         }
 
                                         // Workspace badge top-left

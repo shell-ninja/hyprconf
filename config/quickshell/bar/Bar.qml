@@ -524,8 +524,14 @@ PanelWindow {
             }
         }
     }
+    FileView {
+        id: clipDbWatcher
+        path: bar.homeDir + "/.cache/cliphist/db"
+        watchChanges: true
+        onFileChanged: if (!clipCountProc.running) clipCountProc.running = true
+    }
     Timer {
-        interval: 5000
+        interval: 30000
         running: true
         repeat: true
         onTriggered: if (!clipCountProc.running) clipCountProc.running = true
@@ -586,7 +592,7 @@ PanelWindow {
         }
     }
     Timer {
-        interval: 3000
+        interval: 10000
         running: true
         repeat: true
         onTriggered: if (!barNightLightWatcher.running) barNightLightWatcher.running = true
@@ -605,7 +611,7 @@ PanelWindow {
         }
     }
     Timer {
-        interval: 3000
+        interval: 10000
         running: true
         repeat: true
         onTriggered: if (!barCaffeineWatcher.running) barCaffeineWatcher.running = true
@@ -642,7 +648,7 @@ PanelWindow {
         }
     }
     Timer {
-        interval: (monitorPop && monitorPop.shown) ? 1200 : 3500
+        interval: (monitorPop && monitorPop.shown) ? 1200 : 5000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -1569,7 +1575,7 @@ PanelWindow {
             clip: true
             spacing: 3
             boundsBehavior: Flickable.StopAtBounds
-            model: launcherPop.apps
+            model: launcherPop.shown ? launcherPop.apps : []
 
             delegate: Rectangle {
                 id: appRow
@@ -1589,7 +1595,7 @@ PanelWindow {
                         Image {
                             id: appRowImg
                             anchors.fill: parent
-                            source: appRow.modelData.iconPath ? ("file://" + appRow.modelData.iconPath) : ""
+                            source: appRow.modelData.iconPath ? (String(appRow.modelData.iconPath).indexOf("://") !== -1 ? appRow.modelData.iconPath : ("file://" + appRow.modelData.iconPath)) : ""
                             sourceSize: Qt.size(36, 36)
                             fillMode: Image.PreserveAspectFit
                             visible: appRow.modelData.iconPath && status === Image.Ready
@@ -1834,7 +1840,7 @@ PanelWindow {
         }
     }
 
-    // 3. WEATHER POPUP (Shared Island WeatherPage Visuals & Telemetry Canvas)
+    // 3. WEATHER POPUP (Shared Island WeatherPage Visuals & Telemetry Canvas — Lazy Loaded)
     BarPopup {
         id: weatherPop
         trigger: bar.weatherTrigger
@@ -1845,17 +1851,22 @@ PanelWindow {
 
         readonly property bool unitF: !!(bar.widgetSettings && bar.widgetSettings.weather && bar.widgetSettings.weather.unit_f)
 
-        IslandMod.WeatherPage {
-            id: weatherPageView
+        Loader {
             Layout.fillWidth: true
             Layout.preferredWidth: 440
             Layout.preferredHeight: 458
-            popupMode: true
             active: weatherPop.shown
-            Component.onCompleted: {
-                if (weatherPop.unitF) weatherPageView.useFahrenheit = true
+            sourceComponent: Component {
+                IslandMod.WeatherPage {
+                    anchors.fill: parent
+                    popupMode: true
+                    active: weatherPop.shown
+                    Component.onCompleted: {
+                        if (weatherPop.unitF) useFahrenheit = true
+                    }
+                    onWeatherUpdated: if (!weatherProc.running) weatherProc.running = true
+                }
             }
-            onWeatherUpdated: if (!weatherProc.running) weatherProc.running = true
         }
     }
 
@@ -3324,7 +3335,7 @@ PanelWindow {
         }
     }
 
-    // 13. BLUETOOTH MANAGER POPUP (Shared Native BluetoothDialog)
+    // 13. BLUETOOTH MANAGER POPUP (Shared Native BluetoothDialog — Lazy Loaded)
     BarPopup {
         id: bluetoothPop
         trigger: bar.bluetoothTrigger || bar.trayTrigger || bar.togglesTrigger
@@ -3334,25 +3345,28 @@ PanelWindow {
         align: "right"
         hoverOpen: false
 
-        onShownChanged: {
-            if (shown) btDialogEmbed.open()
-            else if (btDialogEmbed.isOpen) btDialogEmbed.isOpen = false
-        }
-
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 450
 
-            IslandMod.BluetoothDialog {
-                id: btDialogEmbed
+            Loader {
                 anchors.fill: parent
-                isOpen: bluetoothPop.shown
-                onClosed: bluetoothPop.close()
+                active: bluetoothPop.shown
+                sourceComponent: Component {
+                    IslandMod.BluetoothDialog {
+                        anchors.fill: parent
+                        isOpen: bluetoothPop.shown
+                        onClosed: bluetoothPop.close()
+                    }
+                }
+                onLoaded: {
+                    if (item && bluetoothPop.shown) item.open()
+                }
             }
         }
     }
 
-    // 14. WI-FI NETWORK MANAGER POPUP (Shared Native WifiNetworkDialog)
+    // 14. WI-FI NETWORK MANAGER POPUP (Shared Native WifiNetworkDialog — Lazy Loaded)
     BarPopup {
         id: wifiPop
         trigger: bar.netTrigger || bar.trayTrigger || bar.togglesTrigger
@@ -3362,20 +3376,23 @@ PanelWindow {
         align: "right"
         hoverOpen: false
 
-        onShownChanged: {
-            if (shown) wifiDialogEmbed.open()
-            else if (wifiDialogEmbed.isOpen) wifiDialogEmbed.isOpen = false
-        }
-
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 455
 
-            IslandMod.WifiNetworkDialog {
-                id: wifiDialogEmbed
+            Loader {
                 anchors.fill: parent
-                isOpen: wifiPop.shown
-                onClosed: wifiPop.close()
+                active: wifiPop.shown
+                sourceComponent: Component {
+                    IslandMod.WifiNetworkDialog {
+                        anchors.fill: parent
+                        isOpen: wifiPop.shown
+                        onClosed: wifiPop.close()
+                    }
+                }
+                onLoaded: {
+                    if (item && wifiPop.shown) item.open()
+                }
             }
         }
     }

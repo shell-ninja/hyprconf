@@ -108,6 +108,17 @@ Scope {
     }
 
     readonly property bool layerActive: Boolean(root.widgetsConfig && root.widgetsConfig.enabled === true)
+    readonly property bool hasAnyWidget: {
+        if (!root.layerActive || !root.widgetsConfig || !root.widgetsConfig.widgets) return false
+        var w = root.widgetsConfig.widgets
+        return Boolean(
+            (w.clock && w.clock.enabled !== false) ||
+            (w.visualizer && w.visualizer.enabled !== false) ||
+            (w.system_monitor && w.system_monitor.enabled !== false) ||
+            (w.audio_player && w.audio_player.enabled !== false) ||
+            (w.weather && w.weather.enabled !== false)
+        )
+    }
     property bool desktopMenuOpen: false
     property real menuX: 0
     property real menuY: 0
@@ -149,12 +160,13 @@ Scope {
 
     Loader {
         id: widgetsWinLoader
-        active: true
+        active: root.hasAnyWidget || root.desktopMenuOpen || (root.layerActive && (!root.widgetsConfig || root.widgetsConfig.desktop_menu !== false))
         sourceComponent: Component {
             PanelWindow {
                 id: win
 
                 WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.keyboardFocus: root.desktopMenuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
                 anchors.top: true
                 anchors.bottom: true
@@ -266,72 +278,77 @@ Scope {
                         }
                     }
 
-                    // Floating Obsidian Desktop Right-Click Context Menu
-                    Rectangle {
-                        id: desktopContextMenu
-                        visible: root.desktopMenuOpen
+                    // Floating Obsidian Desktop Right-Click Context Menu (Lazy-loaded on open)
+                    Loader {
+                        id: desktopMenuLoader
+                        active: root.desktopMenuOpen
                         z: 100
                         x: root.menuX
                         y: root.menuY
-                        width: 240
-                        height: menuCol.implicitHeight + 16
-                        radius: 16
-                        color: Theme.alpha(Theme.background, 0.92)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.28)
-                        focus: root.desktopMenuOpen
-                        Keys.onEscapePressed: root.desktopMenuOpen = false
+                        sourceComponent: Component {
+                            Rectangle {
+                                id: desktopContextMenu
+                                width: 240
+                                height: menuCol.implicitHeight + 16
+                                radius: 16
+                                color: Theme.alpha(Theme.background, 0.92)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.28)
+                                focus: true
+                                Keys.onEscapePressed: root.desktopMenuOpen = false
 
-                        ColumnLayout {
-                            id: menuCol
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            spacing: 3
+                                ColumnLayout {
+                                    id: menuCol
+                                    anchors.fill: parent
+                                    anchors.margins: 8
+                                    spacing: 3
 
-                            Repeater {
-                                model: root.desktopMenuActions
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 36
-                                    radius: 9
-                                    color: mMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : "transparent"
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
-                                        spacing: 10
-
-                                        Image {
-                                            Layout.preferredWidth: 16
-                                            Layout.preferredHeight: 16
-                                            source: modelData.icon
-                                        }
-
-                                        Text {
+                                    Repeater {
+                                        model: root.desktopMenuActions
+                                        delegate: Rectangle {
+                                            required property var modelData
                                             Layout.fillWidth: true
-                                            text: modelData.label
-                                            font.family: "Outfit"
-                                            font.pixelSize: 12
-                                            font.weight: mMouse.containsMouse ? Font.DemiBold : Font.Medium
-                                            color: mMouse.containsMouse ? Theme.accent : Theme.foreground
-                                        }
+                                            Layout.preferredHeight: 36
+                                            radius: 9
+                                            color: mMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : "transparent"
 
-                                        Text {
-                                            text: modelData.sub
-                                            font.family: "Outfit"
-                                            font.pixelSize: 10
-                                            color: Theme.muted
-                                        }
-                                    }
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 10
+                                                spacing: 10
 
-                                    MouseArea {
-                                        id: mMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.triggerDesktopMenuAction(modelData.action)
+                                                Image {
+                                                    Layout.preferredWidth: 16
+                                                    Layout.preferredHeight: 16
+                                                    source: modelData.icon
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.label
+                                                    font.family: "Outfit"
+                                                    font.pixelSize: 12
+                                                    font.weight: mMouse.containsMouse ? Font.DemiBold : Font.Medium
+                                                    color: mMouse.containsMouse ? Theme.accent : Theme.foreground
+                                                }
+
+                                                Text {
+                                                    text: modelData.sub
+                                                    font.family: "Outfit"
+                                                    font.pixelSize: 10
+                                                    color: Theme.muted
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: mMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.triggerDesktopMenuAction(modelData.action)
+                                            }
+                                        }
                                     }
                                 }
                             }

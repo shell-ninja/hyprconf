@@ -422,10 +422,25 @@ Item {
                             }
 
                             ScreencopyView {
+                                id: previewShot
                                 anchors.fill: parent
-                                captureSource: cardSlot.modelData.wayland
-                                live: root.active && cardSlot.modelData.wayland !== null
+                                captureSource: root.active ? cardSlot.modelData.wayland : null
+                                live: false
                                 paintCursor: false
+                                Component.onCompleted: {
+                                    if (root.active && captureSource) captureFrame()
+                                }
+                                onCaptureSourceChanged: {
+                                    if (root.active && captureSource) captureFrame()
+                                }
+                                Connections {
+                                    target: root
+                                    function onActiveChanged() {
+                                        if (root.active && previewShot.captureSource) {
+                                            previewShot.captureFrame()
+                                        }
+                                    }
+                                }
                             }
 
                             Rectangle {
