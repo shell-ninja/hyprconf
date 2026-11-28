@@ -109,6 +109,11 @@ hl.bind(mainMod .. " + CTRL + P", hl.dsp.exec_cmd(sh_dir .. "/regenerate-colors.
 hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd(qsLauncher))
 hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --overview"))
 
+local function alttab_commit_and_reset()
+    hl.dispatch(hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --commit"))
+    hl.dispatch(hl.dsp.submap("reset"))
+end
+
 -- Visual Alt+Tab live preview switcher (submap commits immediately on Alt release)
 hl.bind(alt .. " + Tab", function()
     hl.dispatch(hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"))
@@ -119,6 +124,10 @@ hl.bind(alt .. " + SHIFT + Tab", function()
     hl.dispatch(hl.dsp.submap("alttab"))
 end)
 
+-- Universal Alt release handlers cover keydown before submap transition
+hl.bind("code:64", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+hl.bind("code:108", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+
 hl.define_submap("alttab", function()
     hl.bind("Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"), { ignore_mods = true })
     hl.bind("ALT + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"))
@@ -127,19 +136,15 @@ hl.define_submap("alttab", function()
     hl.bind("Right", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"), { ignore_mods = true })
     hl.bind("Left", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --prev"), { ignore_mods = true })
 
-    local function commit_and_reset()
-        hl.dispatch(hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --commit"))
-        hl.dispatch(hl.dsp.submap("reset"))
-    end
     local function cancel_and_reset()
         hl.dispatch(hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --cancel"))
         hl.dispatch(hl.dsp.submap("reset"))
     end
 
-    hl.bind("code:64", commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true })
-    hl.bind("code:108", commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true })
+    hl.bind("code:64", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+    hl.bind("code:108", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
     hl.bind("Escape", cancel_and_reset, { ignore_mods = true })
-    hl.bind("Return", commit_and_reset, { ignore_mods = true })
+    hl.bind("Return", alttab_commit_and_reset, { ignore_mods = true })
 end)
 
 
