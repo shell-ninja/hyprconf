@@ -107,9 +107,15 @@ hl.bind(mainMod .. " + CTRL + P", hl.dsp.exec_cmd(sh_dir .. "/regenerate-colors.
 
 -- ── Window switcher / grouping ────────────────────────────────────────────────
 hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd(qsLauncher))
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --overview"))
 
--- Cycle next window (Corrected: use hl.dsp.window.cycle_next)
-hl.bind(alt .. " + Tab", hl.dsp.window.cycle_next())
+-- Visual Alt+Tab live preview switcher (commits immediately when Alt is released)
+hl.bind(alt .. " + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"))
+hl.bind(alt .. " + SHIFT + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --prev"))
+hl.bind("code:64", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --commit"), { release = true })
+hl.bind("ALT + code:64", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --commit"), { release = true })
+hl.bind("code:108", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --commit"), { release = true })
+hl.bind("ALT + code:108", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --commit"), { release = true })
 
 
 -- Toggle group (Corrected: use hl.dsp.group.toggle)

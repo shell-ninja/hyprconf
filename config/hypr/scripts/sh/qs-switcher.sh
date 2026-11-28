@@ -7,10 +7,11 @@ set -euo pipefail
 export QS_NO_RELOAD_POPUP=1
 
 mode="${1:---next}"
+SENTINEL="/tmp/hyprconf_switcher_alttab"
 
 if [[ "$mode" == "--commit" ]]; then
-    [[ -f /tmp/hyprconf_switcher_alttab ]] || exit 0
-    rm -f /tmp/hyprconf_switcher_alttab
+    [[ -f "$SENTINEL" ]] || exit 0
+    rm -f "$SENTINEL"
     exec qs ipc -c switcher call switcher commitIfAltTab 2>/dev/null || exit 0
 fi
 
@@ -27,12 +28,15 @@ case "$mode" in
         exit 0
         ;;
     --overview)
+        rm -f "$SENTINEL"
         exec qs ipc -c switcher call switcher toggleOverview
         ;;
     --prev)
+        touch "$SENTINEL"
         exec qs ipc -c switcher call switcher prev
         ;;
     --next|*)
+        touch "$SENTINEL"
         exec qs ipc -c switcher call switcher next
         ;;
 esac
