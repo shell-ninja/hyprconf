@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -456,6 +457,14 @@ Item {
                         anchors.fill: parent
                         radius: 13
                         clip: true
+
+                        Effects.SpotlightBorder {
+                            cornerRadius: 13
+                            borderWidth: 1.4
+                            spotRadius: 115
+                            proximityMargin: 16
+                            glowColor: Theme.foreground
+                        }
 
                         readonly property string tileId: itemData.id || ""
                         readonly property bool isWide: gridCell.cSpan >= 2

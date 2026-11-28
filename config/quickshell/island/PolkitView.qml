@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -126,6 +127,14 @@ Item {
         border.width: 1
         border.color: (flow && (flow.failed || flow.supplementaryIsError)) ? Theme.alpha("#ef4444", 0.65) : Theme.alpha(Theme.accent, 0.35)
         Behavior on border.color { ColorAnimation { duration: 180 } }
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.5
+            spotRadius: 180
+            proximityMargin: 14
+            glowColor: Theme.foreground
+        }
     }
 
     // ── CONTENT CONTAINER ────────────────────────────────────────────────────

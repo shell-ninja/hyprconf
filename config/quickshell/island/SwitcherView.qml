@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -243,6 +244,14 @@ Item {
         color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.accent, 0.35)
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.6
+            spotRadius: 200
+            proximityMargin: 14
+            glowColor: Theme.foreground
+        }
     }
 
     Item {
@@ -398,6 +407,14 @@ Item {
                     border.color: isSelected ? Theme.accent : (cardMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.22) : Theme.alpha(Theme.foreground, 0.10))
                     scale: isSelected ? 1.015 : 1.0
                     Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+                    Effects.SpotlightBorder {
+                        cornerRadius: 13
+                        borderWidth: 1.5
+                        spotRadius: 140
+                        proximityMargin: 16
+                        glowColor: Theme.foreground
+                    }
 
                     ColumnLayout {
                         anchors.fill: parent

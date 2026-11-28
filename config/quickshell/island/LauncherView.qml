@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Widgets
 import "../launcher"
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -305,6 +306,14 @@ Item {
         border.color: (root.currentTheme === "style-2")
                 ? Theme.alpha(Theme.foreground, 0.14)
                 : Theme.alpha(Theme.accent, 0.35)
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.5
+            spotRadius: 200
+            proximityMargin: 14
+            glowColor: Theme.foreground
+        }
     }
 
     // ── THEME LOADER (FILLS THE EXPANDING ISLAND PANEL) ──────────────────────

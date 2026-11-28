@@ -1,4 +1,5 @@
 import QtQuick
+import "./effects_mod" as Effects
 
 Rectangle {
     id: root
@@ -15,6 +16,14 @@ Rectangle {
     color: Theme.alpha(Theme.surface, 0.44)
     border.width: 1
     border.color: Theme.alpha(Theme.foreground, 0.08)
+
+    Effects.SpotlightBorder {
+        cornerRadius: root.radius
+        borderWidth: 1.5
+        spotRadius: 150
+        proximityMargin: 24
+        glowColor: Theme.foreground
+    }
 
     // Specular top rim hairline
     Rectangle {

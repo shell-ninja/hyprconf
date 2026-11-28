@@ -4,6 +4,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Rectangle {
     id: root
@@ -20,6 +21,14 @@ Rectangle {
     border.width: 1
     border.color: Theme.alpha(Theme.accent, 0.35)
     clip: true
+
+    Effects.SpotlightBorder {
+        cornerRadius: root.radius
+        borderWidth: 1.5
+        spotRadius: 190
+        proximityMargin: 14
+        glowColor: Theme.foreground
+    }
 
     signal closeRequested()
 

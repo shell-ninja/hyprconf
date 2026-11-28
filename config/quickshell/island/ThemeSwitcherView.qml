@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -98,6 +99,14 @@ Item {
         color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.foreground, 0.14)
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.5
+            spotRadius: 200
+            proximityMargin: 14
+            glowColor: Theme.foreground
+        }
     }
 
     // ── INTERIOR CONTENT (FADES IN SMOOTHLY ON EXPANSION) ───────────────────

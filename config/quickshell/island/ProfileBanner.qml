@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Rectangle {
     id: root
@@ -218,6 +219,14 @@ Rectangle {
         border.color: Theme.alpha(Theme.foreground, 0.08)
         border.width: 1
         z: 2
+
+        Effects.SpotlightBorder {
+            cornerRadius: 16
+            borderWidth: 1.4
+            spotRadius: 150
+            proximityMargin: 16
+            glowColor: Theme.foreground
+        }
     }
 
     // ── CONTENT ROW ──────────────────────────────────────────────────────────

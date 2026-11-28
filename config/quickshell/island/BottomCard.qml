@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import "."
+import "./effects_mod" as Effects
 
 Rectangle {
     id: root
@@ -15,6 +16,14 @@ Rectangle {
     border.color: Theme.alpha(Theme.foreground, 0.08)
     border.width: 1
     clip: true
+
+    Effects.SpotlightBorder {
+        cornerRadius: 15
+        borderWidth: 1.4
+        spotRadius: 150
+        proximityMargin: 16
+        glowColor: Theme.foreground
+    }
 
     GlassRim { horizontalInset: 18; peakOpacity: 0.65 }
 

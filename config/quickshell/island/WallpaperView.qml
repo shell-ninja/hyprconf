@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -1096,6 +1097,14 @@ Item {
         color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.color: Theme.alpha(Theme.foreground, 0.14)
         border.width: 1.5
+
+        Effects.SpotlightBorder {
+            cornerRadius: mainPanelBg.radius
+            borderWidth: 1.6
+            spotRadius: 220
+            proximityMargin: 14
+            glowColor: Theme.foreground
+        }
 
         Rectangle {
             anchors.top: parent.top

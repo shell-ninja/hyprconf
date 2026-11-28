@@ -5,6 +5,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 FloatingWindow {
     id: window
@@ -633,6 +634,15 @@ FloatingWindow {
         border.width: 1
         radius: 16
         clip: true
+
+        Effects.SpotlightBorder {
+            cornerRadius: 16
+            borderWidth: 1.6
+            spotRadius: 210
+            innerWash: 0.03
+            proximityMargin: 0
+            glowColor: Theme.foreground
+        }
 
         // Top specular edge highlight across modal
         Rectangle {
@@ -1710,6 +1720,14 @@ FloatingWindow {
                 color: Theme.glassBase
                 border.color: Theme.alpha(Theme.accent, 0.42)
                 border.width: 1
+
+                Effects.SpotlightBorder {
+                    cornerRadius: 16
+                    borderWidth: 1.5
+                    spotRadius: 150
+                    proximityMargin: 18
+                    glowColor: Theme.foreground
+                }
 
                 MouseArea {
                     anchors.fill: parent
