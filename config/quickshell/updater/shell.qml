@@ -666,8 +666,8 @@ FloatingWindow {
 
                 // Minimal App Emblem
                 Rectangle {
-                    width: 34
-                    height: 34
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
                     radius: 10
                     color: Theme.accentSoft
                     border.color: Theme.alpha(Theme.accent, 0.35)
@@ -683,7 +683,6 @@ FloatingWindow {
 
                 // Title, Distro & Inline Status Pill
                 ColumnLayout {
-                    Layout.fillWidth: true
                     spacing: 1
 
                     RowLayout {
@@ -768,10 +767,12 @@ FloatingWindow {
                     }
                 }
 
+                Item { Layout.fillWidth: true }
+
                 // Header Password Vault Pill
                 Rectangle {
-                    height: 32
-                    implicitWidth: vaultRow.implicitWidth + 18
+                    Layout.preferredHeight: 32
+                    Layout.preferredWidth: vaultRow.implicitWidth + 18
                     radius: 9
                     enabled: !window.isUpdating
                     opacity: enabled ? 1.0 : 0.45
@@ -826,8 +827,8 @@ FloatingWindow {
 
                 // Refresh Button
                 Rectangle {
-                    width: 32
-                    height: 32
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
                     radius: 9
                     enabled: !window.isUpdating
                     opacity: enabled ? 1.0 : 0.45
@@ -868,8 +869,8 @@ FloatingWindow {
 
                 // Close Button
                 Rectangle {
-                    width: 32
-                    height: 32
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
                     radius: 9
                     color: closeArea.containsMouse ? Theme.alpha("#ef4444", 0.20) : Theme.glassCard
                     border.color: closeArea.containsMouse ? Theme.alpha("#ef4444", 0.50) : Theme.alpha(Theme.foreground, 0.12)
