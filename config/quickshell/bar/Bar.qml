@@ -2010,17 +2010,20 @@ PanelWindow {
     BarPopup {
         id: notifPop
         trigger: bar.notifTrigger
-        popupWidth: 320
+        popupWidth: 368
         surface: bar.surface
         align: "center"
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            Layout.maximumWidth: 332
+            spacing: 10
 
-            // Header with unread count and Clear All button
+            // Header with unread count, Auto-DND toggle, and Clear button
             RowLayout {
                 Layout.fillWidth: true
+                spacing: 6
+
                 SvgIcon { name: "bell"; size: 14; color: Theme.accent }
                 Text {
                     text: "NOTIFICATIONS"
@@ -2028,18 +2031,22 @@ PanelWindow {
                 }
                 Rectangle {
                     visible: bar.notifCount > 0
-                    width: 18; height: 18; radius: 9
+                    Layout.preferredWidth: 18
+                    Layout.preferredHeight: 18
+                    radius: 9
                     color: Theme.accent
                     Text { anchors.centerIn: parent; text: bar.notifCount.toString(); font.family: "Outfit"; font.pixelSize: 10; font.bold: true; color: Theme.background }
                 }
+
                 Item { Layout.fillWidth: true }
+
                 Rectangle {
-                    height: 20
-                    implicitWidth: autoDndTxt.implicitWidth + 12
-                    radius: 6
+                    Layout.preferredHeight: 22
+                    implicitWidth: autoDndTxt.implicitWidth + 14
+                    radius: 7
                     color: bar.autoDndFullscreen ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.surface, 0.70)
                     border.width: 1
-                    border.color: bar.autoDndFullscreen ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.10)
+                    border.color: bar.autoDndFullscreen ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.12)
                     Text {
                         id: autoDndTxt
                         anchors.centerIn: parent
@@ -2059,12 +2066,35 @@ PanelWindow {
                         }
                     }
                 }
-                ActionButton {
-                    icon: "trash"
-                    label: "Clear All"
-                    vertical: false
+
+                Rectangle {
                     visible: bar.notifCount > 0
-                    onClicked: bar.clearNotifications()
+                    Layout.preferredHeight: 22
+                    implicitWidth: clrRow.implicitWidth + 14
+                    radius: 7
+                    color: clrNotifMouse.containsMouse ? Theme.alpha(Theme.error, 0.22) : Theme.alpha(Theme.surface, 0.65)
+                    border.width: 1
+                    border.color: clrNotifMouse.containsMouse ? Theme.alpha(Theme.error, 0.45) : Theme.alpha(Theme.foreground, 0.12)
+
+                    RowLayout {
+                        id: clrRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        SvgIcon { name: "trash"; size: 11; color: clrNotifMouse.containsMouse ? Theme.error : Theme.muted }
+                        Text {
+                            text: "Clear"
+                            font.family: "Outfit"; font.pixelSize: 10; font.bold: true
+                            color: clrNotifMouse.containsMouse ? Theme.error : Theme.foreground
+                        }
+                    }
+
+                    MouseArea {
+                        id: clrNotifMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.clearNotifications()
+                    }
                 }
             }
 
