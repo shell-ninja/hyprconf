@@ -956,9 +956,13 @@ PanelWindow {
             id: barBackground
             anchors.fill: parent
             radius: (bar.capsuleStyle === "glass") ? 0 : Math.min(bar.capsuleRadius + 2, height / 2)
-            color: Theme.alpha(Theme.surface, bar.barOpacity)
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, bar.barOpacity) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.background, 0.45), bar.barOpacity) }
+            }
             border.width: (bar.capsuleStyle === "glass") ? 0 : 1
-            border.color: Theme.alpha(Theme.accent, 0.22)
+            border.color: Theme.alpha(Theme.accent, 0.28)
             visible: (bar.capsuleStyle !== "islands") && bar.barOpacity > 0.05
 
             // Inner subtle top glass rim
@@ -967,8 +971,92 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width * 0.85
                 height: 1
-                color: Theme.alpha(Theme.foreground, 0.12)
+                color: Theme.alpha(Theme.foreground, 0.14)
                 visible: bar.capsuleStyle !== "glass"
+            }
+
+            // Futuristic bottom accent horizon line (glass frame top edge)
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: (bar.capsuleStyle === "glass") ? (bar.frameThickness + bar.frameCornerRadius) : 18
+                anchors.rightMargin: (bar.capsuleStyle === "glass") ? (bar.frameThickness + bar.frameCornerRadius) : 18
+                height: 1
+                visible: bar.capsuleStyle === "glass"
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.18; color: Theme.alpha(Theme.accent, 0.22) }
+                    GradientStop { position: 0.50; color: Theme.alpha(Theme.accent, 0.36) }
+                    GradientStop { position: 0.82; color: Theme.alpha(Theme.accent, 0.22) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+        }
+
+        // Subtle obsidian glass micro-pods behind widget zones in "glass" frame mode
+        Rectangle {
+            id: startGlassPod
+            visible: bar.capsuleStyle === "glass" && startRow.implicitWidth > 0
+            anchors.verticalCenter: startRow.verticalCenter
+            anchors.left: startRow.left
+            anchors.leftMargin: -8
+            width: startRow.implicitWidth + 16
+            height: Math.max(22, bar.barH - 6)
+            radius: Math.min(bar.capsuleRadius, height / 2)
+            color: Theme.alpha(Theme.background, 0.46)
+            border.width: 1
+            border.color: Theme.alpha(Theme.foreground, 0.08)
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width * 0.65
+                height: 1
+                color: Theme.alpha("#ffffff", 0.12)
+            }
+        }
+
+        Rectangle {
+            id: centerGlassPod
+            visible: bar.capsuleStyle === "glass" && centerRow.implicitWidth > 0
+            anchors.centerIn: centerRow
+            width: centerRow.implicitWidth + 18
+            height: Math.max(22, bar.barH - 6)
+            radius: Math.min(bar.capsuleRadius, height / 2)
+            color: Theme.alpha(Theme.background, 0.50)
+            border.width: 1
+            border.color: Theme.alpha(Theme.accent, 0.20)
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width * 0.68
+                height: 1
+                color: Theme.alpha("#ffffff", 0.16)
+            }
+        }
+
+        Rectangle {
+            id: endGlassPod
+            visible: bar.capsuleStyle === "glass" && endRow.implicitWidth > 0
+            anchors.verticalCenter: endRow.verticalCenter
+            anchors.right: endRow.right
+            anchors.rightMargin: -8
+            width: endRow.implicitWidth + 16
+            height: Math.max(22, bar.barH - 6)
+            radius: Math.min(bar.capsuleRadius, height / 2)
+            color: Theme.alpha(Theme.background, 0.46)
+            border.width: 1
+            border.color: Theme.alpha(Theme.foreground, 0.08)
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width * 0.65
+                height: 1
+                color: Theme.alpha("#ffffff", 0.12)
             }
         }
 
@@ -980,18 +1068,22 @@ PanelWindow {
             width: startRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            color: Theme.alpha(Theme.surface, bar.barOpacity)
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, bar.barOpacity) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.background, 0.38), bar.barOpacity) }
+            }
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.24)
+            border.color: Theme.alpha(Theme.accent, 0.28)
             visible: bar.capsuleStyle === "islands" && startRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width * 0.75
+                width: parent.width * 0.72
                 height: 1
-                color: Theme.alpha(Theme.foreground, 0.12)
+                color: Theme.alpha("#ffffff", 0.18)
             }
         }
 
@@ -1018,18 +1110,22 @@ PanelWindow {
             width: centerRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            color: Theme.alpha(Theme.surface, bar.barOpacity)
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, bar.barOpacity) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.background, 0.38), bar.barOpacity) }
+            }
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.24)
+            border.color: Theme.alpha(Theme.accent, 0.32)
             visible: bar.capsuleStyle === "islands" && centerRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width * 0.75
+                width: parent.width * 0.72
                 height: 1
-                color: Theme.alpha(Theme.foreground, 0.12)
+                color: Theme.alpha("#ffffff", 0.20)
             }
         }
 
@@ -1055,18 +1151,22 @@ PanelWindow {
             width: endRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            color: Theme.alpha(Theme.surface, bar.barOpacity)
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, bar.barOpacity) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.background, 0.38), bar.barOpacity) }
+            }
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.24)
+            border.color: Theme.alpha(Theme.accent, 0.28)
             visible: bar.capsuleStyle === "islands" && endRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width * 0.75
+                width: parent.width * 0.72
                 height: 1
-                color: Theme.alpha(Theme.foreground, 0.12)
+                color: Theme.alpha("#ffffff", 0.18)
             }
         }
 

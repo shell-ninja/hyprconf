@@ -589,16 +589,17 @@ Pill {
             SvgIcon {
                 name: "clipboard"
                 size: 13
-                color: clipMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.75)
+                color: clipMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
 
             Text {
+                visible: ((typeof bar !== "undefined" && bar) ? bar.clipCount : 0) > 0
                 text: ((typeof bar !== "undefined" && bar) ? bar.clipCount : 0).toString()
-                font.family: "Outfit"
+                font.family: "JetBrains Mono, Outfit, monospace"
                 font.pixelSize: 10
                 font.weight: Font.Bold
-                color: clipMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
+                color: clipMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.72)
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
         }

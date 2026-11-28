@@ -7,9 +7,15 @@ Item {
     property string widgetId: ""
     property string zone: "start"
 
-    implicitWidth: (loader.item && loader.item.visible) ? loader.item.implicitWidth : 0
-    implicitHeight: (loader.item && loader.item.visible) ? loader.item.implicitHeight : (typeof bar !== "undefined" && bar ? bar.barH : 36)
-    visible: Boolean(loader.item && loader.item.visible)
+    readonly property bool isItemVisible: Boolean(
+        loader.status === Loader.Ready
+        && loader.item
+        && (loader.item.widgetActive !== undefined ? loader.item.widgetActive : true)
+    )
+
+    implicitWidth: isItemVisible ? loader.item.implicitWidth : 0
+    implicitHeight: isItemVisible ? loader.item.implicitHeight : (typeof bar !== "undefined" && bar ? bar.barH : 36)
+    visible: isItemVisible
 
     Loader {
         id: loader

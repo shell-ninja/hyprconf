@@ -7,7 +7,6 @@ Pill {
     hPad: 10
     readonly property bool isActive: (typeof bar !== "undefined" && bar && bar.caffeine)
     customBg: isActive ? Theme.alpha(Theme.accent, 0.16) : (hovered ? Theme.alpha(Theme.surface, 0.90) : "transparent")
-    customBorder: isActive ? Theme.alpha(Theme.accent, 0.45) : "transparent"
 
     SvgIcon {
         name: "coffee"

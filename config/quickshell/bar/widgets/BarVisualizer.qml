@@ -19,8 +19,9 @@ Pill {
     readonly property bool hideWhenIdle: !!settings.hide_when_idle
     readonly property real maxH: 18
 
-    visible: !hideWhenIdle || isPlaying
-    implicitWidth: visible ? (vizContainer.implicitWidth + hPad * 2) : 0
+    readonly property bool widgetActive: !hideWhenIdle || isPlaying
+    visible: widgetActive
+    implicitWidth: widgetActive ? (vizContainer.implicitWidth + hPad * 2) : 0
 
     Item {
         id: vizContainer

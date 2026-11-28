@@ -157,15 +157,15 @@ Pill {
             Behavior on color { ColorAnimation { duration: 140 } }
         }
 
-        // Down / Up throughput text
+        // Down / Up throughput telemetry
         RowLayout {
             spacing: 4
 
             Text {
                 visible: rootPill.showArrows
                 text: "↓"
-                color: "#06b6d4"
-                font.family: "Outfit"
+                color: Theme.accent
+                font.family: "JetBrains Mono, Outfit, monospace"
                 font.pixelSize: 10
                 font.weight: Font.Bold
             }
@@ -173,16 +173,24 @@ Pill {
             Text {
                 text: rootPill.downStr
                 color: rootPill.hovered ? Theme.accent : Theme.foreground
-                font.family: "Outfit"
+                font.family: "JetBrains Mono, Outfit, monospace"
                 font.pixelSize: 10
                 font.weight: Font.Medium
+            }
+
+            Rectangle {
+                visible: !rootPill.compact && rootPill.showArrows
+                width: 1
+                height: 8
+                color: Theme.alpha(Theme.foreground, 0.12)
+                Layout.alignment: Qt.AlignVCenter
             }
 
             Text {
                 visible: !rootPill.compact && rootPill.showArrows
                 text: "↑"
-                color: "#f59e0b"
-                font.family: "Outfit"
+                color: Theme.secondary
+                font.family: "JetBrains Mono, Outfit, monospace"
                 font.pixelSize: 10
                 font.weight: Font.Bold
             }
@@ -190,8 +198,8 @@ Pill {
             Text {
                 visible: !rootPill.compact
                 text: rootPill.upStr
-                color: rootPill.hovered ? Theme.accent : Theme.foreground
-                font.family: "Outfit"
+                color: rootPill.hovered ? Theme.accent : Theme.alpha(Theme.foreground, 0.84)
+                font.family: "JetBrains Mono, Outfit, monospace"
                 font.pixelSize: 10
                 font.weight: Font.Medium
             }

@@ -33,8 +33,9 @@ Pill {
         return "#ef4444"
     }
 
-    visible: rootPill.hasBattery || rootPill.showOnDesktop
-    implicitWidth: visible ? (rowContent.implicitWidth + hPad * 2) : 0
+    readonly property bool widgetActive: rootPill.hasBattery || rootPill.showOnDesktop
+    visible: widgetActive
+    implicitWidth: widgetActive ? (rowContent.implicitWidth + hPad * 2) : 0
 
     readonly property string homeDir: Quickshell.env("HOME") || ("/home/" + (Quickshell.env("USER") || ""))
     property string sysfsBatDir: ""
