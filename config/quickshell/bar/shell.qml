@@ -64,26 +64,26 @@ ShellRoot {
             Reserve {
                 screen: scope.modelData
                 side: "top"
-                zone: (mainBar.capsuleStyle === "glass") ? mainBar.barH : mainBar.totalBarHeight
+                zone: (mainBar.hasScreenFrame || mainBar.capsuleStyle === "glass") ? mainBar.barH : mainBar.totalBarHeight
             }
 
             Reserve {
                 screen: scope.modelData
                 side: "left"
                 zone: mainBar.frameThickness
-                visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
+                visible: mainBar.hasScreenFrame
             }
             Reserve {
                 screen: scope.modelData
                 side: "right"
                 zone: mainBar.frameThickness
-                visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
+                visible: mainBar.hasScreenFrame
             }
             Reserve {
                 screen: scope.modelData
                 side: "bottom"
                 zone: mainBar.frameThickness
-                visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
+                visible: mainBar.hasScreenFrame
             }
         }
     }

@@ -33,13 +33,13 @@ if [[ -f "$bar_cfg" ]]; then
     else
         export QS_LAUNCHER_HAS_FRAME="0"
     fi
-    ft=$(grep -oP '"frame_thickness":\s*\K[0-9]+' "$bar_cfg" 2>/dev/null || echo "18")
-    export QS_LAUNCHER_FRAME_THICKNESS="${ft:-18}"
+    ft=$(grep -oP '"frame_thickness":\s*\K[0-9]+' "$bar_cfg" 2>/dev/null || echo "8")
+    export QS_LAUNCHER_FRAME_THICKNESS="${ft:-8}"
     op=$(grep -oP '"opacity":\s*\K[0-9.]+' "$bar_cfg" 2>/dev/null || echo "0.85")
     export QS_LAUNCHER_BAR_OPACITY="${op:-0.85}"
 else
     export QS_LAUNCHER_HAS_FRAME="0"
-    export QS_LAUNCHER_FRAME_THICKNESS="18"
+    export QS_LAUNCHER_FRAME_THICKNESS="8"
 fi
 
 if [[ "$is_bar_mode" == "true" ]]; then

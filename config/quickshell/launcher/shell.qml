@@ -51,7 +51,7 @@ PanelWindow {
     }
     property int frameThickness: {
         var ft = parseInt(Quickshell.env("QS_LAUNCHER_FRAME_THICKNESS"))
-        return (!isNaN(ft) && ft > 0) ? ft : 18
+        return (!isNaN(ft) && ft > 0) ? ft : 8
     }
     property real barOpacity: {
         var op = parseFloat(Quickshell.env("QS_LAUNCHER_BAR_OPACITY"))
@@ -72,7 +72,7 @@ PanelWindow {
                     var b = JSON.parse(text.trim())
                     root.barCapsuleStyle = b.capsule_style || "islands"
                     root.hasScreenFrame = (b.capsule_style === "glass" || !!b.screen_frame)
-                    if (b.frame_thickness !== undefined) root.frameThickness = parseInt(b.frame_thickness, 10) || 18
+                    if (b.frame_thickness !== undefined) root.frameThickness = parseInt(b.frame_thickness, 10) || 8
                     if (b.opacity !== undefined) root.barOpacity = parseFloat(b.opacity) || 0.85
                 } catch(e) {}
             }

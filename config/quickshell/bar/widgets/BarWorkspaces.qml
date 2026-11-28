@@ -311,14 +311,14 @@ Pill {
             visible: rootPill.hoveredWsId > 0 && winList.length > 0
             z: 999
 
-            readonly property bool isGlass: (typeof bar !== "undefined" && bar && bar.capsuleStyle === "glass")
+            readonly property bool isGlass: (typeof bar !== "undefined" && bar && (bar.hasScreenFrame || bar.capsuleStyle === "glass"))
             readonly property int fL: isGlass ? 10 : 0
             readonly property int fR: isGlass ? 10 : 0
             readonly property int br: 10
             readonly property int bodyWidth: Math.max(160, Math.min(280, tooltipCol.implicitWidth + 24))
             readonly property int w: bodyWidth
             readonly property int h: height
-            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
+            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
             readonly property color strokeColor: Theme.alpha(Theme.accent, 0.35)
 
             x: {
@@ -329,8 +329,8 @@ Pill {
                 var idealBodyX = item.x + item.width / 2 - bodyWidth / 2
                 try {
                     var screenClusterX = wsCluster.mapToItem(null, 0, 0).x
-                    var minScreenX = isGlass ? (bar.frameThickness + 4) : 8
-                    var maxScreenX = isGlass ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
+                    var minScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.frameThickness + 4) : 8
+                    var maxScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
                     var clampedBodyX = Math.max(minScreenX - screenClusterX, Math.min(maxScreenX - bodyWidth - screenClusterX, idealBodyX))
                     return clampedBodyX - fL
                 } catch(e) {

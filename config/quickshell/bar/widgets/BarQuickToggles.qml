@@ -112,14 +112,14 @@ Pill {
                 }
             ]
 
-            readonly property bool isGlass: (typeof bar !== "undefined" && bar && bar.capsuleStyle === "glass")
+            readonly property bool isGlass: (typeof bar !== "undefined" && bar && (bar.hasScreenFrame || bar.capsuleStyle === "glass"))
             readonly property int fL: isGlass ? 10 : 0
             readonly property int fR: isGlass ? 10 : 0
             readonly property int br: 12
             readonly property int bodyWidth: 260
             readonly property int w: bodyWidth
             readonly property int h: height
-            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
+            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
             property color strokeColor: systemModeBtn.currentMode === 1
                                          ? Theme.alpha(Theme.accent, 0.45)
                                          : (systemModeBtn.currentMode === 2
@@ -133,8 +133,8 @@ Pill {
                 try {
                     var screenPt = systemModeBtn.mapToItem(null, 0, 0)
                     var screenBtnX = screenPt ? screenPt.x : 0
-                    var minScreenX = isGlass ? (bar.frameThickness + 4) : 8
-                    var maxScreenX = isGlass ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
+                    var minScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.frameThickness + 4) : 8
+                    var maxScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
                     var clampedBodyX = Math.max(minScreenX - screenBtnX, Math.min(maxScreenX - bodyWidth - screenBtnX, idealBodyX))
                     return clampedBodyX - fL
                 } catch(e) {

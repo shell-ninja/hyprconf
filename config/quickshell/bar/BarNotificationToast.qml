@@ -16,7 +16,7 @@ Item {
     property int remainingTime: totalDuration
     property bool isPaused: hoverHandler.hovered
 
-    readonly property bool hasFrame: (typeof bar !== "undefined" && bar && (bar.capsuleStyle === "glass" || bar.enableScreenFrame))
+    readonly property bool hasFrame: (typeof bar !== "undefined" && bar && bar.hasScreenFrame)
     readonly property int frameThickness: hasFrame ? bar.frameThickness : 0
     readonly property int frameCornerRadius: hasFrame ? bar.frameCornerRadius : 0
 
@@ -159,7 +159,7 @@ Item {
             readonly property int fB: root.fB
             readonly property int r: root.r
             readonly property int bodyHeight: root.bodyHeight
-            readonly property color surfaceFill: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
+            readonly property color surfaceFill: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
 
             // Monolithic Fill (closed on right against the frame)
             ShapePath {
@@ -238,7 +238,7 @@ Item {
             visible: !root.hasFrame
             anchors.fill: parent
             radius: 16
-            color: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
+            color: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
             border.width: 1
             border.color: hoverHandler.hovered ? Theme.alpha(Theme.accent, 0.45) : Theme.alpha(Theme.accent, 0.28)
         }

@@ -12,8 +12,8 @@ Item {
     property string align: "center"       // "left" | "center" | "right"
     property int popupWidth: 320
     property int maxContentHeight: 540
-    property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
-    readonly property bool isFloating: (typeof bar !== "undefined" && bar && bar.capsuleStyle === "islands")
+    property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
+    readonly property bool isFloating: (typeof bar !== "undefined" && bar && !bar.hasScreenFrame && bar.capsuleStyle === "islands")
     property int barHeight: (typeof bar !== "undefined" && bar) ? bar.barH : 36
     property int edge: 12
     property int bottomRadius: 18
@@ -22,8 +22,8 @@ Item {
     property int duration: 320
     readonly property int topOverlap: 1   // hides the AA seam against the bar
 
-    readonly property int minScreenX: (typeof bar !== "undefined" && bar && bar.capsuleStyle === "glass") ? (bar.frameThickness + 4) : 8
-    readonly property int maxScreenX: (typeof bar !== "undefined" && bar && bar.capsuleStyle === "glass") ? (parent.width - bar.frameThickness - 4) : (parent.width - 8)
+    readonly property int minScreenX: (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.frameThickness + 4) : 8
+    readonly property int maxScreenX: (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (parent.width - bar.frameThickness - 4) : (parent.width - 8)
 
     // Dynamic fillet widths based on proximity to screen boundaries
     readonly property int fL: isFloating ? 0 : ((bodyX - fillet >= minScreenX) ? fillet : 0)

@@ -20,8 +20,8 @@ PanelWindow {
     }
 
     // ── Theme tokens (Hyprconf dynamic Obsidian Glassmorphism) ─────
-    property color surface: Theme.alpha(Theme.surface, bar.barOpacity)
-    property color pillColor: Theme.alpha(Theme.surface, bar.barOpacity)
+    property color surface: Theme.alpha(Theme.background, bar.barOpacity)
+    property color pillColor: Theme.alpha(Theme.background, bar.barOpacity)
     property color pillDark: Theme.accent
     property color pillBorder: Theme.alpha(Theme.accent, 0.40)
     property color fg: Theme.foreground
@@ -42,10 +42,12 @@ PanelWindow {
     property string capsuleStyle: "islands"        // "islands" | "glass"
     property string trailStyle: "matrix"          // "matrix" | "thunder" | "none"
     property real barOpacity: 0.85
+    property bool _screenFrameConfigured: false
     property bool enableScreenFrame: false
+    readonly property bool hasScreenFrame: bar._screenFrameConfigured ? bar.enableScreenFrame : (bar.capsuleStyle === "glass")
     property bool hidePkgWhenEmpty: false
-    property int frameThickness: 18
-    property int frameCornerRadius: 24
+    property int frameThickness: 8
+    property int frameCornerRadius: 14
     property string workspaceStyle: "kanji"
     property bool dndActive: false
     property var wsTooltipItem: null
@@ -175,7 +177,10 @@ PanelWindow {
             if (cfg.trail_style !== undefined) bar.trailStyle = cfg.trail_style
             if (cfg.workspace_style !== undefined) bar.workspaceStyle = cfg.workspace_style
             if (cfg.opacity !== undefined && !isNaN(parseFloat(cfg.opacity))) bar.barOpacity = parseFloat(cfg.opacity)
-            if (cfg.screen_frame !== undefined) bar.enableScreenFrame = !!cfg.screen_frame
+            if (cfg.screen_frame !== undefined) {
+                bar._screenFrameConfigured = true
+                bar.enableScreenFrame = !!cfg.screen_frame
+            }
             if (cfg.hide_pkg_empty !== undefined) bar.hidePkgWhenEmpty = !!cfg.hide_pkg_empty
             if (cfg.frame_thickness !== undefined && !isNaN(parseInt(cfg.frame_thickness, 10))) bar.frameThickness = parseInt(cfg.frame_thickness, 10)
             if (cfg.frame_corner_radius !== undefined && !isNaN(parseInt(cfg.frame_corner_radius, 10))) bar.frameCornerRadius = parseInt(cfg.frame_corner_radius, 10)
@@ -315,10 +320,10 @@ PanelWindow {
     // Input only on the top bar capsules, active OSD/toast, and open popups; the rest is transparent click-through.
     mask: Region {
         regions: [
-            Region { item: (bar.capsuleStyle === "islands") ? null : topStrip },
-            Region { item: (bar.capsuleStyle === "islands") ? startIsland : null },
-            Region { item: (bar.capsuleStyle === "islands") ? centerIsland : null },
-            Region { item: (bar.capsuleStyle === "islands") ? endIsland : null },
+            Region { item: (!bar.hasScreenFrame && bar.capsuleStyle === "islands") ? null : topStrip },
+            Region { item: (!bar.hasScreenFrame && bar.capsuleStyle === "islands") ? startIsland : null },
+            Region { item: (!bar.hasScreenFrame && bar.capsuleStyle === "islands") ? centerIsland : null },
+            Region { item: (!bar.hasScreenFrame && bar.capsuleStyle === "islands") ? endIsland : null },
             Region { item: osd.shown ? osd : null },
             Region { item: notifToast.shown ? notifToast : null },
             Region { item: (bar.rightPowerMenuShown || togglesPop.shown || launcherPop.shown || pkgPop.shown || mediaPop.shown) ? popupDismissArea : null },
@@ -946,44 +951,40 @@ PanelWindow {
     // ── MAIN BAR VISUAL SURFACE ─────────────────────────────────────
     Item {
         id: topStrip
-        x: (bar.capsuleStyle === "glass") ? 0 : bar.marginLeft
-        y: (bar.capsuleStyle === "glass") ? 0 : bar.marginTop
-        width: (bar.capsuleStyle === "glass") ? bar.width : (bar.width - bar.marginLeft - bar.marginRight)
+        x: (bar.hasScreenFrame || bar.capsuleStyle === "glass") ? 0 : bar.marginLeft
+        y: (bar.hasScreenFrame || bar.capsuleStyle === "glass") ? 0 : bar.marginTop
+        width: (bar.hasScreenFrame || bar.capsuleStyle === "glass") ? bar.width : (bar.width - bar.marginLeft - bar.marginRight)
         height: bar.barH
 
-        // Unified Mode: Full-width continuous Obsidian Glass Shelf
+        // Unified Mode / Framed Mode: Continuous terminal-bg surface matching screenFrame
         Rectangle {
             id: barBackground
             anchors.fill: parent
-            radius: (bar.capsuleStyle === "glass") ? 0 : Math.min(bar.capsuleRadius + 2, height / 2)
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, bar.barOpacity) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.background, 0.45), bar.barOpacity) }
-            }
-            border.width: (bar.capsuleStyle === "glass") ? 0 : 1
+            radius: (bar.hasScreenFrame || bar.capsuleStyle === "glass") ? 0 : Math.min(bar.capsuleRadius + 2, height / 2)
+            color: Theme.alpha(Theme.background, bar.barOpacity)
+            border.width: (!bar.hasScreenFrame && bar.capsuleStyle !== "islands") ? 1 : 0
             border.color: Theme.alpha(Theme.accent, 0.28)
-            visible: (bar.capsuleStyle !== "islands") && bar.barOpacity > 0.05
+            visible: (bar.hasScreenFrame || bar.capsuleStyle !== "islands") && bar.barOpacity > 0.05
 
-            // Inner subtle top glass rim
+            // Inner subtle top glass rim (only in frameless floating shelf)
             Rectangle {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width * 0.85
                 height: 1
                 color: Theme.alpha(Theme.foreground, 0.14)
-                visible: bar.capsuleStyle !== "glass"
+                visible: !bar.hasScreenFrame && bar.capsuleStyle !== "glass"
             }
 
-            // Futuristic bottom accent horizon line (glass frame top edge)
+            // Subtle bottom accent horizon line (frameless full-width bar only)
             Rectangle {
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: (bar.capsuleStyle === "glass") ? (bar.frameThickness + bar.frameCornerRadius) : 18
-                anchors.rightMargin: (bar.capsuleStyle === "glass") ? (bar.frameThickness + bar.frameCornerRadius) : 18
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
                 height: 1
-                visible: bar.capsuleStyle === "glass"
+                visible: !bar.hasScreenFrame && bar.capsuleStyle === "glass"
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
@@ -995,19 +996,19 @@ PanelWindow {
             }
         }
 
-        // Subtle obsidian glass micro-pods behind widget zones in "glass" frame mode
+        // Element zone pods: shown ONLY when screen frames are disabled
         Rectangle {
             id: startGlassPod
-            visible: bar.capsuleStyle === "glass" && startRow.implicitWidth > 0
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "glass" && startRow.implicitWidth > 0
             anchors.verticalCenter: startRow.verticalCenter
             anchors.left: startRow.left
             anchors.leftMargin: -8
             width: startRow.implicitWidth + 16
             height: Math.max(22, bar.barH - 6)
             radius: Math.min(bar.capsuleRadius, height / 2)
-            color: Theme.alpha(Theme.background, 0.46)
+            color: Theme.alpha(Theme.surface, 0.72)
             border.width: 1
-            border.color: Theme.alpha(Theme.foreground, 0.08)
+            border.color: Theme.alpha(Theme.accent, 0.24)
 
             Rectangle {
                 anchors.top: parent.top
@@ -1020,14 +1021,14 @@ PanelWindow {
 
         Rectangle {
             id: centerGlassPod
-            visible: bar.capsuleStyle === "glass" && centerRow.implicitWidth > 0
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "glass" && centerRow.implicitWidth > 0
             anchors.centerIn: centerRow
             width: centerRow.implicitWidth + 18
             height: Math.max(22, bar.barH - 6)
             radius: Math.min(bar.capsuleRadius, height / 2)
-            color: Theme.alpha(Theme.background, 0.50)
+            color: Theme.alpha(Theme.surface, 0.76)
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.20)
+            border.color: Theme.alpha(Theme.accent, 0.28)
 
             Rectangle {
                 anchors.top: parent.top
@@ -1040,16 +1041,16 @@ PanelWindow {
 
         Rectangle {
             id: endGlassPod
-            visible: bar.capsuleStyle === "glass" && endRow.implicitWidth > 0
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "glass" && endRow.implicitWidth > 0
             anchors.verticalCenter: endRow.verticalCenter
             anchors.right: endRow.right
             anchors.rightMargin: -8
             width: endRow.implicitWidth + 16
             height: Math.max(22, bar.barH - 6)
             radius: Math.min(bar.capsuleRadius, height / 2)
-            color: Theme.alpha(Theme.background, 0.46)
+            color: Theme.alpha(Theme.surface, 0.72)
             border.width: 1
-            border.color: Theme.alpha(Theme.foreground, 0.08)
+            border.color: Theme.alpha(Theme.accent, 0.24)
 
             Rectangle {
                 anchors.top: parent.top
@@ -1060,7 +1061,7 @@ PanelWindow {
             }
         }
 
-        // ── 1. LEFT CAPSULE (Start Island) ──────────────────────────
+        // ── 1. LEFT CAPSULE (Start Island — bg + border when frames are disabled) ──
         Rectangle {
             id: startIsland
             anchors.left: parent.left
@@ -1068,14 +1069,10 @@ PanelWindow {
             width: startRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, bar.barOpacity) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.background, 0.38), bar.barOpacity) }
-            }
+            color: Theme.alpha(Theme.background, bar.barOpacity)
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.28)
-            visible: bar.capsuleStyle === "islands" && startRow.implicitWidth > 0
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "islands" && startRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
@@ -1089,8 +1086,8 @@ PanelWindow {
 
         RowLayout {
             id: startRow
-            anchors.left: (bar.capsuleStyle === "islands") ? startIsland.left : parent.left
-            anchors.leftMargin: (bar.capsuleStyle === "glass") ? (bar.frameThickness + 8) : bar.padding
+            anchors.left: (!bar.hasScreenFrame && bar.capsuleStyle === "islands") ? startIsland.left : parent.left
+            anchors.leftMargin: bar.hasScreenFrame ? (bar.frameThickness + 8) : ((bar.capsuleStyle === "glass") ? (bar.padding + 6) : bar.padding)
             anchors.verticalCenter: parent.verticalCenter
             spacing: bar.widgetSpacing
 
@@ -1103,21 +1100,17 @@ PanelWindow {
             }
         }
 
-        // ── 2. CENTER CAPSULE (Center Island) ────────────────────────
+        // ── 2. CENTER CAPSULE (Center Island — bg + border when frames are disabled) ──
         Rectangle {
             id: centerIsland
             anchors.centerIn: parent
             width: centerRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, bar.barOpacity) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.background, 0.38), bar.barOpacity) }
-            }
+            color: Theme.alpha(Theme.background, bar.barOpacity)
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.32)
-            visible: bar.capsuleStyle === "islands" && centerRow.implicitWidth > 0
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "islands" && centerRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
@@ -1131,7 +1124,7 @@ PanelWindow {
 
         RowLayout {
             id: centerRow
-            anchors.centerIn: (bar.capsuleStyle === "islands") ? centerIsland : parent
+            anchors.centerIn: (!bar.hasScreenFrame && bar.capsuleStyle === "islands") ? centerIsland : parent
             spacing: bar.widgetSpacing
 
             Repeater {
@@ -1143,7 +1136,7 @@ PanelWindow {
             }
         }
 
-        // ── 3. RIGHT CAPSULE (End Island) ────────────────────────────
+        // ── 3. RIGHT CAPSULE (End Island — bg + border when frames are disabled) ──
         Rectangle {
             id: endIsland
             anchors.right: parent.right
@@ -1151,14 +1144,10 @@ PanelWindow {
             width: endRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, bar.barOpacity) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.background, 0.38), bar.barOpacity) }
-            }
+            color: Theme.alpha(Theme.background, bar.barOpacity)
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.28)
-            visible: bar.capsuleStyle === "islands" && endRow.implicitWidth > 0
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "islands" && endRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
@@ -1172,8 +1161,8 @@ PanelWindow {
 
         RowLayout {
             id: endRow
-            anchors.right: (bar.capsuleStyle === "islands") ? endIsland.right : parent.right
-            anchors.rightMargin: (bar.capsuleStyle === "glass") ? (bar.frameThickness + 8) : bar.padding
+            anchors.right: (!bar.hasScreenFrame && bar.capsuleStyle === "islands") ? endIsland.right : parent.right
+            anchors.rightMargin: bar.hasScreenFrame ? (bar.frameThickness + 8) : ((bar.capsuleStyle === "glass") ? (bar.padding + 6) : bar.padding)
             anchors.verticalCenter: parent.verticalCenter
             spacing: bar.widgetSpacing
 
@@ -1216,13 +1205,13 @@ PanelWindow {
     Item {
         id: screenFrame
         anchors.fill: parent
-        visible: ((bar.capsuleStyle === "glass") || bar.enableScreenFrame) && (bar.barOpacity > 0.05)
+        visible: bar.hasScreenFrame && (bar.barOpacity > 0.05)
         z: -1
 
         readonly property int ft: bar.frameThickness
         readonly property int cr: bar.frameCornerRadius
-        readonly property int topH: (bar.capsuleStyle === "glass") ? bar.barH : (bar.barH + bar.marginTop)
-        readonly property color frameFill: Theme.alpha(Theme.surface, bar.barOpacity)
+        readonly property int topH: (bar.hasScreenFrame || bar.capsuleStyle === "glass") ? bar.barH : (bar.barH + bar.marginTop)
+        readonly property color frameFill: Theme.alpha(Theme.background, bar.barOpacity)
 
         // 1. Left Glass Frame Bar
         Rectangle {
