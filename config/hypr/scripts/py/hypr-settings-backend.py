@@ -1544,7 +1544,7 @@ def _apply_appearance(pending, result):
                     [
                         "hyprctl",
                         "eval",
-                        f'hl.layer_rule({{ match = {{ namespace = "^(quickshell.*|dock|hyprconf-.*|screenshot-studio|wallpaper-studio)$" }}, no_anim = true, blur = {b_str}, blur_popups = {b_str}, ignore_alpha = 0.2 }}) hl.layer_rule({{ match = {{ namespace = "^quickshell-island$" }}, no_anim = true, blur = {b_str}, blur_popups = {b_str}, ignore_alpha = 0.2 }})',
+                        f'hl.layer_rule({{ match = {{ namespace = "^(quickshell-.*|quickshell|dock|bar-polkit|hyprconf-(bar|keybinds-hud|switcher|widgets)|screenshot-studio|wallpaper-studio)$" }}, no_anim = true, blur = {b_str}, blur_popups = {b_str}, ignore_alpha = 0.2 }}) hl.layer_rule({{ match = {{ namespace = "^quickshell-island$" }}, no_anim = true, blur = {b_str}, blur_popups = {b_str}, ignore_alpha = 0.2 }})',
                     ],
                     capture_output=True,
                     timeout=2,

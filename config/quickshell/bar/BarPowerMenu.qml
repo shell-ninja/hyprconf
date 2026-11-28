@@ -234,7 +234,7 @@ Item {
         id: cardBg
         anchors.fill: parent
         radius: 20
-        color: Theme.alpha(Theme.surface, 0.94)
+        color: Theme.alpha(Theme.surface, Theme.hyprOpacity >= 0.99 ? 1.0 : Theme.hyprOpacity)
         border.width: 1.2
         border.color: root.isCountingDown ? Theme.alpha(root.pendingActionColor, 0.55) : Theme.alpha(Theme.accent, 0.25)
 

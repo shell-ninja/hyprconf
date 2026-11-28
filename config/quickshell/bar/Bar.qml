@@ -42,7 +42,7 @@ PanelWindow {
     property int capsulePadding: 8
     property string capsuleStyle: "islands"        // "islands" | "glass"
     property string trailStyle: "matrix"          // "matrix" | "thunder" | "none"
-    property real barOpacity: 0.85
+    readonly property real barOpacity: Theme.hyprOpacity
     property bool _screenFrameConfigured: false
     property bool enableScreenFrame: false
     readonly property bool hasScreenFrame: bar._screenFrameConfigured ? bar.enableScreenFrame : (bar.capsuleStyle === "glass")
@@ -223,7 +223,6 @@ PanelWindow {
             if (cfg.capsule_style !== undefined) bar.capsuleStyle = cfg.capsule_style
             if (cfg.trail_style !== undefined) bar.trailStyle = cfg.trail_style
             if (cfg.workspace_style !== undefined) bar.workspaceStyle = cfg.workspace_style
-            if (cfg.opacity !== undefined && !isNaN(parseFloat(cfg.opacity))) bar.barOpacity = parseFloat(cfg.opacity)
             if (cfg.screen_frame !== undefined) {
                 bar._screenFrameConfigured = true
                 bar.enableScreenFrame = !!cfg.screen_frame
@@ -1103,7 +1102,7 @@ PanelWindow {
             width: startRow.implicitWidth + 16
             height: Math.max(22, bar.barH - 6)
             radius: Math.min(bar.capsuleRadius, height / 2)
-            color: Theme.alpha(Theme.surface, 0.72)
+            color: Theme.glassElevated
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.24)
 
@@ -1123,7 +1122,7 @@ PanelWindow {
             width: centerRow.implicitWidth + 18
             height: Math.max(22, bar.barH - 6)
             radius: Math.min(bar.capsuleRadius, height / 2)
-            color: Theme.alpha(Theme.surface, 0.76)
+            color: Theme.glassElevated
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.28)
 
@@ -1145,7 +1144,7 @@ PanelWindow {
             width: endRow.implicitWidth + 16
             height: Math.max(22, bar.barH - 6)
             radius: Math.min(bar.capsuleRadius, height / 2)
-            color: Theme.alpha(Theme.surface, 0.72)
+            color: Theme.glassElevated
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.24)
 

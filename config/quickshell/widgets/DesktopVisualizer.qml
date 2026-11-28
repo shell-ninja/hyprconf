@@ -119,7 +119,7 @@ Item {
         anchors.fill: parent
         radius: 20
         visible: (root.widgetConfig && root.widgetConfig.show_background !== undefined) ? (root.widgetConfig.show_background !== false) : true
-        color: Theme.alpha(Theme.background, (root.widgetConfig && root.widgetConfig.glass_opacity !== undefined) ? root.widgetConfig.glass_opacity : 0.55)
+        color: Theme.glassBase
         border.width: 1
         border.color: Theme.alpha(Theme.foreground, 0.12)
 

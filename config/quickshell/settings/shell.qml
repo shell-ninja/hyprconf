@@ -1273,7 +1273,7 @@ FloatingWindow {
         Rectangle {
             anchors.fill: parent
             radius: 16
-            color: Theme.alpha(Theme.background, 0.90)
+            color: Theme.background
             border.width: 1
             border.color: Theme.alpha(Theme.foreground, 0.09)
             clip: true

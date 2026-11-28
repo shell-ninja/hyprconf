@@ -105,7 +105,7 @@ PanelWindow {
             height: 640
             anchors.centerIn: parent
             radius: 16
-            color: Theme.alpha(Theme.surface, 0.85)
+            color: Theme.glassBase
             border.width: 1.2
             border.color: Theme.alpha(Theme.accent, 0.40)
             clip: true

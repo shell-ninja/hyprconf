@@ -165,6 +165,7 @@ Scope {
             PanelWindow {
                 id: win
 
+                WlrLayershell.namespace: "hyprconf-widgets"
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.keyboardFocus: root.desktopMenuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -291,7 +292,7 @@ Scope {
                                 width: 240
                                 height: menuCol.implicitHeight + 16
                                 radius: 16
-                                color: Theme.alpha(Theme.background, 0.92)
+                                color: Theme.glassBase
                                 border.width: 1
                                 border.color: Theme.alpha(Theme.accent, 0.28)
                                 focus: true

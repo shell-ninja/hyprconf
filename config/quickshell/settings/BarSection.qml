@@ -32,7 +32,7 @@ Item {
     property bool enableScreenFrame: false
     property int frameThickness: 8
     property int frameCornerRadius: 14
-    property real barOpacity: 0.90
+    readonly property real barOpacity: Theme.hyprOpacity
     property bool hidePkgWhenEmpty: false
 
     property var startWidgets: ["workspaces", "tray", "weather"]
@@ -212,7 +212,6 @@ Item {
             else root.enableScreenFrame = (root.capsuleStyle === "glass")
             if (cfg.frame_thickness !== undefined && !isNaN(parseInt(cfg.frame_thickness, 10))) root.frameThickness = parseInt(cfg.frame_thickness, 10)
             if (cfg.frame_corner_radius !== undefined && !isNaN(parseInt(cfg.frame_corner_radius, 10))) root.frameCornerRadius = parseInt(cfg.frame_corner_radius, 10)
-            if (cfg.opacity !== undefined && !isNaN(parseFloat(cfg.opacity))) root.barOpacity = parseFloat(cfg.opacity)
             if (cfg.hide_pkg_empty !== undefined) root.hidePkgWhenEmpty = !!cfg.hide_pkg_empty
 
             if (cfg.start && Array.isArray(cfg.start)) root.startWidgets = cfg.start
@@ -327,7 +326,6 @@ Item {
         root.enableScreenFrame = false
         root.frameThickness = 8
         root.frameCornerRadius = 14
-        root.barOpacity = 0.90
         root.hidePkgWhenEmpty = false
         root.startWidgets = ["workspaces", "tray", "weather"]
         root.centerWidgets = ["power_profile", "media", "clock", "notification"]
@@ -1385,13 +1383,6 @@ Item {
                                 fromVal: 2; toVal: 24; stepVal: 1
                                 currentVal: root.widgetSpacing
                                 onEdited: v => { root.widgetSpacing = Math.round(v); root.triggerAutoSave(); }
-                            }
-                            CompactBarSlider {
-                                label: "Background Opacity"
-                                fromVal: 0.10; toVal: 1.0; stepVal: 0.05
-                                currentVal: root.barOpacity
-                                valueText: Math.round(root.barOpacity * 100) + " %"
-                                onEdited: v => { root.barOpacity = parseFloat(v.toFixed(2)); root.triggerAutoSave(); }
                             }
                         }
 

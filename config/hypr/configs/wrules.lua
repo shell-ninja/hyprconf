@@ -179,7 +179,7 @@ do
         end
     end
     hl.layer_rule({
-        match = { namespace = "^(quickshell.*|dock|hyprconf-.*|screenshot-studio|wallpaper-studio)$" },
+        match = { namespace = "^(quickshell-.*|quickshell|dock|bar-polkit|hyprconf-(bar|keybinds-hud|switcher|widgets)|screenshot-studio|wallpaper-studio)$" },
         no_anim = true,
         blur = blur_on,
         blur_popups = blur_on,

@@ -797,7 +797,7 @@ Scope {
                                     readonly property real blurVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.blur !== undefined) ? root.cfg.backdrop.blur : 0.0
                                     readonly property real dimVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.dimming !== undefined) ? root.cfg.backdrop.dimming : 0.0
 
-                                    blurEnabled: blurVal > 0.001
+                                    blurEnabled: Theme.hyprBlurEnabled && blurVal > 0.001
                                     blur: blurVal * root.islandProgress
                                     blurMax: 32
                                     brightness: -dimVal
@@ -975,7 +975,7 @@ Scope {
                         readonly property color dColor: parseToneColor((root.cfg && root.cfg.date && root.cfg.date.color_mode) ? root.cfg.date.color_mode : "foreground", Theme.alpha(Theme.foreground, 0.75))
 
                         readonly property real surfRad: (root.cfg && root.cfg.clock && root.cfg.clock.surface_radius !== undefined) ? root.cfg.clock.surface_radius : (root.clockPreset === "minimal_pill" ? height / 2 : 20)
-                        readonly property real surfOp: (root.cfg && root.cfg.clock && root.cfg.clock.surface_opacity !== undefined) ? root.cfg.clock.surface_opacity : 0.55
+                        readonly property real surfOp: Theme.hyprBlurEnabled ? (((root.cfg && root.cfg.clock && root.cfg.clock.surface_opacity !== undefined) ? root.cfg.clock.surface_opacity : 0.55) * Theme.hyprOpacity) : Theme.hyprOpacity
                         readonly property real surfBw: (root.cfg && root.cfg.clock && root.cfg.clock.surface_border_width !== undefined) ? root.cfg.clock.surface_border_width : 1
                         readonly property bool surfSpec: (root.cfg && root.cfg.clock && root.cfg.clock.surface_specular !== undefined) ? root.cfg.clock.surface_specular : true
 
@@ -1829,7 +1829,7 @@ Scope {
                         readonly property real inW: (inStyle.width !== undefined ? inStyle.width : 380)
                         readonly property real inH: (inStyle.height !== undefined ? inStyle.height : 52)
                         readonly property real inRad: (inStyle.radius !== undefined ? inStyle.radius : 26)
-                        readonly property real inOp: (inStyle.glass_opacity !== undefined ? inStyle.glass_opacity : 0.40)
+                        readonly property real inOp: Theme.hyprBlurEnabled ? ((inStyle.glass_opacity !== undefined ? inStyle.glass_opacity : 0.40) * Theme.hyprOpacity) : Theme.hyprOpacity
                         readonly property bool inIcon: (inStyle.show_icon !== false)
                         readonly property bool inAccentBorder: (inStyle.border_accent !== false)
 
@@ -1903,7 +1903,7 @@ Scope {
                                 anchors.fill: parent
                                 source: glassCapture
                                 autoPaddingEnabled: false
-                                blurEnabled: true
+                                blurEnabled: Theme.hyprBlurEnabled
                                 blurMax: 24
                                 blur: 0.35
                                 saturation: 0.55

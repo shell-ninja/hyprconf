@@ -313,7 +313,7 @@ ShellRoot {
                 width: keyScope.panelW
                 height: keyScope.panelH
                 radius: 22
-                color: Theme.alpha(Theme.background, 0.90)
+                color: Theme.glassBase
                 border.width: 1
                 border.color: Theme.alpha(Theme.accent, 0.28)
                 clip: true

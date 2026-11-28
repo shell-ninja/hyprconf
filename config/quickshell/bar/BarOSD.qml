@@ -165,7 +165,7 @@ Item {
         id: bg
         anchors.fill: parent
         radius: 16
-        color: Theme.alpha(Theme.surface, 0.92)
+        color: Theme.alpha(Theme.surface, Theme.hyprOpacity >= 0.99 ? 1.0 : Theme.hyprOpacity)
         border.width: 1
         border.color: root.isAlert ? Theme.alpha(Theme.error, 0.45) : Theme.alpha(Theme.accent, 0.35)
 

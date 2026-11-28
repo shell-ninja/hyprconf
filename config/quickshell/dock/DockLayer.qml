@@ -709,7 +709,7 @@ Scope {
                     height: isHorizontal ? (iconSz + dockPad * 2 + 16) : (dockContentCol.implicitHeight + dockPad * 2)
 
                     radius: dockRadius
-                    color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.72), root.config.bg_opacity !== undefined ? root.config.bg_opacity : 0.85)
+                    color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.72), Theme.hyprOpacity)
                     border.width: 1
                     border.color: dockWin.isHovered
                                   ? Theme.alpha(Theme.accent, root.config.border_glow ? 0.48 : 0.30)

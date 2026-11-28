@@ -629,7 +629,7 @@ FloatingWindow {
     Rectangle {
         id: rootSurface
         anchors.fill: parent
-        color: Theme.glassBase
+        color: Theme.background
         border.color: Theme.alpha(Theme.foreground, 0.14)
         border.width: 1
         radius: 16

@@ -816,45 +816,7 @@ Item {
                     width: parent.width
                     spacing: 14
 
-                    // Slider 1: Background Opacity
-                    Column {
-                        width: parent.width
-                        spacing: 4
-
-                        RowLayout {
-                            width: parent.width
-                            Text {
-                                text: "Background Opacity"
-                                color: Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 13
-                            }
-                            Item { Layout.fillWidth: true }
-                            Text {
-                                text: Math.round(root.dockBgOpacity * 100) + "%"
-                                color: Theme.accent
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                            }
-                        }
-
-                        ModernSlider {
-                            width: parent.width
-                            from: 0.10
-                            to: 1.00
-                            stepSize: 0.05
-                            value: root.dockBgOpacity
-                            onValueChanged: {
-                                if (Math.abs(root.dockBgOpacity - value) > 0.01) {
-                                    root.dockBgOpacity = value
-                                    root.triggerAutoSave()
-                                }
-                            }
-                        }
-                    }
-
-                    // Slider 2: Icon Size
+                    // Slider 1: Icon Size
                     Column {
                         width: parent.width
                         spacing: 4

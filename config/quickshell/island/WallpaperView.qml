@@ -18,7 +18,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
-    property real surfaceOpacity: 0.84
+    property real surfaceOpacity: Theme.hyprOpacity
     signal backClicked()
 
     implicitWidth: 960
