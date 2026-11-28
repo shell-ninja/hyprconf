@@ -605,6 +605,8 @@ PanelWindow {
             notifPopupTimer.stop()
             root.hasNotificationPopup = false
             root.currentPopupNotification = null
+            osdTimer.stop()
+            root.hasOsdPopup = false
         }
     }
 

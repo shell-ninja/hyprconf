@@ -31,7 +31,7 @@ Item {
     readonly property int cellH: cardH + 12
     readonly property int rowCount: Math.max(1, Math.ceil(root.filteredWindows.length / Math.max(1, colCount)))
 
-    readonly property real preferredWidth: Math.max(520, Math.min(980, colCount * cellW + 40))
+    readonly property real preferredWidth: Math.max(660, Math.min(980, colCount * cellW + 40))
     readonly property real preferredHeight: Math.max(250, Math.min(540, (root.mode === "overview" ? 116 : 74) + Math.min(2, rowCount) * cellH + 34))
 
     implicitWidth: preferredWidth
