@@ -140,9 +140,7 @@ ShellRoot {
             Quickshell.execDetached(["sh", "-c", "printf 1 > /tmp/hyprconf_switcher_alttab"])
         }
         root.shown = true
-        if (switcherWin.activeFocusItem !== searchInput && targetMode === "overview") {
-            focusTimer.restart()
-        }
+        focusTimer.restart()
     }
 
     function commitSelection() {
@@ -182,10 +180,12 @@ ShellRoot {
 
     Timer {
         id: focusTimer
-        interval: 40
+        interval: 25
         repeat: false
         onTriggered: {
+            if (!root.shown) return
             if (root.mode === "overview") searchInput.forceActiveFocus()
+            else keyScope.forceActiveFocus()
         }
     }
 
@@ -224,6 +224,12 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "hyprconf-switcher"
         WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        onVisibleChanged: {
+            if (visible) {
+                if (root.mode === "overview") searchInput.forceActiveFocus()
+                else keyScope.forceActiveFocus()
+            }
+        }
 
         // Scrim Backdrop
         Rectangle {
