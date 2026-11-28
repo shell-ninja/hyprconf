@@ -55,6 +55,20 @@ FloatingWindow {
     property int activeBottomTab: 0
     property string searchFilter: ""
 
+    // Credential Vault & Auto-Close State
+    property bool hasStoredPassword: false
+    property bool showPasswordDialog: false
+    property bool passwordPromptPendingUpdate: false
+    property bool authBusy: false
+    property bool rememberPassword: true
+    property bool showPlainPassword: false
+    property string authErrorMsg: ""
+    property string passwordDialogReason: ""
+    property string _pendingAuthPwd: ""
+    property string _pendingSessionPwd: ""
+    property bool _useStdinAuth: false
+    property int _updatingPkgCount: 0
+
     // Computed total selected updates
     readonly property int selectedCount: {
         var cnt = 0
@@ -81,6 +95,9 @@ FloatingWindow {
     readonly property string searchSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>')
     readonly property string trashSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>')
     readonly property string shieldSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>')
+    readonly property string lockSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>')
+    readonly property string eyeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>')
+    readonly property string eyeOffSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>')
     readonly property string successCheckSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>')
 
     readonly property string aptSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 10 10 0 0 0 9.5-13.5"/></svg>')
@@ -122,24 +139,30 @@ FloatingWindow {
     Shortcut {
         sequence: "Escape"
         enabled: !isUpdating
-        onActivated: Qt.quit()
+        onActivated: {
+            if (window.showPasswordDialog) {
+                window.closePasswordDialog()
+            } else {
+                Qt.quit()
+            }
+        }
     }
 
     Shortcut {
         sequence: "Ctrl+R"
-        enabled: !isUpdating
+        enabled: !isUpdating && !showPasswordDialog
         onActivated: checkUpdates()
     }
 
     Shortcut {
         sequence: "F5"
-        enabled: !isUpdating
+        enabled: !isUpdating && !showPasswordDialog
         onActivated: checkUpdates()
     }
 
     Shortcut {
         sequence: "Ctrl+U"
-        enabled: !isUpdating && selectedCount > 0
+        enabled: !isUpdating && !showPasswordDialog && selectedCount > 0
         onActivated: startUpdate()
     }
 
@@ -365,6 +388,111 @@ FloatingWindow {
         }
     }
 
+    Process {
+        id: authStatusProc
+        command: ["python3", homeDir + "/.hyprconf/hypr/scripts/py/pkg-auth.py", "--status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text || text.trim().length === 0) return
+                try {
+                    var parsed = JSON.parse(text.trim())
+                    window.hasStoredPassword = !!parsed.stored
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: verifyPassProc
+        stdinEnabled: true
+        onStarted: {
+            write(window._pendingAuthPwd + "\n")
+            window._pendingAuthPwd = ""
+        }
+        onExited: (code, status) => {
+            window.authBusy = false
+            if (code === 0) {
+                if (window.rememberPassword) {
+                    window.hasStoredPassword = true
+                    window._pendingSessionPwd = ""
+                }
+                var runAfter = window.passwordPromptPendingUpdate
+                window.passwordPromptPendingUpdate = false
+                window.showPasswordDialog = false
+                window.authErrorMsg = ""
+                window.passwordDialogReason = ""
+                pwdInput.text = ""
+                if (runAfter) {
+                    window.launchApplyProcess()
+                }
+            } else {
+                window._pendingSessionPwd = ""
+                window.authErrorMsg = "Incorrect administrator password. Please try again."
+                pwdInput.selectAll()
+                pwdInput.forceActiveFocus()
+            }
+        }
+    }
+
+    Process {
+        id: clearPassProc
+        command: ["python3", homeDir + "/.hyprconf/hypr/scripts/py/pkg-auth.py", "--clear"]
+        onExited: (code, status) => {
+            window.hasStoredPassword = false
+            window._pendingSessionPwd = ""
+        }
+    }
+
+    function openPasswordDialog(reasonText) {
+        window.authErrorMsg = ""
+        window.passwordDialogReason = reasonText || ""
+        window.authBusy = false
+        window.showPlainPassword = false
+        window.rememberPassword = true
+        pwdInput.text = ""
+        window.showPasswordDialog = true
+        pwdFocusTimer.restart()
+    }
+
+    function closePasswordDialog() {
+        if (window.authBusy) return
+        window.showPasswordDialog = false
+        window.passwordPromptPendingUpdate = false
+        window.authErrorMsg = ""
+        window.passwordDialogReason = ""
+        window._pendingAuthPwd = ""
+        window._pendingSessionPwd = ""
+        pwdInput.text = ""
+    }
+
+    function submitPasswordDialog() {
+        if (window.authBusy) return
+        var pwd = pwdInput.text
+        if (!pwd || pwd.length === 0) {
+            window.authErrorMsg = "Please enter your password."
+            pwdInput.forceActiveFocus()
+            return
+        }
+        window.authErrorMsg = ""
+        window.authBusy = true
+        window._pendingAuthPwd = pwd
+        window._pendingSessionPwd = window.rememberPassword ? "" : pwd
+        verifyPassProc.command = [
+            "python3",
+            homeDir + "/.hyprconf/hypr/scripts/py/pkg-auth.py",
+            window.rememberPassword ? "--verify-and-store" : "--verify-only"
+        ]
+        verifyPassProc.running = false
+        verifyPassProc.running = true
+    }
+
+    Timer {
+        id: pwdFocusTimer
+        interval: 35
+        repeat: false
+        onTriggered: if (window.showPasswordDialog) pwdInput.forceActiveFocus()
+    }
+
     function checkUpdates() {
         if (isUpdating) return
         window.isChecking = true
@@ -373,12 +501,20 @@ FloatingWindow {
     }
 
     Component.onCompleted: {
+        authStatusProc.running = true
         checkUpdates()
     }
 
-    // Process to apply package updates via pkexec / paru / flatpak
+    // Process to apply package updates via sudo -A / paru / flatpak
     Process {
         id: applyProc
+        stdinEnabled: window._useStdinAuth
+        onStarted: {
+            if (window._useStdinAuth && window._pendingSessionPwd.length > 0) {
+                write(window._pendingSessionPwd + "\n")
+                window._pendingSessionPwd = ""
+            }
+        }
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => {
@@ -393,10 +529,49 @@ FloatingWindow {
         }
         onExited: (code, status) => {
             window.isUpdating = false
+            window._useStdinAuth = false
+            window._pendingSessionPwd = ""
+
+            if (code === 42) {
+                window.updateCompleted = false
+                window.updateExitCode = code
+                window.hasStoredPassword = false
+                clearPassProc.running = false
+                clearPassProc.running = true
+                window.passwordPromptPendingUpdate = true
+                window.openPasswordDialog("Saved password was rejected by sudo. Enter your current password to continue updating.")
+                return
+            }
+
             window.updateCompleted = true
             window.updateExitCode = code
-            // Refresh package count after update
-            refreshTimer.restart()
+
+            if (code === 0) {
+                var cnt = window._updatingPkgCount
+                var bodyMsg = cnt > 0
+                    ? ("Updated " + cnt + " package" + (cnt === 1 ? "" : "s") + " cleanly.")
+                    : "All selected package sources updated cleanly."
+                Quickshell.execDetached([
+                    "notify-send",
+                    "-a", "Package Updater",
+                    "-i", "system-software-update",
+                    "-u", "normal",
+                    "System Updates Complete",
+                    bodyMsg
+                ])
+                appendLog("✓ Update finished cleanly. Closing Package Updater...")
+                autoCloseTimer.restart()
+            } else {
+                Quickshell.execDetached([
+                    "notify-send",
+                    "-a", "Package Updater",
+                    "-i", "dialog-error",
+                    "-u", "critical",
+                    "Package Update Failed",
+                    "Update exited with code " + code + ". Check log output for details."
+                ])
+                refreshTimer.restart()
+            }
         }
     }
 
@@ -407,11 +582,18 @@ FloatingWindow {
         onTriggered: checkUpdates()
     }
 
-    function startUpdate() {
-        if (isUpdating || selectedCount === 0) return
+    Timer {
+        id: autoCloseTimer
+        interval: 1200
+        repeat: false
+        onTriggered: Qt.quit()
+    }
+
+    function launchApplyProcess() {
         window.isUpdating = true
         window.updateCompleted = false
         window.activeBottomTab = 1 // Switch directly to Live Output
+        window._updatingPkgCount = window.selectedCount
 
         clearLog()
         appendLog(":: Preparing update pipeline...")
@@ -421,9 +603,25 @@ FloatingWindow {
         if (aurChecked && aurCount > 0 && aurAvailable) args.push("--aur")
         if (flatpakChecked && flatpakCount > 0 && flatpakAvailable) args.push("--flatpak")
 
+        window._useStdinAuth = (!window.hasStoredPassword && window._pendingSessionPwd.length > 0)
+        if (window._useStdinAuth) {
+            args.push("--stdin-auth")
+        }
+
         applyProc.command = args
         applyProc.running = false
         applyProc.running = true
+    }
+
+    function startUpdate() {
+        if (isUpdating || selectedCount === 0) return
+        var needsRoot = (nativeChecked && nativeCount > 0) || (aurChecked && aurCount > 0 && aurAvailable)
+        if (needsRoot && !window.hasStoredPassword && window._pendingSessionPwd.length === 0) {
+            window.passwordPromptPendingUpdate = true
+            window.openPasswordDialog("Store your sudo password once so Pacman & AUR updates run without repeated prompts.")
+            return
+        }
+        launchApplyProcess()
     }
 
     // ── MAIN OBSIDIAN GLASS SURFACE ──────────────────────────────────────────
@@ -1259,22 +1457,57 @@ FloatingWindow {
 
                 Item { Layout.fillWidth: true }
 
-                // Polkit Notice with Shield Icon
-                RowLayout {
-                    spacing: 6
-                    opacity: 0.70
+                // Interactive Password Vault Status Chip
+                Rectangle {
+                    height: 30
+                    implicitWidth: vaultRow.implicitWidth + 18
+                    radius: 8
+                    enabled: !window.isUpdating
+                    opacity: enabled ? 1.0 : 0.45
+                    color: vaultArea.containsMouse
+                        ? (window.hasStoredPassword ? Theme.alpha(Theme.accent, 0.20) : Theme.glassElevated)
+                        : (window.hasStoredPassword ? Theme.alpha(Theme.accent, 0.12) : Theme.glassCard)
+                    border.color: window.hasStoredPassword
+                        ? Theme.alpha(Theme.accent, vaultArea.containsMouse ? 0.55 : 0.35)
+                        : Theme.alpha(Theme.foreground, vaultArea.containsMouse ? 0.25 : 0.12)
+                    border.width: 1
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                    Image {
-                        width: 13
-                        height: 13
-                        source: window.shieldSvg
+                    RowLayout {
+                        id: vaultRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Image {
+                            width: 13
+                            height: 13
+                            source: window.hasStoredPassword ? window.shieldSvg : window.lockSvg
+                        }
+
+                        Text {
+                            text: window.hasStoredPassword ? "Password Saved · Manage" : "Setup Saved Password"
+                            font.pixelSize: 10
+                            font.family: "Outfit"
+                            font.bold: window.hasStoredPassword
+                            color: window.hasStoredPassword ? Theme.foreground : Theme.muted
+                        }
                     }
 
-                    Text {
-                        text: "Polkit island authentication supported"
-                        font.pixelSize: 10
-                        font.family: "Outfit"
-                        color: Theme.muted
+                    MouseArea {
+                        id: vaultArea
+                        anchors.fill: parent
+                        enabled: parent.enabled
+                        hoverEnabled: true
+                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            window.passwordPromptPendingUpdate = false
+                            window.openPasswordDialog(
+                                window.hasStoredPassword
+                                    ? "Update your stored administrator password or forget saved credentials."
+                                    : "Store your sudo password once for unattended Pacman & AUR updates."
+                            )
+                        }
                     }
                 }
             }
@@ -1719,6 +1952,315 @@ FloatingWindow {
                                     color: Theme.alpha(Theme.foreground, 0.90)
                                     wrapMode: Text.WrapAnywhere
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── PASSWORD / CREDENTIAL VAULT MODAL OVERLAY ────────────────────────
+        Rectangle {
+            id: passwordModalScrim
+            anchors.fill: parent
+            z: 50
+            visible: window.showPasswordDialog
+            color: Theme.alpha("#000000", 0.62)
+            radius: rootSurface.radius
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onPressed: function(mouse) { mouse.accepted = true }
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 440
+                implicitHeight: modalCol.implicitHeight + 40
+                radius: 16
+                color: Theme.glassBase
+                border.color: Theme.alpha(Theme.accent, 0.42)
+                border.width: 1
+
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: function(mouse) { mouse.accepted = true }
+                }
+
+                ColumnLayout {
+                    id: modalCol
+                    anchors.fill: parent
+                    anchors.margins: 20
+                    spacing: 14
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Rectangle {
+                            width: 36
+                            height: 36
+                            radius: 10
+                            color: Theme.accentSoft
+                            border.color: Theme.alpha(Theme.accent, 0.35)
+                            border.width: 1
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 18
+                                height: 18
+                                source: window.lockSvg
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Text {
+                                text: window.hasStoredPassword ? "Manage Saved Password" : "Administrator Password"
+                                font.pixelSize: 15
+                                font.bold: true
+                                font.family: "Outfit"
+                                color: Theme.foreground
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: window.passwordDialogReason.length > 0
+                                    ? window.passwordDialogReason
+                                    : "Stored encrypted locally for silent updates."
+                                font.pixelSize: 11
+                                font.family: "Outfit"
+                                color: Theme.muted
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+
+                    // Password Input Box
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 42
+                        radius: 10
+                        color: Theme.glassWell
+                        border.color: window.authErrorMsg.length > 0
+                            ? Theme.alpha(Theme.error, 0.70)
+                            : (pwdInput.activeFocus ? Theme.alpha(Theme.accent, 0.65) : Theme.alpha(Theme.foreground, 0.14))
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 10
+                            spacing: 8
+
+                            TextInput {
+                                id: pwdInput
+                                Layout.fillWidth: true
+                                color: Theme.foreground
+                                font.pixelSize: 13
+                                font.family: "JetBrainsMono Nerd Font"
+                                echoMode: window.showPlainPassword ? TextInput.Normal : TextInput.Password
+                                enabled: !window.authBusy
+                                clip: true
+                                Keys.onReturnPressed: window.submitPasswordDialog()
+                                Keys.onEnterPressed: window.submitPasswordDialog()
+                                Keys.onEscapePressed: window.closePasswordDialog()
+
+                                Text {
+                                    visible: !pwdInput.text
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Enter sudo password..."
+                                    color: Theme.alpha(Theme.foreground, 0.35)
+                                    font: pwdInput.font
+                                }
+                            }
+
+                            Rectangle {
+                                width: 26
+                                height: 26
+                                radius: 7
+                                color: eyeArea.containsMouse ? Theme.alpha(Theme.foreground, 0.10) : "transparent"
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 15
+                                    height: 15
+                                    source: window.showPlainPassword ? window.eyeOffSvg : window.eyeSvg
+                                }
+
+                                MouseArea {
+                                    id: eyeArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: window.showPlainPassword = !window.showPlainPassword
+                                }
+                            }
+                        }
+                    }
+
+                    // Error message banner
+                    Rectangle {
+                        visible: window.authErrorMsg.length > 0
+                        Layout.fillWidth: true
+                        implicitHeight: errTxt.implicitHeight + 12
+                        radius: 8
+                        color: Theme.alpha(Theme.error, 0.14)
+                        border.color: Theme.alpha(Theme.error, 0.40)
+                        border.width: 1
+
+                        Text {
+                            id: errTxt
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            text: window.authErrorMsg
+                            color: Theme.error
+                            font.pixelSize: 11
+                            font.family: "Outfit"
+                            wrapMode: Text.Wrap
+                        }
+                    }
+
+                    // Remember password checkbox row
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: Math.max(22, remRow.implicitHeight)
+
+                        RowLayout {
+                            id: remRow
+                            anchors.fill: parent
+                            spacing: 8
+
+                            Rectangle {
+                                width: 18
+                                height: 18
+                                radius: 5
+                                color: window.rememberPassword ? Theme.accent : Theme.glassWell
+                                border.color: window.rememberPassword ? Theme.accent : Theme.alpha(Theme.foreground, 0.25)
+                                border.width: 1
+
+                                Image {
+                                    visible: window.rememberPassword
+                                    anchors.centerIn: parent
+                                    width: 11
+                                    height: 11
+                                    source: window.checkSvg
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Save encrypted password for future updates"
+                                font.pixelSize: 11
+                                font.family: "Outfit"
+                                color: Theme.foreground
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: !window.authBusy
+                            onClicked: window.rememberPassword = !window.rememberPassword
+                        }
+                    }
+
+                    // Modal Action Row
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Rectangle {
+                            visible: window.hasStoredPassword
+                            height: 36
+                            implicitWidth: forgetLbl.implicitWidth + 20
+                            radius: 9
+                            enabled: !window.authBusy
+                            color: forgetArea.containsMouse ? Theme.alpha(Theme.error, 0.22) : Theme.glassCard
+                            border.color: forgetArea.containsMouse ? Theme.alpha(Theme.error, 0.60) : Theme.alpha(Theme.error, 0.30)
+                            border.width: 1
+
+                            Text {
+                                id: forgetLbl
+                                anchors.centerIn: parent
+                                text: "Forget Saved"
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.error
+                            }
+
+                            MouseArea {
+                                id: forgetArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: parent.enabled
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    clearPassProc.running = false
+                                    clearPassProc.running = true
+                                    window.closePasswordDialog()
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Rectangle {
+                            height: 36
+                            implicitWidth: 82
+                            radius: 9
+                            enabled: !window.authBusy
+                            color: cancelArea.containsMouse ? Theme.glassElevated : Theme.glassCard
+                            border.color: Theme.alpha(Theme.foreground, 0.14)
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Cancel"
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.foreground
+                            }
+
+                            MouseArea {
+                                id: cancelArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: parent.enabled
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: window.closePasswordDialog()
+                            }
+                        }
+
+                        Rectangle {
+                            height: 36
+                            implicitWidth: submitLbl.implicitWidth + 24
+                            radius: 9
+                            enabled: !window.authBusy
+                            opacity: enabled ? 1.0 : 0.6
+                            color: submitArea.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent
+
+                            Text {
+                                id: submitLbl
+                                anchors.centerIn: parent
+                                text: window.authBusy
+                                    ? "Verifying..."
+                                    : (window.passwordPromptPendingUpdate ? "Authenticate & Update" : "Save Password")
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.background
+                            }
+
+                            MouseArea {
+                                id: submitArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: parent.enabled
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: window.submitPasswordDialog()
                             }
                         }
                     }
