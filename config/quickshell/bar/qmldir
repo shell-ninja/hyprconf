@@ -27,6 +27,8 @@ BarSystemInfo 1.0 widgets/BarSystemInfo.qml
 BarVolume 1.0 widgets/BarVolume.qml
 BarPower 1.0 widgets/BarPower.qml
 BarBattery 1.0 widgets/BarBattery.qml
+BarBluetooth 1.0 widgets/BarBluetooth.qml
+BarRecorder 1.0 widgets/BarRecorder.qml
 BarNetwork 1.0 widgets/BarNetwork.qml
 BarActiveWindow 1.0 widgets/BarActiveWindow.qml
 BarVisualizer 1.0 widgets/BarVisualizer.qml

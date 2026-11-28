@@ -1865,6 +1865,8 @@ BarSection 1.0 BarSection.qml
 KeybindsSection 1.0 KeybindsSection.qml
 UpdateSection 1.0 UpdateSection.qml
 PluginsSection 1.0 PluginsSection.qml
+SystemIdleSection 1.0 SystemIdleSection.qml
+SystemAppsSection 1.0 SystemAppsSection.qml
 ControlCenterSection 1.0 ControlCenterSection.qml
 """,
             "dock": """singleton Theme 1.0 Theme.qml

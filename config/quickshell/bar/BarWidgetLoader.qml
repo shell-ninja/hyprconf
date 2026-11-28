@@ -39,6 +39,8 @@ Item {
                 case "volume": return compVolume
                 case "power": return compPower
                 case "battery": return compBattery
+                case "bluetooth": return compBluetooth
+                case "recorder": return compRecorder
                 case "network": return compNetwork
                 case "active_window": return compActiveWindow
                 case "visualizer": return compVisualizer
@@ -66,6 +68,8 @@ Item {
     Component { id: compVolume; BarVolume {} }
     Component { id: compPower; BarPower {} }
     Component { id: compBattery; BarBattery {} }
+    Component { id: compBluetooth; BarBluetooth {} }
+    Component { id: compRecorder; BarRecorder {} }
     Component { id: compNetwork; BarNetwork {} }
     Component { id: compActiveWindow; BarActiveWindow {} }
     Component { id: compVisualizer; BarVisualizer {} }

@@ -74,6 +74,12 @@ PanelWindow {
     property var powerTrigger: null
     property var pkgTrigger: null
     property var mediaTrigger: null
+    property var bluetoothTrigger: null
+    property var recorderTrigger: null
+    property bool recorderActive: false
+    property string recorderBackend: "none"
+    property string recorderFile: ""
+    property bool recorderAudio: true
 
     // ── State ───────────────────────────────────────────────────────
     property bool caffeine: false
@@ -99,6 +105,44 @@ PanelWindow {
     // ── Notifications State ─────────────────────────────────────────
     property var notificationList: []
     property int notifCount: 0
+    property bool autoDndFullscreen: true
+    readonly property string notifHistoryPath: bar.homeDir + "/.local/share/hyprconf/.cache/notif_history.json"
+    property bool _notifHistoryLoaded: false
+
+    FileView {
+        id: notifHistoryReader
+        path: bar.notifHistoryPath
+        onLoaded: {
+            if (bar._notifHistoryLoaded) return
+            bar._notifHistoryLoaded = true
+            try {
+                var arr = JSON.parse(text().trim())
+                if (Array.isArray(arr) && bar.notificationList.length === 0) {
+                    bar.notificationList = arr.slice(0, 40)
+                    bar.notifCount = bar.notificationList.length
+                }
+            } catch (e) {}
+        }
+        onLoadFailed: bar._notifHistoryLoaded = true
+    }
+
+    function saveNotifHistory() {
+        var compact = []
+        for (var i = 0; i < Math.min(40, bar.notificationList.length); i++) {
+            var it = bar.notificationList[i]
+            if (!it) continue
+            compact.push({
+                id: it.id,
+                appName: it.appName || "Notification",
+                summary: it.summary || "",
+                body: it.body || "",
+                appIcon: it.appIcon || "",
+                time: it.time || ""
+            })
+        }
+        var py = "import os, sys\np = sys.argv[1]\nos.makedirs(os.path.dirname(p), exist_ok=True)\nwith open(p, 'w', encoding='utf-8') as f: f.write(sys.argv[2])"
+        Quickshell.execDetached(["python3", "-c", py, bar.notifHistoryPath, JSON.stringify(compact)])
+    }
 
     // ── Dynamic Weather State (hyprconf cache) ─────────────────────
     property string weatherTemp: "24"
@@ -156,6 +200,8 @@ PanelWindow {
     }
 
     readonly property bool trayPopShown: trayPop.shown
+    readonly property bool bluetoothPopShown: bluetoothPop.shown
+    readonly property bool wifiPopShown: wifiPop.shown
 
     // ── CONFIGURATION LOADER ─────────────────────────────────────────
     function parseBarConfig(rawText) {
@@ -183,6 +229,7 @@ PanelWindow {
                 bar.enableScreenFrame = !!cfg.screen_frame
             }
             if (cfg.hide_pkg_empty !== undefined) bar.hidePkgWhenEmpty = !!cfg.hide_pkg_empty
+            if (cfg.auto_dnd_fullscreen !== undefined) bar.autoDndFullscreen = !!cfg.auto_dnd_fullscreen
             if (cfg.frame_thickness !== undefined && !isNaN(parseInt(cfg.frame_thickness, 10))) bar.frameThickness = parseInt(cfg.frame_thickness, 10)
             if (cfg.frame_corner_radius !== undefined && !isNaN(parseInt(cfg.frame_corner_radius, 10))) bar.frameCornerRadius = parseInt(cfg.frame_corner_radius, 10)
 
@@ -265,6 +312,18 @@ PanelWindow {
         function toggleNetwork() {
             bar.toggleNetwork()
         }
+        function toggleWifi() {
+            bar.toggleWifi()
+        }
+        function openWifi() {
+            bar.toggleWifi()
+        }
+        function toggleBluetooth() {
+            bar.toggleBluetooth()
+        }
+        function openBluetooth() {
+            bar.toggleBluetooth()
+        }
         function toggleMonitor() {
             bar.toggleMonitor()
         }
@@ -279,6 +338,12 @@ PanelWindow {
         }
         function toggleMediaDownloader() {
             bar.toggleMediaDownloader()
+        }
+        function toggleRecorder() {
+            bar.toggleRecorder()
+        }
+        function stopRecording() {
+            Quickshell.execDetached(["bash", bar.homeDir + "/.hyprconf/hypr/scripts/sh/screenrecord.sh", "--stop"])
         }
         function cycleSystemMode() {
             bar.cycleSystemMode()
@@ -327,7 +392,7 @@ PanelWindow {
             Region { item: (bar.capsuleStyle === "islands") ? endIsland : null },
             Region { item: osd.shown ? osd : null },
             Region { item: notifToast.shown ? notifToast : null },
-            Region { item: (bar.rightPowerMenuShown || togglesPop.shown || launcherPop.shown || pkgPop.shown || mediaPop.shown) ? popupDismissArea : null },
+            Region { item: (bar.rightPowerMenuShown || togglesPop.shown || launcherPop.shown || pkgPop.shown || mediaPop.shown || bluetoothPop.shown || wifiPop.shown || recorderPop.shown) ? popupDismissArea : null },
             Region { item: (bar.wsTooltipItem && bar.wsTooltipItem.visible) ? bar.wsTooltipItem : null },
             Region { item: launcherPop.shown ? launcherPop : null },
             Region { item: trayPop.shown ? trayPop : null },
@@ -339,6 +404,9 @@ PanelWindow {
             Region { item: monitorPop.shown ? monitorPop : null },
             Region { item: volumePop.shown ? volumePop : null },
             Region { item: netPop.shown ? netPop : null },
+            Region { item: bluetoothPop.shown ? bluetoothPop : null },
+            Region { item: wifiPop.shown ? wifiPop : null },
+            Region { item: recorderPop.shown ? recorderPop : null },
             Region { item: mediaPop.shown ? mediaPop : null },
             Region { item: bar.rightPowerMenuShown ? rightPowerMenu : null },
             Region { item: pkgPop.shown ? pkgPop : null }
@@ -743,9 +811,14 @@ PanelWindow {
         }
         bar.notificationList = [item].concat(filtered.slice(0, 49))
         bar.notifCount = bar.notificationList.length
+        bar.saveNotifHistory()
 
-        // Pop up modern floating toast notification unless Do Not Disturb is active
-        if (!bar.dndActive) {
+        var inFullscreen = false
+        try {
+            inFullscreen = Boolean(Hyprland.activeToplevel && Hyprland.activeToplevel.fullscreen)
+        } catch (e) {}
+        var suppressToast = bar.dndActive || (bar.autoDndFullscreen && (inFullscreen || bar.gameModeActive || bar.recorderActive))
+        if (!suppressToast) {
             notifToast.show(item)
         }
     }
@@ -759,6 +832,7 @@ PanelWindow {
         }
         bar.notificationList = []
         bar.notifCount = 0
+        bar.saveNotifHistory()
     }
 
     function dismissNotification(id) {
@@ -775,6 +849,7 @@ PanelWindow {
         }
         bar.notificationList = copy
         bar.notifCount = bar.notificationList.length
+        bar.saveNotifHistory()
     }
 
     function clearClipboardHistory() {
@@ -785,7 +860,7 @@ PanelWindow {
 
     // ── Methods & Action Handlers ────────────────────────────────────
     function closeAllPopups(exceptPop) {
-        var pops = [launcherPop, trayPop, weatherPop, perfPop, clockPop, notifPop, pkgPop, togglesPop, monitorPop, volumePop, netPop, mediaPop]
+        var pops = [launcherPop, trayPop, weatherPop, perfPop, clockPop, notifPop, pkgPop, togglesPop, monitorPop, volumePop, netPop, mediaPop, bluetoothPop, wifiPop, recorderPop]
         for (var i = 0; i < pops.length; i++) {
             if (pops[i] && pops[i] !== exceptPop && pops[i].shown) {
                 pops[i].close()
@@ -850,6 +925,21 @@ PanelWindow {
         var next = !netPop.shown
         if (next) closeAllPopups(netPop)
         netPop.shown = next
+    }
+    function toggleWifi() {
+        var next = !wifiPop.shown
+        if (next) closeAllPopups(wifiPop)
+        wifiPop.shown = next
+    }
+    function toggleBluetooth() {
+        var next = !bluetoothPop.shown
+        if (next) closeAllPopups(bluetoothPop)
+        bluetoothPop.shown = next
+    }
+    function toggleRecorder() {
+        var next = !recorderPop.shown
+        if (next) closeAllPopups(recorderPop)
+        recorderPop.shown = next
     }
     function togglePower() {
         if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) {
@@ -1538,17 +1628,50 @@ PanelWindow {
     BarPopup {
         id: trayPop
         trigger: bar.trayTrigger
-        popupWidth: Math.max(280, trayFlow.implicitWidth + 32)
+        popupWidth: Math.max(296, trayFlow.implicitWidth + 32)
         surface: bar.surface
         align: "left"
 
-        Text {
-            text: "SYSTEM TRAY"
-            font.family: "Outfit"
-            font.bold: true
-            font.pixelSize: 11
-            font.letterSpacing: 0.5
-            color: Theme.muted
+        property var activeTrayMenuItem: null
+        onShownChanged: if (!shown) activeTrayMenuItem = null
+
+        QsMenuOpener {
+            id: trayMenuOpener
+            menu: trayPop.activeTrayMenuItem ? trayPop.activeTrayMenuItem.menu : null
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: trayPop.activeTrayMenuItem ? ((trayPop.activeTrayMenuItem.title || trayPop.activeTrayMenuItem.id || "TRAY") + " MENU").toUpperCase() : "SYSTEM TRAY"
+                font.family: "Outfit"
+                font.bold: true
+                font.pixelSize: 11
+                font.letterSpacing: 0.5
+                color: Theme.muted
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+            Rectangle {
+                visible: trayPop.activeTrayMenuItem !== null
+                Layout.preferredHeight: 20
+                implicitWidth: backMenuLbl.implicitWidth + 12
+                radius: 6
+                color: backMenuMouse.containsMouse ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.surface, 0.65)
+                Text {
+                    id: backMenuLbl
+                    anchors.centerIn: parent
+                    text: "← Back"
+                    font.family: "Outfit"; font.pixelSize: 10; font.bold: true; color: Theme.accent
+                }
+                MouseArea {
+                    id: backMenuMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: trayPop.activeTrayMenuItem = null
+                }
+            }
         }
 
         Text {
@@ -1563,7 +1686,7 @@ PanelWindow {
             id: trayFlow
             Layout.fillWidth: true
             spacing: 8
-            visible: SystemTray.items.values.length > 0
+            visible: SystemTray.items.values.length > 0 && trayPop.activeTrayMenuItem === null
 
             Repeater {
                 model: SystemTray.items.values
@@ -1594,14 +1717,83 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
-                                if (trayItemBox.modelData.hasMenu && typeof trayItemBox.modelData.display === "function") {
-                                    var g = trayItemBox.mapToGlobal(0, trayItemBox.height)
-                                    trayItemBox.modelData.display(bar, Math.round(g.x), Math.round(g.y))
+                                if (trayItemBox.modelData.hasMenu && trayItemBox.modelData.menu) {
+                                    trayPop.activeTrayMenuItem = trayItemBox.modelData
                                 } else {
                                     trayItemBox.modelData.secondaryActivate()
                                 }
                             } else {
                                 trayItemBox.modelData.activate()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Native Obsidian DBus Context Menu Drawer (replaces unstyled GTK/Qt tray popups)
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: trayPop.activeTrayMenuItem !== null
+            spacing: 3
+
+            Repeater {
+                model: (trayMenuOpener.children && trayMenuOpener.children.values) ? trayMenuOpener.children.values : []
+                delegate: Item {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: modelData.isSeparator ? 7 : 28
+
+                    Rectangle {
+                        visible: modelData.isSeparator
+                        anchors.centerIn: parent
+                        width: parent.width
+                        height: 1
+                        color: Theme.alpha(Theme.foreground, 0.10)
+                    }
+
+                    Rectangle {
+                        visible: !modelData.isSeparator
+                        anchors.fill: parent
+                        radius: 7
+                        color: entryMa.containsMouse && modelData.enabled ? Theme.alpha(Theme.accent, 0.18) : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            spacing: 8
+
+                            Rectangle {
+                                visible: modelData.buttonType !== undefined && modelData.buttonType !== 0
+                                width: 6; height: 6; radius: 3
+                                color: modelData.checkState === 2 ? Theme.accent : "transparent"
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.65)
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.text || ""
+                                font.family: "Outfit"
+                                font.pixelSize: 11
+                                color: !modelData.enabled ? Theme.muted : (entryMa.containsMouse ? Theme.accent : Theme.foreground)
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: entryMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: !!modelData.enabled
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (typeof modelData.triggered === "function") {
+                                    modelData.triggered()
+                                }
+                                trayPop.activeTrayMenuItem = null
+                                trayPop.close()
                             }
                         }
                     }
@@ -1622,14 +1814,14 @@ PanelWindow {
                 Layout.fillWidth: true; Layout.preferredWidth: 1; vertical: false; icon: "wifi"; label: "Wi-Fi"
                 onClicked: {
                     trayPop.close()
-                    Quickshell.execDetached(["sh", "-c", "if pgrep -f 'qs -c island' >/dev/null 2>&1; then qs ipc -c island call island openWifi; else exec nm-connection-editor; fi"])
+                    bar.toggleWifi()
                 }
             }
             ActionButton {
                 Layout.fillWidth: true; Layout.preferredWidth: 1; vertical: false; icon: "bluetooth"; label: "BT"
                 onClicked: {
                     trayPop.close()
-                    Quickshell.execDetached(["blueman-manager"])
+                    bar.toggleBluetooth()
                 }
             }
             ActionButton {
@@ -1841,6 +2033,32 @@ PanelWindow {
                     Text { anchors.centerIn: parent; text: bar.notifCount.toString(); font.family: "Outfit"; font.pixelSize: 10; font.bold: true; color: Theme.background }
                 }
                 Item { Layout.fillWidth: true }
+                Rectangle {
+                    height: 20
+                    implicitWidth: autoDndTxt.implicitWidth + 12
+                    radius: 6
+                    color: bar.autoDndFullscreen ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.surface, 0.70)
+                    border.width: 1
+                    border.color: bar.autoDndFullscreen ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.10)
+                    Text {
+                        id: autoDndTxt
+                        anchors.centerIn: parent
+                        text: bar.autoDndFullscreen ? "AUTO-DND" : "MANUAL"
+                        font.family: "JetBrainsMono Nerd Font, monospace"
+                        font.pixelSize: 9
+                        font.bold: true
+                        color: bar.autoDndFullscreen ? Theme.accent : Theme.muted
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            bar.autoDndFullscreen = !bar.autoDndFullscreen
+                            var py = "import json, os, sys\np = os.path.expanduser('~/.local/share/hyprconf/bar.json')\ntry: d = json.load(open(p))\nexcept Exception: d = {}\nd['auto_dnd_fullscreen'] = (sys.argv[1] == 'true')\njson.dump(d, open(p, 'w'), indent=2)\n"
+                            Quickshell.execDetached(["python3", "-c", py, bar.autoDndFullscreen ? "true" : "false"])
+                        }
+                    }
+                }
                 ActionButton {
                     icon: "trash"
                     label: "Clear All"
@@ -2912,6 +3130,29 @@ PanelWindow {
                         Text { text: "↑ " + bar.netUpStr; font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 9; font.bold: true; color: "#f59e0b" }
                     }
                 }
+
+                Rectangle {
+                    height: 22
+                    implicitWidth: wifiMgrRow.implicitWidth + 12
+                    radius: 6
+                    color: wifiMgrMouse.containsMouse ? Theme.alpha(Theme.accent, 0.24) : Theme.alpha(Theme.accent, 0.14)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.accent, 0.35)
+                    RowLayout {
+                        id: wifiMgrRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        SvgIcon { name: "wifi"; size: 11; color: Theme.accent }
+                        Text { text: "Wi-Fi"; font.family: "Outfit"; font.pixelSize: 10; font.bold: true; color: Theme.accent }
+                    }
+                    MouseArea {
+                        id: wifiMgrMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.toggleWifi()
+                    }
+                }
             }
 
             Rectangle {
@@ -3047,6 +3288,187 @@ PanelWindow {
                 onClicked: {
                     mediaPop.close()
                     Quickshell.execDetached(["xdg-open", bar.homeDir + "/Downloads"])
+                }
+            }
+        }
+    }
+
+    // 13. BLUETOOTH MANAGER POPUP (Shared Native BluetoothDialog)
+    BarPopup {
+        id: bluetoothPop
+        trigger: bar.bluetoothTrigger || bar.trayTrigger || bar.togglesTrigger
+        popupWidth: 420
+        padding: 0
+        surface: bar.surface
+        align: "right"
+        hoverOpen: false
+
+        onShownChanged: {
+            if (shown) btDialogEmbed.open()
+            else if (btDialogEmbed.isOpen) btDialogEmbed.isOpen = false
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 450
+
+            IslandMod.BluetoothDialog {
+                id: btDialogEmbed
+                anchors.fill: parent
+                isOpen: bluetoothPop.shown
+                onClosed: bluetoothPop.close()
+            }
+        }
+    }
+
+    // 14. WI-FI NETWORK MANAGER POPUP (Shared Native WifiNetworkDialog)
+    BarPopup {
+        id: wifiPop
+        trigger: bar.netTrigger || bar.trayTrigger || bar.togglesTrigger
+        popupWidth: 430
+        padding: 0
+        surface: bar.surface
+        align: "right"
+        hoverOpen: false
+
+        onShownChanged: {
+            if (shown) wifiDialogEmbed.open()
+            else if (wifiDialogEmbed.isOpen) wifiDialogEmbed.isOpen = false
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 455
+
+            IslandMod.WifiNetworkDialog {
+                id: wifiDialogEmbed
+                anchors.fill: parent
+                isOpen: wifiPop.shown
+                onClosed: wifiPop.close()
+            }
+        }
+    }
+
+    // 15. SCREEN RECORDER & CAPTURE STUDIO POPUP
+    BarPopup {
+        id: recorderPop
+        trigger: bar.recorderTrigger || bar.trayTrigger || bar.togglesTrigger
+        popupWidth: 320
+        surface: bar.surface
+        align: "right"
+        hoverOpen: false
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                SvgIcon { name: "video"; size: 15; color: bar.recorderActive ? "#ef4444" : Theme.accent }
+                MonoText {
+                    text: bar.recorderActive ? "RECORDING ACTIVE" : "SCREEN RECORDER"
+                    font.bold: true
+                    font.pixelSize: 11
+                    color: bar.recorderActive ? "#ef4444" : Theme.muted
+                }
+                Item { Layout.fillWidth: true }
+                Rectangle {
+                    height: 18
+                    implicitWidth: recBkLbl.implicitWidth + 10
+                    radius: 5
+                    color: Theme.alpha(Theme.surface, 0.75)
+                    Text {
+                        id: recBkLbl
+                        anchors.centerIn: parent
+                        text: bar.recorderBackend === "none" ? "NO BACKEND" : bar.recorderBackend
+                        font.family: "JetBrainsMono Nerd Font, monospace"
+                        font.pixelSize: 9
+                        color: bar.recorderBackend === "none" ? "#f59e0b" : Theme.accent
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: bar.recorderBackend === "none"
+                radius: 8
+                implicitHeight: recWarnTxt.implicitHeight + 12
+                color: Theme.alpha("#f59e0b", 0.12)
+                border.width: 1
+                border.color: Theme.alpha("#f59e0b", 0.35)
+                Text {
+                    id: recWarnTxt
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    wrapMode: Text.WordWrap
+                    text: "Install wf-recorder or gpu-screen-recorder to capture video."
+                    font.family: "Outfit"; font.pixelSize: 10; color: "#f59e0b"
+                }
+            }
+
+            ActionButton {
+                Layout.fillWidth: true
+                vertical: false
+                icon: bar.recorderAudio ? "volume" : "volumeMute"
+                label: bar.recorderAudio ? "System Audio: Enabled" : "System Audio: Muted"
+                active: bar.recorderAudio
+                onClicked: bar.recorderAudio = !bar.recorderAudio
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                ActionButton {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    vertical: false
+                    icon: "desktop"
+                    label: "Full Screen"
+                    active: true
+                    onClicked: {
+                        recorderPop.close()
+                        var flag = bar.recorderAudio ? "--audio" : "--no-audio"
+                        Quickshell.execDetached(["bash", bar.homeDir + "/.hyprconf/hypr/scripts/sh/screenrecord.sh", "--start", "--screen", flag])
+                    }
+                }
+                ActionButton {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    vertical: false
+                    icon: "camera"
+                    label: "Region"
+                    active: false
+                    onClicked: {
+                        recorderPop.close()
+                        var flag = bar.recorderAudio ? "--audio" : "--no-audio"
+                        Quickshell.execDetached(["bash", bar.homeDir + "/.hyprconf/hypr/scripts/sh/screenrecord.sh", "--start", "--area", flag])
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                ActionButton {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    vertical: false
+                    icon: "camera"
+                    label: "Screenshot"
+                    active: false
+                    onClicked: {
+                        recorderPop.close()
+                        Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/qs-screenshot.sh"])
+                    }
+                }
+                ActionButton {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    vertical: false
+                    icon: "folder"
+                    label: "Recordings"
+                    active: false
+                    onClicked: {
+                        recorderPop.close()
+                        Quickshell.execDetached(["xdg-open", bar.homeDir + "/Videos/Recordings"])
+                    }
                 }
             }
         }

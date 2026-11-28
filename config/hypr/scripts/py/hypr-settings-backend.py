@@ -23,11 +23,14 @@ CONFIGS_DIR = _CONFIG_HYPR if _CONFIG_HYPR.exists() else _HYPRCONF
 
 CONFIGS_LUA = CONFIGS_DIR / "configs.lua"
 DECORATION_LUA = CONFIGS_DIR / "decoration.lua"
-MONITOR_LUA = CONFIGS_DIR / "monitor.lua"
+USER_MONITOR_LUA = Path.home() / ".local" / "share" / "hyprconf" / "monitor.lua"
+MONITOR_LUA = USER_MONITOR_LUA if USER_MONITOR_LUA.exists() else (CONFIGS_DIR / "monitor.lua")
 ANIMATION_LUA = CONFIGS_DIR / "animation.lua"
 SETTINGS_LUA = CONFIGS_DIR / "settings.lua"
 ENVIRONMENT_LUA = CONFIGS_DIR / "environment.lua"
 KEYBINDS_LUA = CONFIGS_DIR / "keybinds.lua"
+EXEC_LUA = CONFIGS_DIR / "exec.lua"
+HYPRIDLE_CONF = CONFIGS_DIR.parent / "hypridle.conf"
 
 # Updated in the background, never shown in the UI.
 _KITTY_CFG = Path.home() / ".config" / "kitty" / "kitty.conf"
@@ -155,7 +158,11 @@ def apply_block_fields(text: str, header_regex: str, fields):
         # `scale = "auto"` vs `scale = 1.25`) and still be found and replaced.
         pattern = rf'({re.escape(field)}\s*=\s*)(?:"[^"]*"|-?[0-9]+(?:\.[0-9]+)?)'
         repl = rf'\g<1>"{value}"' if quoted else rf"\g<1>{value}"
-        block = re.sub(pattern, repl, block, count=1)
+        new_block, n_subs = re.subn(pattern, repl, block, count=1)
+        if n_subs == 0:
+            val_str = f'"{value}"' if quoted else str(value)
+            new_block = re.sub(r'(\n?\s*\}\))$', f'\n    {field} = {val_str},\\1', block, count=1)
+        block = new_block
     return text[: m.start()] + block + text[m.end() :], True
 
 
@@ -663,27 +670,96 @@ def _get_monitor_scale(block: str):
     return "auto"
 
 
+def _query_live_monitors():
+    """Return raw `hyprctl monitors -j` dicts, or [] if unavailable."""
+    try:
+        proc = subprocess.run(
+            ["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=2
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            data = json.loads(proc.stdout)
+            if isinstance(data, list):
+                return data
+    except Exception:
+        pass
+    return []
+
+
 def parse_monitors():
-    if not MONITOR_LUA.is_file():
-        return []
-    text = MONITOR_LUA.read_text()
     monitors = []
-    for m in re.finditer(r"hl\.monitor\(\{.*?\}\)", text, re.DOTALL):
-        block = m.group(0)
-        # `output` may legitimately be "" (Hyprland's catch-all default
-        # monitor block) — only skip if the key is missing entirely.
-        out_match = re.search(r'output\s*=\s*"([^"]*)"', block)
-        if out_match is None:
-            continue
-        output = out_match.group(1)
-        monitors.append(
-            {
+    seen_outputs = set()
+    live_list = _query_live_monitors()
+    live_by_name = {str(m.get("name", "")): m for m in live_list if m.get("name")}
+
+    if MONITOR_LUA.is_file():
+        text = MONITOR_LUA.read_text()
+        for m in re.finditer(r"hl\.monitor\(\{.*?\}\)", text, re.DOTALL):
+            block = m.group(0)
+            out_match = re.search(r'output\s*=\s*"([^"]*)"', block)
+            if out_match is None:
+                continue
+            output = out_match.group(1)
+            live = live_by_name.get(output)
+            tr_raw = get_field(block, "transform", quoted=False)
+            transform_val = int(float(tr_raw)) if tr_raw is not None else (int(live.get("transform", 0)) if live else 0)
+            entry = {
                 "output": output,
                 "mode": get_field(block, "mode", quoted=True) or "preferred",
                 "position": get_field(block, "position", quoted=True) or "auto",
                 "scale": _get_monitor_scale(block),
+                "transform": max(0, min(7, transform_val)),
+                "mirror": get_field(block, "mirror", quoted=True) or "",
+            }
+            if live:
+                entry["description"] = live.get("description") or live.get("model") or output
+                entry["live_width"] = int(live.get("width", 1920))
+                entry["live_height"] = int(live.get("height", 1080))
+                entry["live_x"] = int(live.get("x", 0))
+                entry["live_y"] = int(live.get("y", 0))
+            monitors.append(entry)
+            seen_outputs.add(output)
+
+    # Ensure every physically connected monitor appears individually so multi-monitor
+    # rotation/layout works out-of-the-box even when monitor.lua only has `output = ""`.
+    explicit_live = []
+    for lm in live_list:
+        name = str(lm.get("name", ""))
+        if not name or name in seen_outputs:
+            continue
+        w = int(lm.get("width", 1920))
+        h = int(lm.get("height", 1080))
+        hz = float(lm.get("refreshRate", 60.0))
+        tr = int(lm.get("transform", 0))
+        # When already rotated 90/270, `hyprctl` swaps reported width/height vs native panel mode;
+        # prefer the canonical mode string from availableModes[0] if needed.
+        mode_str = f"{w}x{h}@{hz:.1f}"
+        avail = lm.get("availableModes") or []
+        if tr % 2 == 1 and w < h:
+            mode_str = f"{h}x{w}@{hz:.1f}"
+        if avail and isinstance(avail, list):
+            target_wh = f"{h}x{w}@" if (tr % 2 == 1 and w < h) else f"{w}x{h}@"
+            for am in avail:
+                if str(am).startswith(target_wh):
+                    mode_str = re.sub(r"Hz$", "", str(am).strip())
+                    break
+        explicit_live.append(
+            {
+                "output": name,
+                "description": lm.get("description") or lm.get("model") or name,
+                "mode": mode_str,
+                "position": f"{int(lm.get('x', 0))}x{int(lm.get('y', 0))}",
+                "scale": round(float(lm.get("scale", 1.0)), 2),
+                "transform": max(0, min(7, tr)),
+                "mirror": str(lm.get("mirrorOf", "") or "").replace("none", ""),
+                "live_width": w,
+                "live_height": h,
+                "live_x": int(lm.get("x", 0)),
+                "live_y": int(lm.get("y", 0)),
             }
         )
+
+    if explicit_live:
+        monitors = explicit_live + monitors
     return monitors
 
 
@@ -911,6 +987,8 @@ def apply_all(pending: dict, result: ApplyResult):
     _apply_input(pending, result)
     _apply_environment(pending, result)
     _apply_keybinds(pending, result)
+    _apply_idle(pending, result)
+    _apply_startup(pending, result)
     try:
         subprocess.run(["hyprctl", "reload"], capture_output=True, timeout=2)
     except Exception:
@@ -1689,24 +1767,67 @@ def _apply_monitor(pending, result):
     if not monitors:
         return
     if not MONITOR_LUA.is_file():
-        result.err("monitor.lua not found — display changes skipped")
-        return
+        MONITOR_LUA.parent.mkdir(parents=True, exist_ok=True)
+        MONITOR_LUA.write_text("-- monitor.lua\n-- Managed by Hyprland & Quickshell Settings Studio\n\n")
     backup(MONITOR_LUA)
     text = MONITOR_LUA.read_text()
     for output, cfg in monitors.items():
         header = rf'hl\.monitor\(\{{\s*output\s*=\s*"{re.escape(output)}"'
-        scale_val = cfg["scale"]
+        scale_val = cfg.get("scale", 1)
         scale_quoted = not isinstance(scale_val, (int, float))
+        transform_val = max(0, min(7, int(cfg.get("transform", 0))))
+        mirror_val = str(cfg.get("mirror", "") or "")
+        pos_val = str(cfg.get("position", "auto") or "auto")
+        mode_val = str(cfg.get("mode", "preferred") or "preferred")
+
         fields = [
-            ("mode", cfg["mode"], True),
+            ("mode", mode_val, True),
             ("scale", scale_val, scale_quoted),
-            ("position", cfg["position"], True),
+            ("position", pos_val, True),
+            ("transform", transform_val, False),
         ]
-        text, found = apply_block_fields(text, header, fields)
-        if found:
-            result.ok(f"monitor {output:<10} → {cfg['mode']}  scale {cfg['scale']}  @ {cfg['position']}")
+        if mirror_val:
+            fields.append(("mirror", mirror_val, True))
         else:
-            result.err(f"monitor {output} block not found — skipped")
+            # Remove mirror field if previously set and now cleared
+            m_blk = re.search(header + r".*?\}\)", text, re.DOTALL)
+            if m_blk and "mirror" in m_blk.group(0):
+                cleaned = re.sub(r'\n?\s*mirror\s*=\s*"[^"]*",?', "", m_blk.group(0))
+                text = text[: m_blk.start()] + cleaned + text[m_blk.end() :]
+
+        text, found = apply_block_fields(text, header, fields)
+        if not found:
+            mirror_line = f'    mirror    = "{mirror_val}",\n' if mirror_val else ""
+            new_block = (
+                "\nhl.monitor({\n"
+                f'    output    = "{output}",\n'
+                f'    mode      = "{mode_val}",\n'
+                f'    position  = "{pos_val}",\n'
+                f'    scale     = {scale_val if not scale_quoted else f"""\"{scale_val}\""""},\n'
+                f'    transform = {transform_val},\n'
+                f"{mirror_line}"
+                "})\n"
+            )
+            # Insert specific output blocks BEFORE any catch-all output="" block so specificity wins
+            catch_all = re.search(r'hl\.monitor\(\{\s*output\s*=\s*""', text)
+            if catch_all and output != "":
+                text = text[: catch_all.start()] + new_block.lstrip("\n") + "\n" + text[catch_all.start() :]
+            else:
+                text = text.rstrip() + "\n" + new_block
+
+        # Apply live immediately via Hyprland Lua runtime
+        try:
+            lua_scale = f'"{scale_val}"' if scale_quoted else str(scale_val)
+            lua_mirror = f', mirror = "{mirror_val}"' if mirror_val else ""
+            lua_expr = (
+                f'hl.monitor({{ output = "{output}", mode = "{mode_val}", '
+                f'position = "{pos_val}", scale = {lua_scale}, transform = {transform_val}{lua_mirror} }})'
+            )
+            subprocess.run(["hyprctl", "eval", lua_expr], capture_output=True, timeout=2)
+        except Exception:
+            pass
+
+        result.ok(f"monitor {output or '*':<10} → {mode_val}  scale {scale_val}  rot {transform_val * 90}°  @ {pos_val}")
     MONITOR_LUA.write_text(text)
 
 
@@ -2152,6 +2273,9 @@ def get_all_settings():
     data = {
         "appearance": read_appearance(),
         "input": read_input(),
+        "idle": read_idle_settings(),
+        "default_apps": read_default_apps(),
+        "startup": parse_startup_entries(),
         "monitors": monitors_with_options,
         "animations": parse_animations(),
         "curves": parse_curves(),
@@ -2176,6 +2300,327 @@ def get_all_settings():
         }
     }
     return data
+
+
+def read_idle_settings():
+    res = {
+        "lock_timeout": 0,
+        "dpms_timeout": 300,
+        "suspend_timeout": 1800,
+        "ignore_dbus_inhibit": False,
+    }
+    if not HYPRIDLE_CONF.is_file():
+        return res
+    text = HYPRIDLE_CONF.read_text()
+    m_ign = re.search(r"ignore_dbus_inhibit\s*=\s*(true|false)", text, re.IGNORECASE)
+    if m_ign:
+        res["ignore_dbus_inhibit"] = (m_ign.group(1).lower() == "true")
+    for block in re.finditer(r"listener\s*\{(.*?)\}", text, re.DOTALL):
+        b = block.group(1)
+        tm = re.search(r"timeout\s*=\s*(\d+)", b)
+        if not tm:
+            continue
+        tval = int(tm.group(1))
+        if "dpms off" in b:
+            res["dpms_timeout"] = tval
+        elif "suspend" in b:
+            res["suspend_timeout"] = tval
+        elif "lock" in b:
+            res["lock_timeout"] = tval
+    return res
+
+
+def _apply_idle(pending, result):
+    idle_cfg = pending.get("idle")
+    if not idle_cfg:
+        return
+    HYPRIDLE_CONF.parent.mkdir(parents=True, exist_ok=True)
+    if HYPRIDLE_CONF.is_file():
+        backup(HYPRIDLE_CONF)
+    lock_t = max(0, int(idle_cfg.get("lock_timeout", 0)))
+    dpms_t = max(0, int(idle_cfg.get("dpms_timeout", 300)))
+    suspend_t = max(0, int(idle_cfg.get("suspend_timeout", 1800)))
+    ignore_dbus = "true" if idle_cfg.get("ignore_dbus_inhibit", False) else "false"
+
+    lines = [
+        "# hypridle.conf — Managed by Hyprland & Quickshell Settings Studio\n\n",
+        "general {\n",
+        "    lock_cmd = $HOME/.hyprconf/hypr/scripts/sh/qs-lock.sh\n",
+        "    before_sleep_cmd = loginctl lock-session\n",
+        "    after_sleep_cmd = hyprctl dispatch dpms on\n",
+        f"    ignore_dbus_inhibit = {ignore_dbus}\n",
+        "}\n",
+    ]
+    if lock_t > 0:
+        lines.append(
+            f"\nlistener {{\n    timeout = {lock_t}\n    on-timeout = loginctl lock-session\n}}\n"
+        )
+    if dpms_t > 0:
+        lines.append(
+            f"\nlistener {{\n    timeout = {dpms_t}\n    on-timeout = hyprctl dispatch dpms off\n    on-resume = hyprctl dispatch dpms on\n}}\n"
+        )
+    if suspend_t > 0:
+        lines.append(
+            f"\nlistener {{\n    timeout = {suspend_t}\n    on-timeout = systemctl suspend\n}}\n"
+        )
+    HYPRIDLE_CONF.write_text("".join(lines))
+    try:
+        subprocess.run(["pkill", "-x", "hypridle"], capture_output=True, timeout=2)
+        subprocess.Popen(["hypridle"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except Exception:
+        pass
+    result.ok(f"idle timers → lock:{lock_t}s dpms:{dpms_t}s suspend:{suspend_t}s")
+
+
+_DEFAULT_APP_CATS = [
+    ("browser", "Web Browser", "Default handler for HTTP/HTTPS web links", ["x-scheme-handler/https", "x-scheme-handler/http", "text/html"], ["browser", "firefox", "chromium", "brave", "zen", "vivaldi", "qutebrowser", "floorp"]),
+    ("files", "File Manager", "Default handler for folders and directories", ["inode/directory"], ["thunar", "dolphin", "nemo", "nautilus", "pcmanfm", "yazi"]),
+    ("editor", "Text & Code Editor", "Default handler for plain text files", ["text/plain"], ["nvim", "vim", "code", "codium", "antigravity", "mousepad", "gedit", "kate", "micro", "subl"]),
+    ("image", "Image Viewer", "Default viewer for PNG, JPEG and screenshots", ["image/png", "image/jpeg"], ["imv", "loupe", "feh", "viewnior", "gwenview", "ristretto", "eog", "satty"]),
+    ("video", "Media & Video Player", "Default player for MP4, MKV and video streams", ["video/mp4", "video/x-matroska"], ["mpv", "vlc", "celluloid", "totem", "haruna", "dragon"]),
+    ("pdf", "PDF Reader", "Default viewer for PDF documents", ["application/pdf"], ["zathura", "evince", "okular", "papers", "firefox", "chromium", "brave"]),
+]
+
+
+def _scan_desktop_ids():
+    apps = set()
+    for base in (Path("/usr/share/applications"), Path.home() / ".local" / "share" / "applications"):
+        if base.is_dir():
+            for p in base.glob("*.desktop"):
+                apps.add(p.name)
+    return sorted(apps)
+
+
+def read_default_apps():
+    all_desktops = _scan_desktop_ids()
+    out = []
+    for cid, label, desc, mimes, hints in _DEFAULT_APP_CATS:
+        cur = ""
+        try:
+            proc = subprocess.run(["xdg-mime", "query", "default", mimes[0]], capture_output=True, text=True, timeout=2)
+            if proc.returncode == 0:
+                cur = proc.stdout.strip()
+        except Exception:
+            pass
+        opts = [d for d in all_desktops if any(h in d.lower() for h in hints)]
+        if cur and cur not in opts:
+            opts.insert(0, cur)
+        if not opts:
+            opts = ["Unassigned"]
+        out.append({
+            "id": cid,
+            "label": label,
+            "desc": desc,
+            "current": cur or opts[0],
+            "options": opts[:20],
+        })
+    return out
+
+
+def set_default_app_cmd(cat_id: str, desktop_file: str):
+    if not desktop_file or desktop_file == "Unassigned":
+        return {"status": "error", "message": "Invalid desktop entry"}
+    for cid, _, _, mimes, _ in _DEFAULT_APP_CATS:
+        if cid == cat_id:
+            for mime in mimes:
+                subprocess.run(["xdg-mime", "default", desktop_file, mime], capture_output=True, text=True, timeout=3)
+            return {"status": "ok", "category": cid, "desktop": desktop_file}
+    return {"status": "error", "message": f"Unknown category: {cat_id}"}
+
+
+_STARTUP_LABELS = {
+    "setcursor": ("Cursor Theme", "Configure Bibata cursor theme on login"),
+    "startup.sh": ("Startup Pipeline", "Wallpaper restoration & initial desktop state"),
+    "usb-notifier.py": ("USB Device Notifier", "Alerts on USB storage plug/unplug"),
+    "hyprconf.sh": ("Hyprconf Daemon", "Session automation background helper"),
+    "blueman-applet": ("Bluetooth Tray Applet", "Legacy tray Bluetooth daemon"),
+    "hypridle": ("Idle & Sleep Daemon", "Manages screen lock & DPMS timeouts"),
+    "qs-island.sh": ("Desktop Shell (Island/Bar)", "Primary Quickshell top panel & overlays"),
+    "qs-quickpaste.sh": ("QuickPaste Daemon", "Instant snippet & clipboard launcher"),
+    "qs-switcher.sh": ("Window Switcher Daemon", "Alt+Tab live preview & overview service"),
+    "pypr": ("Pyprland Scratchpads", "Dropdown terminal & scratchpad plugins"),
+}
+
+
+def _describe_startup_cmd(expr: str):
+    low = expr.lower()
+    for key, (lbl, _) in _STARTUP_LABELS.items():
+        if key in low:
+            return lbl, False
+    clean = expr.replace('"', "").replace("'", "").strip()
+    return clean.split("/")[-1].split(" ")[0] or "Custom App", True
+
+
+def parse_startup_entries():
+    if not EXEC_LUA.is_file():
+        return []
+    text = EXEC_LUA.read_text()
+    entries = []
+    for idx, line in enumerate(text.splitlines()):
+        m = re.match(r"^\s*(--\s*)?hl\.exec_cmd\((.+)\)\s*$", line)
+        if not m:
+            continue
+        disabled = bool(m.group(1))
+        expr = m.group(2).strip()
+        label, is_custom = _describe_startup_cmd(expr)
+        entries.append({
+            "id": f"exec_{idx}",
+            "label": label,
+            "command": expr,
+            "enabled": not disabled,
+            "custom": is_custom,
+        })
+    return entries
+
+
+def _apply_startup(pending, result):
+    items = pending.get("startup")
+    if items is None:
+        return
+    if not EXEC_LUA.is_file():
+        result.err("exec.lua not found — startup changes skipped")
+        return
+    backup(EXEC_LUA)
+    lines_out = [
+        "-- exec.lua\n",
+        "-- Autostart processes on Hyprland startup.\n",
+        "-- See https://wiki.hypr.land/Configuring/Basics/Autostart/\n\n",
+        'local scripts_dir = os.getenv("HOME") .. "/.hyprconf/hypr/scripts"\n',
+        'local sh_dir = scripts_dir .. "/sh"\n',
+        'local py_dir = scripts_dir .. "/py"\n\n',
+        'hl.on("hyprland.start", function()\n',
+    ]
+    for it in items:
+        cmd = str(it.get("command", "")).strip()
+        if not cmd:
+            continue
+        # Wrap plain user commands in quotes if not already quoted / expression
+        if (
+            not cmd.startswith('"')
+            and not cmd.startswith("'")
+            and ".." not in cmd
+            and "(" not in cmd
+        ):
+            cmd_expr = f'"{cmd}"'
+        else:
+            cmd_expr = cmd
+        prefix = "    " if it.get("enabled", True) else "    -- "
+        lines_out.append(f"{prefix}hl.exec_cmd({cmd_expr})\n")
+    lines_out.append("end)\n")
+    EXEC_LUA.write_text("".join(lines_out))
+    result.ok(f"startup → updated {len(items)} autostart entries in exec.lua")
+
+
+def run_health_check():
+    """Verify core Wayland/Hyprconf binaries, Python venv, fonts & symlinks."""
+    checks = []
+
+    def add_chk(name, cat, ok, detail, fix="", warn_only=False):
+        status = "ok" if ok else ("warn" if warn_only else "miss")
+        checks.append({"name": name, "category": cat, "status": status, "detail": detail, "fix": fix})
+
+    # Core binaries
+    specs = [
+        ("Hyprland Compositor", "Core", ["Hyprland", "hyprctl"], "sudo pacman -S hyprland", False),
+        ("Quickshell Runtime", "Core", ["qs", "quickshell"], "sudo pacman -S quickshell", False),
+        ("Audio PipeWire / WirePlumber", "Audio", ["pactl", "wpctl"], "sudo pacman -S pipewire pipewire-pulse wireplumber", False),
+        ("Media Control (MPRIS)", "Audio", ["playerctl"], "sudo pacman -S playerctl", False),
+        ("NetworkManager CLI", "Network", ["nmcli"], "sudo pacman -S networkmanager", False),
+        ("Bluetooth Stack", "Network", ["bluetoothctl"], "sudo pacman -S bluez bluez-utils", True),
+        ("Wallpaper Daemon (awww)", "Visuals", ["awww", "swww"], "yay -S awww", False),
+        ("Screenshots (grim + slurp)", "Capture", ["grim", "slurp"], "sudo pacman -S grim slurp", False),
+        ("Clipboard (wl-copy + cliphist)", "Utilities", ["wl-copy", "cliphist"], "sudo pacman -S wl-clipboard cliphist", False),
+        ("Idle Manager (hypridle)", "Power", ["hypridle"], "sudo pacman -S hypridle", False),
+        ("Wayland Screen Recorder", "Capture", ["wf-recorder", "gpu-screen-recorder", "wl-screenrec"], "sudo pacman -S wf-recorder", True),
+    ]
+    for label, cat, bins, fix_cmd, warn_only in specs:
+        found = [b for b in bins if shutil.which(b)]
+        add_chk(label, cat, len(found) > 0, ", ".join(found) if found else f"Missing: {' / '.join(bins)}", fix_cmd, warn_only=warn_only)
+
+    # Python venv check
+    venv_py = Path.home() / ".local" / "share" / "hyprconf" / "venv" / "bin" / "python"
+    if venv_py.is_file():
+        r = subprocess.run([str(venv_py), "-c", "import PIL, numpy"], capture_output=True)
+        add_chk("Hyprconf AI/Color Venv", "Runtime", r.returncode == 0, "Pillow & NumPy ready" if r.returncode == 0 else "Missing PIL/NumPy in venv", "~/.hyprconf/setup.sh", warn_only=False)
+    else:
+        add_chk("Hyprconf AI/Color Venv", "Runtime", False, "Venv not found at ~/.local/share/hyprconf/venv", "~/.hyprconf/setup.sh", warn_only=True)
+
+    # XDG Symlink health
+    xdg_hypr = Path.home() / ".config" / "hypr"
+    xdg_qs = Path.home() / ".config" / "quickshell"
+    add_chk("Dotfile Config Symlinks", "Config", xdg_hypr.exists() and xdg_qs.exists(), "XDG ~/.config/hypr & quickshell linked", "ln -sfn ~/.hyprconf/hypr ~/.config/hypr && ln -sfn ~/.hyprconf/quickshell ~/.config/quickshell")
+
+    # Fonts
+    fc = subprocess.run(["fc-list", ":family"], capture_output=True, text=True)
+    fams = (fc.stdout or "").lower()
+    add_chk("UI & Mono Fonts (Outfit / JetBrains)", "Fonts", ("outfit" in fams or "jetbrains" in fams), "Typography packs installed" if "outfit" in fams else "Missing Outfit font", "sudo pacman -S ttf-jetbrains-mono-nerd", warn_only=True)
+
+    passed = sum(1 for c in checks if c["status"] == "ok")
+    total = len(checks)
+    return {
+        "score": int(round((passed / max(1, total)) * 100)),
+        "passed": passed,
+        "total": total,
+        "checks": checks,
+    }
+
+
+SNAPSHOT_DIR = Path.home() / "Documents" / "hyprconf-snapshots"
+
+
+def list_dotfiles_snapshots():
+    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    snaps = []
+    for p in sorted(SNAPSHOT_DIR.glob("hyprconf_snapshot_*.tar.gz"), reverse=True):
+        st = p.stat()
+        snaps.append({
+            "name": p.name,
+            "path": str(p),
+            "size_kb": max(1, int(round(st.st_size / 1024))),
+            "modified": datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M"),
+        })
+    return {"status": "ok", "dir": str(SNAPSHOT_DIR), "snapshots": snaps[:12]}
+
+
+def export_dotfiles_snapshot():
+    import tarfile
+    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    user_dir = Path.home() / ".local" / "share" / "hyprconf"
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    out_path = SNAPSHOT_DIR / f"hyprconf_snapshot_{ts}.tar.gz"
+    included = []
+    with tarfile.open(out_path, "w:gz") as tf:
+        if user_dir.is_dir():
+            for p in sorted(user_dir.iterdir()):
+                if p.is_file() and p.suffix in (".json", ".lua"):
+                    tf.add(p, arcname=p.name)
+                    included.append(p.name)
+    return {
+        "status": "ok",
+        "path": str(out_path),
+        "name": out_path.name,
+        "count": len(included),
+        "size_kb": max(1, int(round(out_path.stat().st_size / 1024))),
+    }
+
+
+def restore_dotfiles_snapshot(tar_path: str):
+    import tarfile
+    p = Path(tar_path).expanduser()
+    if not p.is_file():
+        return {"status": "error", "message": "Snapshot archive not found"}
+    user_dir = Path.home() / ".local" / "share" / "hyprconf"
+    user_dir.mkdir(parents=True, exist_ok=True)
+    restored = []
+    with tarfile.open(p, "r:gz") as tf:
+        for member in tf.getmembers():
+            if not member.isfile() or "/" in member.name or ".." in member.name:
+                continue
+            if not (member.name.endswith(".json") or member.name.endswith(".lua")):
+                continue
+            tf.extract(member, path=user_dir, filter="data")
+            restored.append(member.name)
+    return {"status": "ok", "restored": len(restored)}
 
 
 def get_current_sddm_theme():
@@ -2391,6 +2836,31 @@ def main():
         res = set_sddm_theme(theme)
         print(json.dumps(res))
         sys.exit(0)
+
+    elif cmd == "set-default-app":
+        cid = sys.argv[2] if len(sys.argv) > 2 else ""
+        desk = sys.argv[3] if len(sys.argv) > 3 else ""
+        res = set_default_app_cmd(cid, desk)
+        print(json.dumps(res))
+        sys.exit(0)
+
+    elif cmd == "health-check":
+        print(json.dumps(run_health_check(), indent=2))
+        sys.exit(0)
+
+    elif cmd == "snapshot-list":
+        print(json.dumps(list_dotfiles_snapshots(), indent=2))
+        sys.exit(0)
+
+    elif cmd == "snapshot-export":
+        print(json.dumps(export_dotfiles_snapshot(), indent=2))
+        sys.exit(0)
+
+    elif cmd == "snapshot-restore":
+        tar_p = sys.argv[2] if len(sys.argv) > 2 else ""
+        res = restore_dotfiles_snapshot(tar_p)
+        print(json.dumps(res, indent=2))
+        sys.exit(0 if res.get("status") == "ok" else 1)
 
 
     else:

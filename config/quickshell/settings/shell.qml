@@ -239,6 +239,9 @@ FloatingWindow {
     property bool isDirty: false
     property bool showSaveToast: false
     property string toastMessage: "Settings Saved"
+    property var liveIdle: ({ lock_timeout: 0, dpms_timeout: 300, suspend_timeout: 1800, ignore_dbus_inhibit: false })
+    property var liveDefaultApps: []
+    property var liveStartupApps: []
 
     // Section sub-application lazy accessors
     readonly property var islandSection: (typeof islandSectionLoader !== "undefined") ? islandSectionLoader.item : null
@@ -389,14 +392,80 @@ FloatingWindow {
         window.markHypr("anim_leaf", lPending)
     }
 
-    function updateMonitorPending(output, mode, scale, pos) {
+    function updateMonitorPending(output, mode, scale, pos, transform, mirror) {
         var mPending = window.pendingHyprChanges.monitor || ({})
+        var existing = mPending[output] || ({})
+        var baseItem = null
+        for (var i = 0; i < (window.liveMonitors ? window.liveMonitors.length : 0); i++) {
+            if (window.liveMonitors[i].output === output) {
+                baseItem = window.liveMonitors[i]
+                break
+            }
+        }
+        var nextMode = (mode !== undefined && mode !== null) ? mode : (existing.mode !== undefined ? existing.mode : (baseItem ? baseItem.mode : "preferred"))
+        var nextScale = (scale !== undefined && scale !== null) ? scale : (existing.scale !== undefined ? existing.scale : (baseItem ? baseItem.scale : 1.0))
+        var nextPos = (pos !== undefined && pos !== null) ? pos : (existing.position !== undefined ? existing.position : (baseItem ? baseItem.position : "auto"))
+        var nextTr = (transform !== undefined && transform !== null) ? transform : (existing.transform !== undefined ? existing.transform : (baseItem && baseItem.transform !== undefined ? baseItem.transform : 0))
+        var nextMir = (mirror !== undefined && mirror !== null) ? mirror : (existing.mirror !== undefined ? existing.mirror : (baseItem && baseItem.mirror ? baseItem.mirror : ""))
         mPending[output] = {
-            "mode": mode,
-            "scale": scale,
-            "position": pos || "auto"
+            "mode": nextMode,
+            "scale": nextScale,
+            "position": nextPos || "auto",
+            "transform": nextTr,
+            "mirror": nextMir || ""
         }
         window.markHypr("monitor", mPending)
+    }
+
+    function monitorLogicalDims(monItem) {
+        if (!monItem) return { w: 1920, h: 1080 }
+        var mStr = String(monItem.mode || "1920x1080@60.0").split("@")[0]
+        var parts = mStr.split("x")
+        var w = parseInt(parts[0], 10) || 1920
+        var h = parseInt(parts[1], 10) || 1080
+        var sc = (typeof monItem.scale === "number" && monItem.scale > 0.1) ? monItem.scale : 1.0
+        var tr = parseInt(monItem.transform || 0, 10)
+        if (tr % 2 === 1) {
+            var tmp = w; w = h; h = tmp
+        }
+        return { w: Math.round(w / sc), h: Math.round(h / sc) }
+    }
+
+    function monitorCoords(monItem, fallbackX) {
+        var posStr = String((monItem && monItem.position) ? monItem.position : "auto")
+        var m = posStr.match(/^(-?\d+)x(-?\d+)$/)
+        if (m) return { x: parseInt(m[1], 10), y: parseInt(m[2], 10) }
+        return { x: fallbackX || 0, y: 0 }
+    }
+
+    function arrangeMonitorsPreset(preset) {
+        var mons = []
+        var src = window.liveMonitors || []
+        for (var i = 0; i < src.length; i++) {
+            if (src[i].output !== "") mons.push(src[i])
+        }
+        if (mons.length === 0) return
+        var curX = 0
+        var curY = 0
+        for (var j = 0; j < mons.length; j++) {
+            var mon = mons[j]
+            var dims = window.monitorLogicalDims(mon)
+            var nextPos = "0x0"
+            if (preset === "auto") {
+                nextPos = "auto"
+            } else if (preset === "horizontal") {
+                nextPos = curX + "x0"
+                curX += dims.w
+            } else if (preset === "vertical") {
+                nextPos = "0x" + curY
+                curY += dims.h
+            } else if (preset === "left") {
+                nextPos = (j === 0 ? "0x0" : (-dims.w) + "x0")
+            }
+            mon.position = nextPos
+            window.updateMonitorPending(mon.output, mon.mode, mon.scale, nextPos, mon.transform, mon.mirror)
+        }
+        window.liveMonitors = window.liveMonitors.slice()
     }
 
     function updateInputBoolPending(key, val) {
@@ -608,6 +677,15 @@ FloatingWindow {
         }
         if (data.input) {
             window.liveInput = JSON.parse(JSON.stringify(data.input))
+        }
+        if (data.idle) {
+            window.liveIdle = JSON.parse(JSON.stringify(data.idle))
+        }
+        if (data.default_apps) {
+            window.liveDefaultApps = data.default_apps
+        }
+        if (data.startup) {
+            window.liveStartupApps = data.startup
         }
         if (data.monitors) {
             window.liveMonitors = data.monitors
@@ -1798,6 +1876,8 @@ FloatingWindow {
                                     { name: "Animations", iconIdx: 3, secIdx: 3 },
                                     { name: "Display", iconIdx: 2, secIdx: 2 },
                                     { name: "Input & Touchpad", iconIdx: 4, secIdx: 4 },
+                                    { name: "Power & Idle", iconIdx: 1, secIdx: 7 },
+                                    { name: "Apps & Startup", iconIdx: 3, secIdx: 8 },
                                     { name: "Keybinds", iconIdx: 5, secIdx: 6 },
                                     { name: "Login Avatar", iconIdx: 7, secIdx: 5 }
                                 ]
@@ -3854,17 +3934,215 @@ FloatingWindow {
                     clip: true
                     visible: window.activeSection === 2
 
+                    property int monUiRev: 0
+
                     Column {
                         width: parent.width
                         spacing: 16
+
+                        // ── Multi-Monitor Topology & Interactive Arrangement Canvas ───────────
+                        SettingCard {
+                            title: "Display Arrangement & Orientation"
+                            description: "Drag monitors to position them spatially or pick an alignment preset. Rotating a display to 90° or 270° automatically switches its aspect to vertical Portrait."
+
+                            RowLayout {
+                                width: parent.width
+                                spacing: 8
+
+                                Repeater {
+                                    model: [
+                                        { id: "horizontal", label: "Extend Right" },
+                                        { id: "left", label: "Extend Left" },
+                                        { id: "vertical", label: "Stack Vertical" },
+                                        { id: "auto", label: "Auto Layout" }
+                                    ]
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        Layout.preferredHeight: 28
+                                        implicitWidth: presetLbl.implicitWidth + 20
+                                        radius: 8
+                                        color: presetMouse.containsMouse ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.background, 0.55)
+                                        border.width: 1
+                                        border.color: presetMouse.containsMouse ? Theme.alpha(Theme.accent, 0.55) : Theme.alpha(Theme.foreground, 0.12)
+                                        Text {
+                                            id: presetLbl
+                                            anchors.centerIn: parent
+                                            text: modelData.label
+                                            font.family: "Outfit"
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                            color: presetMouse.containsMouse ? Theme.accent : Theme.foreground
+                                        }
+                                        MouseArea {
+                                            id: presetMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: window.arrangeMonitorsPreset(modelData.id)
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Rectangle {
+                                    Layout.preferredHeight: 28
+                                    implicitWidth: detectRow.implicitWidth + 18
+                                    radius: 8
+                                    color: detectMouse.containsMouse ? Theme.alpha(Theme.accent, 0.18) : Theme.alpha(Theme.surface, 0.65)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.35)
+                                    RowLayout {
+                                        id: detectRow
+                                        anchors.centerIn: parent
+                                        spacing: 6
+                                        Text { text: "Detect Displays"; font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.accent }
+                                    }
+                                    MouseArea {
+                                        id: detectMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (!backendGetProc.running) backendGetProc.running = true
+                                    }
+                                }
+                            }
+
+                            // Spatial Canvas
+                            Rectangle {
+                                id: topoCanvas
+                                width: parent.width
+                                height: 210
+                                radius: 14
+                                color: Theme.alpha(Theme.background, 0.72)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.foreground, 0.10)
+                                clip: true
+
+                                readonly property real previewScale: {
+                                    var mons = window.liveMonitors || []
+                                    var maxSpanW = 2400
+                                    var maxSpanH = 1400
+                                    var activeCount = 0
+                                    for (var i = 0; i < mons.length; i++) {
+                                        if (mons[i].output === "") continue
+                                        activeCount++
+                                        var d = window.monitorLogicalDims(mons[i])
+                                        maxSpanW = Math.max(maxSpanW, d.w * Math.max(2, activeCount) + 400)
+                                        maxSpanH = Math.max(maxSpanH, d.h + 400)
+                                    }
+                                    return Math.min((width - 40) / maxSpanW, (height - 40) / maxSpanH, 0.085)
+                                }
+
+                                // Subtle grid lines
+                                Canvas {
+                                    anchors.fill: parent
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        ctx.strokeStyle = Theme.alpha(Theme.foreground, 0.05)
+                                        ctx.lineWidth = 1
+                                        for (var gx = 24; gx < width; gx += 28) {
+                                            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, height); ctx.stroke()
+                                        }
+                                        for (var gy = 24; gy < height; gy += 28) {
+                                            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke()
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    model: {
+                                        var res = []
+                                        var src = window.liveMonitors || []
+                                        for (var i = 0; i < src.length; i++) {
+                                            if (src[i].output !== "") res.push(src[i])
+                                        }
+                                        return res
+                                    }
+                                    delegate: Rectangle {
+                                        id: monBox
+                                        required property var modelData
+                                        required property int index
+
+                                        readonly property var dims: window.monitorLogicalDims(modelData)
+                                        readonly property var coords: window.monitorCoords(modelData, index * 1920)
+                                        readonly property bool isPortrait: (parseInt(modelData.transform || 0, 10) % 2) === 1
+                                        readonly property bool isPrimaryBox: index === 0
+
+                                        width: Math.max(64, dims.w * topoCanvas.previewScale)
+                                        height: Math.max(54, dims.h * topoCanvas.previewScale)
+                                        x: Math.max(12, Math.min(topoCanvas.width - width - 12, (topoCanvas.width * 0.5 - (dims.w * topoCanvas.previewScale * 0.5)) + coords.x * topoCanvas.previewScale))
+                                        y: Math.max(12, Math.min(topoCanvas.height - height - 12, (topoCanvas.height * 0.5 - (dims.h * topoCanvas.previewScale * 0.5)) + coords.y * topoCanvas.previewScale))
+                                        radius: 10
+                                        color: monDrag.containsMouse || monDrag.drag.active ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.88)
+                                        border.width: isPrimaryBox || monDrag.drag.active ? 1.5 : 1
+                                        border.color: isPrimaryBox || monDrag.drag.active ? Theme.accent : Theme.alpha(Theme.foreground, 0.25)
+
+                                        Column {
+                                            anchors.centerIn: parent
+                                            spacing: 3
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: modelData.output
+                                                font.family: "Outfit"
+                                                font.pixelSize: 12
+                                                font.weight: Font.Bold
+                                                color: Theme.foreground
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: monBox.dims.w + "×" + monBox.dims.h + (monBox.isPortrait ? " (Vert)" : "")
+                                                font.family: "JetBrainsMono Nerd Font, monospace"
+                                                font.pixelSize: 9
+                                                color: monBox.isPortrait ? Theme.accent : Theme.muted
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: String(modelData.position || "auto")
+                                                font.family: "JetBrainsMono Nerd Font, monospace"
+                                                font.pixelSize: 9
+                                                color: Theme.alpha(Theme.foreground, 0.72)
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: monDrag
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.OpenHandCursor
+                                            drag.target: monBox
+                                            drag.minimumX: 10
+                                            drag.maximumX: topoCanvas.width - monBox.width - 10
+                                            drag.minimumY: 10
+                                            drag.maximumY: topoCanvas.height - monBox.height - 10
+                                            onReleased: {
+                                                var rawX = Math.round(((monBox.x - (topoCanvas.width * 0.5 - monBox.width * 0.5)) / topoCanvas.previewScale) / 10) * 10
+                                                var rawY = Math.round(((monBox.y - (topoCanvas.height * 0.5 - monBox.height * 0.5)) / topoCanvas.previewScale) / 10) * 10
+                                                var newPos = rawX + "x" + rawY
+                                                modelData.position = newPos
+                                                window.updateMonitorPending(modelData.output, modelData.mode, modelData.scale, newPos, modelData.transform, modelData.mirror)
+                                                window.liveMonitors = window.liveMonitors.slice()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         Repeater {
                             model: window.liveMonitors
 
                             SettingCard {
+                                id: monCard
                                 readonly property var monItem: modelData
-                                title: "Monitor: " + (monItem.output ? monItem.output : "Primary Display (Default)")
-                                description: "Resolution, refresh rate, and scaling configuration for this display."
+                                readonly property int baseRot: parseInt(monItem.transform || 0, 10) % 4
+                                readonly property bool isFlipped: parseInt(monItem.transform || 0, 10) >= 4
+                                readonly property bool isPortrait: (baseRot % 2) === 1
+                                title: (monItem.output ? (monItem.output + (monItem.description ? (" — " + monItem.description) : "")) : "Fallback Default Monitor (*)")
+                                description: isPortrait
+                                    ? "Portrait vertical orientation active (" + (baseRot * 90) + "°). Width and height are swapped automatically."
+                                    : "Resolution, refresh rate, orientation (" + (baseRot * 90) + "°), position, and display scaling."
 
                                 RowLayout {
                                     width: parent.width
@@ -3881,11 +4159,12 @@ FloatingWindow {
                                         onSelected: function(val) {
                                             var curHz = "60.0"
                                             if (monItem.available_refresh && monItem.available_refresh[val] && monItem.available_refresh[val].length > 0) {
-                                                curHz = monItem.available_refresh[val][0]
+                                                curHz = String(monItem.available_refresh[val][0]).replace(/\s*Hz$/i, "").trim()
                                             }
                                             var newMode = val + "@" + curHz
                                             monItem.mode = newMode
-                                            window.updateMonitorPending(monItem.output, newMode, monItem.scale, monItem.position)
+                                            window.updateMonitorPending(monItem.output, newMode, monItem.scale, monItem.position, monItem.transform, monItem.mirror)
+                                            window.liveMonitors = window.liveMonitors.slice()
                                         }
                                     }
                                 }
@@ -3906,13 +4185,158 @@ FloatingWindow {
                                         }
                                         currentValue: {
                                             var parts = String(monItem.mode || "").split("@")
-                                            return parts.length > 1 ? parts[1] : "60.0"
+                                            return parts.length > 1 ? (parts[1].replace(/\s*Hz$/i, "").trim() + " Hz") : "60.0"
                                         }
                                         onSelected: function(val) {
                                             var curRes = String(monItem.mode || "").split("@")[0]
-                                            var newMode = curRes + "@" + val
+                                            var cleanHz = String(val).replace(/\s*Hz$/i, "").trim()
+                                            var newMode = curRes + "@" + cleanHz
                                             monItem.mode = newMode
-                                            window.updateMonitorPending(monItem.output, newMode, monItem.scale, monItem.position)
+                                            window.updateMonitorPending(monItem.output, newMode, monItem.scale, monItem.position, monItem.transform, monItem.mirror)
+                                        }
+                                    }
+                                }
+
+                                // ── Monitor Orientation / Rotation (0°, 90° Vertical, 180°, 270° Vertical) ──
+                                Column {
+                                    width: parent.width
+                                    spacing: 8
+
+                                    RowLayout {
+                                        width: parent.width
+                                        Text { text: "Monitor Orientation / Rotation"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                                        Text {
+                                            text: (monCard.baseRot === 1 ? "90° Vertical (Portrait)" :
+                                                   monCard.baseRot === 2 ? "180° Flipped" :
+                                                   monCard.baseRot === 3 ? "270° Vertical (Flipped)" : "0° Landscape (Normal)") + (monCard.isFlipped ? " + Mirror Flip" : "")
+                                            color: Theme.accent
+                                            font.family: "Outfit"
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        width: parent.width
+                                        spacing: 8
+
+                                        Repeater {
+                                            model: [
+                                                { rot: 0, label: "Landscape", sub: "0°" },
+                                                { rot: 1, label: "Vertical", sub: "90°" },
+                                                { rot: 2, label: "Inverted", sub: "180°" },
+                                                { rot: 3, label: "Vertical", sub: "270°" }
+                                            ]
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 54
+                                                radius: 10
+                                                readonly property bool selected: monCard.baseRot === modelData.rot
+                                                color: selected ? Theme.alpha(Theme.accent, 0.20) : (rotBtnMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : Theme.alpha(Theme.background, 0.55))
+                                                border.width: selected ? 1.5 : 1
+                                                border.color: selected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+
+                                                Column {
+                                                    anchors.centerIn: parent
+                                                    spacing: 3
+                                                    // Mini orientation glyph (horizontal vs vertical rectangle)
+                                                    Rectangle {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: (modelData.rot % 2 === 1) ? 10 : 18
+                                                        height: (modelData.rot % 2 === 1) ? 16 : 11
+                                                        radius: 2
+                                                        color: "transparent"
+                                                        border.width: 1.5
+                                                        border.color: parent.parent.selected ? Theme.accent : Theme.alpha(Theme.foreground, 0.72)
+                                                    }
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: modelData.label + " " + modelData.sub
+                                                        font.family: "Outfit"
+                                                        font.pixelSize: 11
+                                                        font.weight: parent.parent.selected ? Font.Bold : Font.Medium
+                                                        color: parent.parent.selected ? Theme.accent : Theme.foreground
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    id: rotBtnMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        var nextTr = modelData.rot + (monCard.isFlipped ? 4 : 0)
+                                                        monItem.transform = nextTr
+                                                        window.updateMonitorPending(monItem.output, monItem.mode, monItem.scale, monItem.position, nextTr, monItem.mirror)
+                                                        window.liveMonitors = window.liveMonitors.slice()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: 16
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text { text: "Horizontal Flip"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
+                                        Text { text: "Flip image horizontally (adds Hyprland transform +4)"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11 }
+                                    }
+
+                                    CapsuleSwitch {
+                                        checked: monCard.isFlipped
+                                        onToggled: function(val) {
+                                            var nextTr = monCard.baseRot + (val ? 4 : 0)
+                                            monItem.transform = nextTr
+                                            window.updateMonitorPending(monItem.output, monItem.mode, monItem.scale, monItem.position, nextTr, monItem.mirror)
+                                            window.liveMonitors = window.liveMonitors.slice()
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: 16
+
+                                    Text { text: "Display Position"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+
+                                    ModernDropdown {
+                                        model: ["auto", "0x0", "1920x0", "-1920x0", "2560x0", "0x1080", "0x-1080"]
+                                        currentValue: String(monItem.position || "auto")
+                                        onSelected: function(val) {
+                                            monItem.position = val
+                                            window.updateMonitorPending(monItem.output, monItem.mode, monItem.scale, val, monItem.transform, monItem.mirror)
+                                            window.liveMonitors = window.liveMonitors.slice()
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: 16
+                                    visible: (window.liveMonitors ? window.liveMonitors.length : 0) > 1 && monItem.output !== ""
+
+                                    Text { text: "Mirror Display"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+
+                                    ModernDropdown {
+                                        model: {
+                                            var opts = ["None (Extended)"]
+                                            var src = window.liveMonitors || []
+                                            for (var i = 0; i < src.length; i++) {
+                                                if (src[i].output && src[i].output !== monItem.output) opts.push(src[i].output)
+                                            }
+                                            return opts
+                                        }
+                                        currentValue: (monItem.mirror && monItem.mirror.length > 0) ? monItem.mirror : "None (Extended)"
+                                        onSelected: function(val) {
+                                            var mirVal = (val === "None (Extended)") ? "" : val
+                                            monItem.mirror = mirVal
+                                            window.updateMonitorPending(monItem.output, monItem.mode, monItem.scale, monItem.position, monItem.transform, mirVal)
                                         }
                                     }
                                 }
@@ -3943,7 +4367,8 @@ FloatingWindow {
                                         onMoved: {
                                             var s = Number(value.toFixed(2))
                                             monItem.scale = s
-                                            window.updateMonitorPending(monItem.output, monItem.mode, s, monItem.position)
+                                            window.updateMonitorPending(monItem.output, monItem.mode, s, monItem.position, monItem.transform, monItem.mirror)
+                                            window.liveMonitors = window.liveMonitors.slice()
                                         }
                                     }
                                 }
@@ -5162,6 +5587,28 @@ FloatingWindow {
                     active: (window.activeRootNav === 0 && window.activeSection === 6) || (keybindsSectionLoader.status === Loader.Ready)
                     visible: window.activeSection === 6
                     source: "KeybindsSection.qml"
+                }
+
+                // =============================================================
+                // SECTION 7: POWER, IDLE & NOTIFICATION RULES
+                // =============================================================
+                Loader {
+                    id: systemIdleSectionLoader
+                    anchors.fill: parent
+                    active: (window.activeRootNav === 0 && window.activeSection === 7) || (systemIdleSectionLoader.status === Loader.Ready)
+                    visible: window.activeSection === 7
+                    source: "SystemIdleSection.qml"
+                }
+
+                // =============================================================
+                // SECTION 8: DEFAULT APPLICATIONS & STARTUP MANAGER
+                // =============================================================
+                Loader {
+                    id: systemAppsSectionLoader
+                    anchors.fill: parent
+                    active: (window.activeRootNav === 0 && window.activeSection === 8) || (systemAppsSectionLoader.status === Loader.Ready)
+                    visible: window.activeSection === 8
+                    source: "SystemAppsSection.qml"
                 }
 
                 } // End of hyprContentArea
