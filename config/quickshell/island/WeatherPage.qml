@@ -7,13 +7,15 @@ import "."
 Item {
     id: root
 
-    implicitWidth: 444
-    implicitHeight: 496
+    implicitWidth: root.popupMode ? 440 : 444
+    implicitHeight: root.popupMode ? 458 : 496
 
     property bool active: false
+    property bool popupMode: false
     signal backClicked()
     signal navigateToControl()
     signal pageDotClicked(int pageIndex)
+    signal weatherUpdated()
 
     readonly property string userName: {
         var u = Quickshell.env("USER")
@@ -177,6 +179,7 @@ Item {
                 try {
                     var parsed = JSON.parse(text.trim())
                     root.applyWeatherData(parsed)
+                    root.weatherUpdated()
                 } catch(e) {}
             }
         }
@@ -193,6 +196,7 @@ Item {
                 try {
                     var parsed = JSON.parse(text.trim())
                     root.applyWeatherData(parsed)
+                    root.weatherUpdated()
                 } catch(e) {}
             }
         }
@@ -239,13 +243,16 @@ Item {
 
     onActiveChanged: {
         if (active) {
-            cascadeEnterAnim.start()
+            if (!root.popupMode) {
+                cascadeEnterAnim.start()
+            }
             if (!cacheLoader.running) {
                 cacheLoader.running = true
             }
             if (root.forecast7Days.length < 7 || root.hourlyForecast.length === 0) {
                 root.refreshWeather()
             }
+            hourlyCanvas.requestPaint()
         } else {
             root.editingLocation = false
             root.selectedDayIndex = -1
@@ -293,12 +300,13 @@ Item {
             id: headerRow
             width: parent.width
             height: 36
-            opacity: 0.0
-            transform: Translate { id: headerTranslate; y: -8 }
+            opacity: root.popupMode ? 1.0 : 0.0
+            transform: Translate { id: headerTranslate; y: root.popupMode ? 0 : -8 }
 
             // Back / Navigate to Control Center Button
             Rectangle {
                 id: backBtn
+                visible: !root.popupMode
                 width: 30
                 height: 30
                 radius: 15
@@ -329,8 +337,8 @@ Item {
 
             // Title & Location Header Column (No cramped pill, ample readable space)
             Column {
-                anchors.left: backBtn.right
-                anchors.leftMargin: 10
+                anchors.left: root.popupMode ? parent.left : backBtn.right
+                anchors.leftMargin: root.popupMode ? 2 : 10
                 anchors.right: rightControls.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
@@ -496,8 +504,8 @@ Item {
             width: parent.width
             height: 170
             radius: 15
-            opacity: 0.0
-            transform: Translate { id: heroTranslate; y: 14 }
+            opacity: root.popupMode ? 1.0 : 0.0
+            transform: Translate { id: heroTranslate; y: root.popupMode ? 0 : 14 }
             color: Theme.alpha(Theme.surface, 0.44)
             border.color: Theme.alpha(Theme.foreground, 0.09)
             border.width: 1
@@ -761,8 +769,8 @@ Item {
             width: parent.width
             height: 234
             radius: 15
-            opacity: 0.0
-            transform: Translate { id: forecastTranslate; y: 18 }
+            opacity: root.popupMode ? 1.0 : 0.0
+            transform: Translate { id: forecastTranslate; y: root.popupMode ? 0 : 18 }
             color: Theme.alpha(Theme.surface, 0.44)
             border.color: Theme.alpha(Theme.foreground, 0.08)
             border.width: 1
@@ -1304,8 +1312,9 @@ Item {
         // ── 4. PAGINATION DOTS PILL (3 PAGES: 1=Weather, 2=Control Center, 3=System Info) ────
         Item {
             id: paginationRow
+            visible: !root.popupMode
             width: parent.width
-            height: 22
+            height: root.popupMode ? 0 : 22
             opacity: 0.0
 
             // Centered 3 Pagination Dots

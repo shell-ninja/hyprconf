@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import "."
+import "./island_mod" as IslandMod
 
 PanelWindow {
     id: bar
@@ -1638,333 +1639,28 @@ PanelWindow {
         }
     }
 
-    // 3. WEATHER POPUP (Realistic Atmospheric Conditions & Multi-Metric Dashboard)
+    // 3. WEATHER POPUP (Shared Island WeatherPage Visuals & Telemetry Canvas)
     BarPopup {
         id: weatherPop
         trigger: bar.weatherTrigger
-        popupWidth: 350
+        popupWidth: 468
+        padding: 14
         surface: bar.surface
         align: "left"
 
         readonly property bool unitF: !!(bar.widgetSettings && bar.widgetSettings.weather && bar.widgetSettings.weather.unit_f)
-        function formatTempVal(cVal) {
-            var n = parseFloat(cVal)
-            if (isNaN(n)) return "--"
-            if (unitF) return Math.round((n * 9.0 / 5.0) + 32.0).toString()
-            return Math.round(n).toString()
-        }
 
-        Process {
-            id: weatherForceProc
-            command: ["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/weather.py", "--force"]
-            onExited: weatherProc.running = true
-        }
-
-        ColumnLayout {
+        IslandMod.WeatherPage {
+            id: weatherPageView
             Layout.fillWidth: true
-            spacing: 10
-
-            // Atmospheric Realistic Visual Hero Card
-            Rectangle {
-                Layout.fillWidth: true
-                height: 146
-                radius: 14
-                clip: true
-
-                // Dynamic atmospheric background color based on condition and time of day
-                color: {
-                    var c = bar.weatherCategory.toLowerCase()
-                    if (c === "rain" || c === "drizzle") return "#0e1828"
-                    if (c === "thunder" || c === "storm") return "#161026"
-                    if (c === "cloudy" || c === "overcast") return "#141720"
-                    if (c === "snow") return "#101826"
-                    return bar.weatherIsDay ? "#221908" : "#0c1220"
-                }
-                border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.35)
-
-                // Atmospheric ambient glow gradient
-                Rectangle {
-                    anchors.fill: parent
-                    gradient: Gradient {
-                        GradientStop {
-                            position: 0.0
-                            color: {
-                                var c = bar.weatherCategory.toLowerCase()
-                                if (c === "rain") return Theme.alpha("#38bdf8", 0.22)
-                                if (c === "thunder") return Theme.alpha("#c084fc", 0.25)
-                                if (c === "cloudy") return Theme.alpha("#94a3b8", 0.18)
-                                if (c === "snow") return Theme.alpha("#e2e8f0", 0.20)
-                                return bar.weatherIsDay ? Theme.alpha("#f59e0b", 0.28) : Theme.alpha("#38bdf8", 0.18)
-                            }
-                        }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-                }
-
-                // Animated visual rain streaks if rainy condition
-                Item {
-                    anchors.fill: parent
-                    visible: bar.weatherCategory.toLowerCase() === "rain" || bar.weatherCategory.toLowerCase() === "drizzle"
-                    clip: true
-
-                    Repeater {
-                        model: 8
-                        delegate: Rectangle {
-                            required property int index
-                            x: 20 + index * 40
-                            width: 1.5
-                            height: 16
-                            radius: 1
-                            color: Theme.alpha("#38bdf8", 0.50)
-
-                            SequentialAnimation on y {
-                                running: weatherPop.shown
-                                loops: Animation.Infinite
-                                NumberAnimation { from: -20; to: 150; duration: 600 + index * 80; easing.type: Easing.Linear }
-                            }
-                        }
-                    }
-                }
-
-                // Ambient stars if clear night
-                Item {
-                    anchors.fill: parent
-                    visible: (!bar.weatherIsDay) && (bar.weatherCategory.toLowerCase() === "sunny" || bar.weatherCond.toLowerCase().indexOf("clear") !== -1)
-
-                    Repeater {
-                        model: [
-                            { x: 30, y: 20, s: 2, op: 0.8 },
-                            { x: 75, y: 35, s: 1.5, op: 0.6 },
-                            { x: 140, y: 15, s: 2.5, op: 0.9 },
-                            { x: 200, y: 40, s: 1.5, op: 0.5 },
-                            { x: 260, y: 22, s: 2, op: 0.7 },
-                            { x: 310, y: 30, s: 2, op: 0.8 }
-                        ]
-                        delegate: Rectangle {
-                            required property var modelData
-                            required property int index
-                            x: modelData.x; y: modelData.y
-                            width: modelData.s; height: modelData.s; radius: modelData.s / 2
-                            color: "#ffffff"
-                            opacity: modelData.op
-                            SequentialAnimation on opacity {
-                                running: weatherPop.shown
-                                loops: Animation.Infinite
-                                NumberAnimation { from: modelData.op * 0.4; to: modelData.op; duration: 1200 + index * 300; easing.type: Easing.InOutSine }
-                                NumberAnimation { from: modelData.op; to: modelData.op * 0.4; duration: 1200 + index * 300; easing.type: Easing.InOutSine }
-                            }
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 8
-
-                    // Header row: Location & Quick Refresh
-                    RowLayout {
-                        Layout.fillWidth: true
-                        SvgIcon { name: "pin"; size: 12; color: Theme.accent }
-                        Text {
-                            text: bar.weatherCity ? (bar.weatherCity + (bar.weatherCountry ? (", " + bar.weatherCountry) : "")) : "Local Weather"
-                            font.family: "Outfit"
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            color: Theme.foreground
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-                        Rectangle {
-                            width: 22; height: 22; radius: 11
-                            color: refreshMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : Theme.alpha(Theme.surface, 0.60)
-                            SvgIcon { anchors.centerIn: parent; name: "refresh"; size: 11; color: Theme.foreground }
-                            MouseArea {
-                                id: refreshMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: if (!weatherForceProc.running) weatherForceProc.running = true
-                            }
-                        }
-                    }
-
-                    // Main Weather Metrics Row
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        spacing: 12
-
-                        // Big Temperature
-                        Text {
-                            text: weatherPop.formatTempVal(bar.weatherTemp) + "°" + (weatherPop.unitF ? "F" : "C")
-                            font.family: "Outfit"
-                            font.pixelSize: 34
-                            font.weight: Font.Bold
-                            color: Theme.foreground
-                        }
-
-                        // Condition & Feels-like
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-                            Text {
-                                text: bar.weatherCond
-                                font.family: "Outfit"
-                                font.pixelSize: 13
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
-                            }
-                            Text {
-                                text: "Feels like " + weatherPop.formatTempVal(bar.weatherFeels) + "°" + (weatherPop.unitF ? "F" : "C")
-                                font.family: "Outfit"
-                                font.pixelSize: 10
-                                color: Theme.alpha(Theme.foreground, 0.65)
-                            }
-                        }
-
-                        // Large Weather Emblem Medallion
-                        Rectangle {
-                            width: 46
-                            height: 46
-                            radius: 23
-                            color: Theme.alpha(Theme.surface, 0.75)
-                            border.width: 1.5
-                            border.color: Theme.alpha(Theme.accent, 0.45)
-                            SvgIcon {
-                                anchors.centerIn: parent
-                                name: bar.weatherIconName
-                                size: 26
-                                color: Theme.accent
-                            }
-                        }
-                    }
-                }
+            Layout.preferredWidth: 440
+            Layout.preferredHeight: 458
+            popupMode: true
+            active: weatherPop.shown
+            Component.onCompleted: {
+                if (weatherPop.unitF) weatherPageView.useFahrenheit = true
             }
-
-            // 4 Micro Atmospheric Metric Badges
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-
-                // 1. Humidity
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1
-                    height: 44; radius: 8
-                    color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
-                    Column {
-                        anchors.centerIn: parent; spacing: 2
-                        Row {
-                            spacing: 3; anchors.horizontalCenter: parent.horizontalCenter
-                            SvgIcon { name: "droplet"; size: 9; color: "#38bdf8" }
-                            Text { text: "Humidity"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.muted }
-                        }
-                        Text { text: bar.weatherHumidity + "%"; font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.foreground; anchors.horizontalCenter: parent.horizontalCenter }
-                    }
-                }
-
-                // 2. Wind
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1
-                    height: 44; radius: 8
-                    color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
-                    Column {
-                        anchors.centerIn: parent; spacing: 2
-                        Row {
-                            spacing: 3; anchors.horizontalCenter: parent.horizontalCenter
-                            SvgIcon { name: "wind"; size: 9; color: "#06b6d4" }
-                            Text { text: "Wind"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.muted }
-                        }
-                        Text { text: bar.weatherWind.split(" ")[0] + " km/h"; font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.foreground; anchors.horizontalCenter: parent.horizontalCenter }
-                    }
-                }
-
-                // 3. UV Index
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1
-                    height: 44; radius: 8
-                    color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
-                    Column {
-                        anchors.centerIn: parent; spacing: 2
-                        Row {
-                            spacing: 3; anchors.horizontalCenter: parent.horizontalCenter
-                            SvgIcon { name: "sun"; size: 9; color: "#f59e0b" }
-                            Text { text: "UV Index"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.muted }
-                        }
-                        Text { text: bar.weatherUv; font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.foreground; anchors.horizontalCenter: parent.horizontalCenter }
-                    }
-                }
-
-                // 4. Pressure
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1
-                    height: 44; radius: 8
-                    color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
-                    Column {
-                        anchors.centerIn: parent; spacing: 2
-                        Row {
-                            spacing: 3; anchors.horizontalCenter: parent.horizontalCenter
-                            SvgIcon { name: "gauge"; size: 9; color: Theme.accent }
-                            Text { text: "Pressure"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.muted }
-                        }
-                        Text { text: bar.weatherPressure.split(" ")[0]; font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.foreground; anchors.horizontalCenter: parent.horizontalCenter }
-                    }
-                }
-            }
-
-            // 4-Day Mini Forecast Strip (if available)
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                visible: bar.weatherForecast && bar.weatherForecast.length > 0
-
-                Repeater {
-                    model: bar.weatherForecast
-                    delegate: Rectangle {
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true; Layout.preferredWidth: 1
-                        height: 54; radius: 8
-                        color: Theme.alpha(Theme.surface, 0.50)
-                        border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.06)
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            spacing: 2
-                            Text {
-                                text: index === 0 ? "Today" : (modelData.day || modelData.display_date || "")
-                                font.family: "Outfit"; font.pixelSize: 9; font.bold: true; color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            SvgIcon {
-                                name: {
-                                    var cat = (modelData.weather_category || "").toLowerCase()
-                                    if (cat === "rain") return "rain"
-                                    if (cat === "snow") return "snow"
-                                    if (cat === "cloudy") return "cloud"
-                                    return "sun"
-                                }
-                                size: 14
-                                color: Theme.accent
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            Text {
-                                text: ((modelData.temp_max_C !== undefined && modelData.temp_max_C !== null) ? weatherPop.formatTempVal(modelData.temp_max_C) : "--") + "° / " + ((modelData.temp_min_C !== undefined && modelData.temp_min_C !== null) ? weatherPop.formatTempVal(modelData.temp_min_C) : "--") + "°"
-                                font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 9; color: Theme.foreground
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-                }
-            }
+            onWeatherUpdated: if (!weatherProc.running) weatherProc.running = true
         }
     }
 
