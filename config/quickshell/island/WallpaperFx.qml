@@ -26,10 +26,10 @@ Scope {
 
     // ─── Tuning ───
     property int msContagio: 1100
-    property int msPerfil: 1400
+    property int msPerfil: 1750
     property int msFade: 0
     property real glow: 0.9
-    property real lineW: 2.2
+    property real lineW: 2.3
 
     // ─── One change ───
     property string oldPath: ""
@@ -226,6 +226,7 @@ Scope {
                 id: lineImg
                 visible: false
                 cache: false
+                smooth: false
                 source: root.linePath ? ("file://" + root.linePath) : ""
             }
 

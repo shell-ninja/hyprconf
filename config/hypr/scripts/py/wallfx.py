@@ -60,13 +60,14 @@ def _fast_cache_lookup(img_path):
         try:
             with open(meta_p, "r", encoding="utf-8") as f:
                 meta = json.load(f)
-            if meta.get("ok"):
-                if os.path.exists(campo_p) and os.path.exists(linea_p):
-                    return "perfil", campo_p, linea_p
-            elif meta.get("ok") is False:
-                sp = _fast_spread()
-                if sp:
-                    return "contagio", sp[0], sp[1]
+            if meta.get("v") == 2:
+                if meta.get("ok"):
+                    if os.path.exists(campo_p) and os.path.exists(linea_p):
+                        return "perfil", campo_p, linea_p
+                elif meta.get("ok") is False:
+                    sp = _fast_spread()
+                    if sp:
+                        return "contagio", sp[0], sp[1]
         except Exception:
             pass
     return None
@@ -422,7 +423,7 @@ def perfil(img, force=False):
     if not force and os.path.exists(meta_path) and os.path.exists(campo_path) and os.path.exists(linea_path):
         try:
             meta = json.load(open(meta_path))
-            if meta.get("ok"):
+            if meta.get("v") == 2 and meta.get("ok"):
                 return campo_path, linea_path
         except Exception:
             pass
@@ -443,7 +444,7 @@ def perfil(img, force=False):
     if mask is None:
         raw_mask = _cutout(im, img)
         if raw_mask is None:
-            json.dump({"img": img, "ok": False}, open(meta_path, "w"))
+            json.dump({"img": img, "v": 2, "ok": False}, open(meta_path, "w"))
             return None
         mask = raw_mask.convert("L")
         try:
@@ -452,34 +453,37 @@ def perfil(img, force=False):
         except Exception:
             mask.save(mask_path)
 
-    m = np.asarray(mask.resize(im.size), np.float32) / 255.0
+    m = np.asarray(mask.resize(im.size, Image.Resampling.BILINEAR), np.float32) / 255.0
     h, w = m.shape
-    b = (m > 0.5).astype(np.uint8)
+    # Slightly more permissive threshold (0.38) preserves fine hair strands, ear tips, and fingers
+    b = (m > 0.38).astype(np.uint8)
 
-    # Fill enclosed holes before filtering so cavities within subjects aren't treated as voids
+    # Fill enclosed interior holes first, then gently smooth 1px jagged notches without blunting details
     b = _fill_holes(b)
+    k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    b = cv2.morphologyEx(b, cv2.MORPH_CLOSE, k3)
 
-    # Filter specks of foreground
+    # Filter tiny disconnected specks
     n, lab, stats, _ = cv2.connectedComponentsWithStats(b, connectivity=8)
     keep = np.zeros(n, bool)
-    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 0.001 * w * h
+    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 0.0012 * w * h
     b = keep[lab].astype(np.uint8)
 
-    # Fill again after speck filtering to ensure solid silhouette
+    # Re-fill any enclosed cavities after speck filtering
     b = _fill_holes(b)
 
     cover = float(b.mean())
     unsure = float(((m > 0.1) & (m < 0.9)).mean())
 
-    ok = 0.012 <= cover <= 0.82 and unsure <= 0.30
-    meta = {"img": img, "ok": ok, "cover": round(cover, 3), "w": w, "h": h}
+    ok = 0.012 <= cover <= 0.85 and unsure <= 0.32
+    meta = {"img": img, "v": 2, "ok": ok, "cover": round(cover, 3), "w": w, "h": h}
     if not ok:
         json.dump(meta, open(meta_path, "w"))
         return None
 
     din = cv2.distanceTransform(b, cv2.DIST_L2, 5)
     dout = cv2.distanceTransform(1 - b, cv2.DIST_L2, 5)
-    sd = cv2.GaussianBlur(dout - din, (5, 5), 1.0)
+    sd = cv2.GaussianBlur(dout - din, (3, 3), 0.75)
 
     inner_max = np.percentile(din[b > 0], 99) if np.any(b > 0) else 1.0
     inner = np.clip(din / max(inner_max, 1.0), 0, 1)
@@ -494,38 +498,142 @@ def perfil(img, force=False):
     r[np.argsort(vals, kind="stable")] = np.arange(vals.size)
     order[outside] = r / max(vals.size - 1, 1)
 
-    # Outline contour parameters (smooth vector polyline to eliminate rough pixel staircases)
-    # Using RETR_EXTERNAL ensures only outer silhouettes are traced, preventing hollow donut outlines
+    # Progressive pixel-continuous pen strokes from start point -> end point.
+    # Split open contours at screen edges so pen traces smoothly along the actual subject silhouette.
     edge = np.zeros((h, w), np.uint8)
     param_at = np.zeros((h, w), np.float32)
     contours, _ = cv2.findContours(b, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+
+    strokes = []
     for c in contours:
-        if len(c) < 35 or abs(cv2.contourArea(c)) < 0.0006 * w * h:
+        if len(c) < 40 or abs(cv2.contourArea(c)) < 0.0012 * w * h:
             continue
-        c_poly = cv2.approxPolyDP(c, epsilon=1.2, closed=True)
-        if len(c_poly) < 4:
+        pts = c[:, 0, :].astype(np.float32)
+        on_edge = (pts[:, 0] <= 2) | (pts[:, 0] >= w - 3) | (pts[:, 1] <= 2) | (pts[:, 1] >= h - 3)
+        # Only treat genuine frame-border cuts (runs >= 5 px) as splits, not a 1-2 px ear/hair tip kissing the edge
+        if np.any(on_edge) and not np.all(on_edge):
+            npts = len(on_edge)
+            # Mark runs < 5 px as interior
+            start_i = int(np.argmin(on_edge))
+            oe_rot = np.roll(on_edge, -start_i)
+            idx_k = 0
+            while idx_k < npts:
+                if not oe_rot[idx_k]:
+                    idx_k += 1
+                    continue
+                idx_end = idx_k
+                while idx_end < npts and oe_rot[idx_end]:
+                    idx_end += 1
+                if (idx_end - idx_k) < 5:
+                    oe_rot[idx_k:idx_end] = False
+                idx_k = idx_end
+            on_edge = np.roll(oe_rot, start_i)
+
+        if np.all(on_edge):
             continue
-        pts = c_poly[:, 0, :]
-        seg = np.sqrt((np.diff(pts, axis=0, append=pts[:1]) ** 2).sum(1))
-        s = np.concatenate([[0], np.cumsum(seg)[:-1]])
-        L = s[-1] + seg[-1]
-        if L < 1e-3:
-            continue
-        s = (s - s[np.argmin(pts[:, 1])]) % L
-        p = np.minimum(s, L - s) / (L / 2)
-        p[(pts[:, 0] <= 1) | (pts[:, 0] >= w - 2) | (pts[:, 1] <= 1) | (pts[:, 1] >= h - 2)] = -1
-        cv2.polylines(edge, [c_poly], isClosed=True, color=1, thickness=1)
-        for idx, pt in enumerate(pts):
-            param_at[pt[1], pt[0]] = p[idx]
+        if not np.any(on_edge):
+            # Closed silhouette: start from topmost-left point and trace smoothly all the way back around
+            idx0 = int(np.argmin(pts[:, 1] + 0.15 * pts[:, 0]))
+            loop = np.roll(pts, -idx0, axis=0)
+            loop = np.vstack([loop, loop[:1]])
+            strokes.append((loop, True))
+        else:
+            # Split open contour runs where it leaves/enters image frame edges
+            # Rotate so index 0 is on_edge, then extract contiguous non-edge runs
+            edge_idx = int(np.argmax(on_edge))
+            pts_r = np.roll(pts, -edge_idx, axis=0)
+            oe_r = np.roll(on_edge, -edge_idx)
+            npts = len(pts_r)
+            k = 0
+            while k < npts:
+                if oe_r[k]:
+                    k += 1
+                    continue
+                k0 = k
+                while k < npts and not oe_r[k]:
+                    k += 1
+                arc = pts_r[k0:k]
+                if len(arc) >= 24:
+                    # Orient open arc left-to-right (or top-to-bottom if vertical) for natural left-to-right drawing
+                    if (arc[-1, 0] + 0.25 * arc[-1, 1]) < (arc[0, 0] + 0.25 * arc[0, 1]):
+                        arc = arc[::-1].copy()
+                    strokes.append((arc, False))
+
+    # Order strokes continuously (longest primary contour first, chained by nearest endpoint)
+    if strokes:
+        def _arc_len(a):
+            if len(a) < 2:
+                return 0.0
+            d = np.diff(a, axis=0)
+            return float(np.sqrt((d * d).sum(axis=1)).sum())
+
+        # Smooth internal vertices gently (3-tap) without clipping endpoints
+        cleaned = []
+        for pts_s, is_closed in strokes:
+            if len(pts_s) >= 5:
+                sm = pts_s.copy()
+                if is_closed:
+                    sm[:-1] = 0.25 * np.roll(pts_s[:-1], 1, axis=0) + 0.50 * pts_s[:-1] + 0.25 * np.roll(pts_s[:-1], -1, axis=0)
+                    sm[-1] = sm[0]
+                else:
+                    sm[1:-1] = 0.25 * pts_s[:-2] + 0.50 * pts_s[1:-1] + 0.25 * pts_s[2:]
+                pts_s = sm
+            L_arc = _arc_len(pts_s)
+            if L_arc >= 18.0:
+                cleaned.append((pts_s, L_arc, is_closed))
+
+        if cleaned:
+            cleaned.sort(key=lambda item: item[1], reverse=True)
+            ordered = [cleaned.pop(0)]
+            while cleaned:
+                cur_end = ordered[-1][0][-1]
+                best_i = 0
+                best_d = 1e18
+                flip = False
+                for i, (pts_c, L_c, cl_c) in enumerate(cleaned):
+                    d0 = float(np.sum((pts_c[0] - cur_end) ** 2))
+                    d1 = float(np.sum((pts_c[-1] - cur_end) ** 2))
+                    if d0 < best_d:
+                        best_d, best_i, flip = d0, i, False
+                    if (not cl_c) and d1 < best_d:
+                        best_d, best_i, flip = d1, i, True
+                pts_next, L_next, cl_next = cleaned.pop(best_i)
+                if flip:
+                    pts_next = pts_next[::-1].copy()
+                ordered.append((pts_next, L_next, cl_next))
+
+            total_len = sum(item[1] for item in ordered)
+            cum_s = 0.0
+            for pts_o, L_o, _ in ordered:
+                d = np.diff(pts_o, axis=0)
+                segs = np.sqrt((d * d).sum(axis=1))
+                for idx_s in range(len(segs)):
+                    sl = float(segs[idx_s])
+                    if sl < 1e-4:
+                        continue
+                    p0 = pts_o[idx_s]
+                    p1 = pts_o[idx_s + 1]
+                    t0 = 0.015 + 0.985 * (cum_s / max(total_len, 1e-3))
+                    t1 = 0.015 + 0.985 * ((cum_s + sl) / max(total_len, 1e-3))
+                    n_steps = max(2, int(np.ceil(sl * 2.5)))
+                    ts = np.linspace(0.0, 1.0, n_steps, endpoint=True)
+                    xs_seg = np.clip(np.round(p0[0] + (p1[0] - p0[0]) * ts).astype(int), 0, w - 1)
+                    ys_seg = np.clip(np.round(p0[1] + (p1[1] - p0[1]) * ts).astype(int), 0, h - 1)
+                    ps_seg = t0 + (t1 - t0) * ts
+                    edge[ys_seg, xs_seg] = 1
+                    # Preserve earlier stroke timestamp where closed endpoint meets start (so start doesn't jump to 1.0)
+                    mask_unset = param_at[ys_seg, xs_seg] == 0.0
+                    param_at[ys_seg[mask_unset], xs_seg[mask_unset]] = ps_seg[mask_unset]
+                    cum_s += sl
 
     line = np.zeros((h, w), np.uint8)
     if edge.any():
         _, labels = cv2.distanceTransformWithLabels(1 - edge, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
         ys, xs = np.nonzero(edge)
-        table = np.concatenate([[0], param_at[ys, xs]])
+        table = np.concatenate([[0.0], param_at[ys, xs]])
         near = np.abs(sd) < SD_RANGE
         v = table[labels[near]]
-        line[near] = np.where(v < 0, 0, np.clip(v * 255, 1, 255)).astype(np.uint8)
+        line[near] = np.where(v <= 0.0, 0, np.clip(np.round(v * 255.0), 1, 255)).astype(np.uint8)
 
     rgb = np.zeros((h, w, 3), np.uint8)
     rgb[..., 0] = np.clip(dout / WIDE * 255, 0, 255)
@@ -560,7 +668,7 @@ def elige(img):
         try:
             with open(meta_path, "r") as f:
                 meta = json.load(f)
-            if meta.get("ok"):
+            if meta.get("v") == 2 and meta.get("ok"):
                 return "perfil", campo_path, linea_path
         except Exception:
             pass
@@ -597,7 +705,11 @@ def warm(folder):
                 if k:
                     meta_p = os.path.join(CACHE, "perfil", k + ".json")
                     if os.path.exists(meta_p):
-                        continue
+                        try:
+                            if json.load(open(meta_p)).get("v") == 2:
+                                continue
+                        except Exception:
+                            pass
                 perfil(path)
             except Exception:
                 pass
