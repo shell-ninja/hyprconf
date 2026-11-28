@@ -302,7 +302,6 @@ with open(p, 'w') as f:
 
     # Generate thumbnail and quad cache in background
     "$sh_dir/wallcache.sh" &>/dev/null &
-    nohup nice -n 19 python3 "$py_dir/wallfx.py" warm "$wallpaper_dir" &>/dev/null &
 
     # Synchronize theme colors across Quickshell projects, Hyprland, Kitty & Qt (SYNCHRONOUS)
     if [[ -n "$color_variant" ]]; then

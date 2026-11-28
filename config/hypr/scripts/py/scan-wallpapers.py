@@ -219,22 +219,6 @@ def main():
     items = scan_directory(target, max_depth=args.depth, file_type=args.type)
     print(json.dumps(items))
 
-    # Detached background pre-warmer for wallfx transition maps (low CPU priority)
-    if args.type in ("wallpaper", "static", "image", "all") and os.path.isdir(target):
-        try:
-            wallfx_py = HOME / ".hyprconf" / "hypr" / "scripts" / "py" / "wallfx.py"
-            venv_py = HOME / ".local" / "share" / "hyprconf" / "venv" / "bin" / "python3"
-            py_bin = str(venv_py) if venv_py.exists() else sys.executable
-            if wallfx_py.exists():
-                subprocess.Popen(
-                    ["nice", "-n", "19", py_bin, str(wallfx_py), "warm", str(target)],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    start_new_session=True
-                )
-        except Exception:
-            pass
-
 
 if __name__ == "__main__":
     main()

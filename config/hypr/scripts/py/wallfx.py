@@ -85,6 +85,20 @@ if len(sys.argv) >= 2:
         if sp is not None:
             print(f"{sp[0]} {sp[1]}")
             sys.exit(0)
+    elif cmd == "warm":
+        os.environ["WALLFX_WARM"] = "1"
+        if "WALLFX_WARM_LOCK_FD" not in os.environ:
+            try:
+                import fcntl
+                lock_p = f"/tmp/wallfx_warm_{os.getuid()}.lock"
+                _lf = open(lock_p, "a+")
+                fcntl.flock(_lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                os.set_inheritable(_lf.fileno(), True)
+                os.environ["WALLFX_WARM_LOCK_FD"] = str(_lf.fileno())
+            except BlockingIOError:
+                sys.exit(0)
+            except Exception:
+                pass
 
 # Uncached heavy path: re-exec into dedicated venv if available
 VENV_PY = Path.home() / ".local" / "share" / "hyprconf" / "venv" / "bin" / "python3"
@@ -362,7 +376,9 @@ def _get_ort_session():
     try:
         ort = importlib.import_module("onnxruntime")
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = min(4, os.cpu_count() or 4)
+        is_warm = os.environ.get("WALLFX_WARM") == "1"
+        opts.intra_op_num_threads = 1 if is_warm else min(4, os.cpu_count() or 4)
+        opts.inter_op_num_threads = 1
         opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         _ort_session = ort.InferenceSession(silueta_path, opts, providers=["CPUExecutionProvider"])
         return _ort_session
@@ -694,6 +710,8 @@ def elige(img):
 
 
 def warm(folder):
+    import gc
+    import time
     exts = (".jpg", ".jpeg", ".png", ".webp")
     if not os.path.isdir(folder):
         return
@@ -711,6 +729,8 @@ def warm(folder):
                         except Exception:
                             pass
                 perfil(path)
+                gc.collect()
+                time.sleep(0.15)
             except Exception:
                 pass
 
