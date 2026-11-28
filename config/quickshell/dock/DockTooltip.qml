@@ -69,8 +69,8 @@ PopupWindow {
         radius: 12
         clip: true
         color: Theme.glassElevated
-        border.width: 1
-        border.color: Theme.alpha(Theme.foreground, 0.14)
+        border.width: 0
+        border.color: "transparent"
 
         // Specular top rim on floating tooltip pill
         Rectangle {
@@ -116,8 +116,8 @@ PopupWindow {
                     height: 15
                     radius: 7.5
                     color: Theme.alpha(Theme.primary, 0.22)
-                    border.width: 1
-                    border.color: Theme.alpha(Theme.primary, 0.45)
+                    border.width: 0
+                    border.color: "transparent"
 
                     Text {
                         id: winBadgeTxt

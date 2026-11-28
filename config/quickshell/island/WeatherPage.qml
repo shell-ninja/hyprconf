@@ -508,7 +508,7 @@ Item {
             transform: Translate { id: heroTranslate; y: root.popupMode ? 0 : 14 }
             color: Theme.alpha(Theme.surface, 0.44)
             border.color: Theme.alpha(Theme.foreground, 0.09)
-            border.width: 1
+            border.width: root.popupMode ? 0 : 1
             clip: true
 
             // Atmospheric condition-tinted subtle veil
@@ -611,7 +611,7 @@ Item {
                             implicitHeight: 20
                             radius: 6
                             color: Theme.alpha(Theme.background, 0.45)
-                            border.width: 1
+                            border.width: root.popupMode ? 0 : 1
                             border.color: Theme.alpha(Theme.foreground, 0.07)
 
                             Text {
@@ -655,7 +655,7 @@ Item {
                     radius: 12
                     color: Theme.alpha(Theme.background, 0.46)
                     border.color: Theme.alpha(Theme.foreground, 0.07)
-                    border.width: 1
+                    border.width: root.popupMode ? 0 : 1
 
                     Row {
                         anchors.fill: parent
@@ -773,7 +773,7 @@ Item {
             transform: Translate { id: forecastTranslate; y: root.popupMode ? 0 : 18 }
             color: Theme.alpha(Theme.surface, 0.44)
             border.color: Theme.alpha(Theme.foreground, 0.08)
-            border.width: 1
+            border.width: root.popupMode ? 0 : 1
             clip: true
 
             GlassRim { horizontalInset: 18; peakOpacity: 0.70 }
@@ -824,7 +824,7 @@ Item {
                         Layout.preferredHeight: 20
                         radius: 10
                         color: Theme.alpha(Theme.background, 0.55)
-                        border.width: 1
+                        border.width: root.popupMode ? 0 : 1
                         border.color: Theme.alpha(Theme.foreground, 0.10)
 
                         Row {
@@ -1067,7 +1067,7 @@ Item {
                         height: 28
                         radius: 8
                         color: Theme.alpha(Theme.background, 0.50)
-                        border.width: 1
+                        border.width: root.popupMode ? 0 : 1
                         border.color: Theme.alpha(Theme.foreground, 0.08)
 
                         RowLayout {

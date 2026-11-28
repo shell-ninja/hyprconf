@@ -194,11 +194,11 @@ Pill {
                 PathLine { x: 0; y: 0 }
             }
 
-            // 2. Stroke Path (Open across top — zero-seam glass attachment)
+            // 2. Stroke Path (Borderless — zero-seam glass attachment)
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: modeTooltip.strokeColor
-                strokeWidth: 1
+                strokeColor: "transparent"
+                strokeWidth: 0
 
                 startX: 0
                 startY: 0
@@ -243,8 +243,8 @@ Pill {
             visible: !modeTooltip.isGlass
             radius: modeTooltip.br
             color: modeTooltip.surface
-            border.width: 1
-            border.color: modeTooltip.strokeColor
+            border.width: 0
+            border.color: "transparent"
         }
 
         // Inner subtle top glass rim (floating only)
@@ -303,12 +303,8 @@ Pill {
                                : (systemModeBtn.currentMode === 2
                                   ? Theme.alpha(Theme.secondary, 0.25)
                                   : Theme.alpha(Theme.foreground, 0.10))
-                        border.width: 1
-                        border.color: systemModeBtn.currentMode === 1
-                                      ? Theme.alpha(Theme.accent, 0.50)
-                                      : (systemModeBtn.currentMode === 2
-                                         ? Theme.alpha(Theme.secondary, 0.50)
-                                         : Theme.alpha(Theme.foreground, 0.15))
+                        border.width: 0
+                        border.color: "transparent"
 
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
                         Behavior on color { ColorAnimation { duration: 180 } }

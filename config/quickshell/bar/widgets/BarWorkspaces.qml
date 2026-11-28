@@ -391,11 +391,11 @@ Pill {
                     PathLine { x: 0; y: 0 }
                 }
 
-                // 2. Stroke Path (Open across top — zero-seam glass attachment)
+                // 2. Stroke Path (Borderless — zero-seam glass attachment)
                 ShapePath {
                     fillColor: "transparent"
-                    strokeColor: wsTooltip.strokeColor
-                    strokeWidth: 1
+                    strokeColor: "transparent"
+                    strokeWidth: 0
 
                     startX: 0
                     startY: 0
@@ -440,8 +440,8 @@ Pill {
                 visible: !wsTooltip.isGlass
                 radius: wsTooltip.br
                 color: wsTooltip.surface
-                border.width: 1
-                border.color: wsTooltip.strokeColor
+                border.width: 0
+                border.color: "transparent"
             }
 
             ColumnLayout {
@@ -466,8 +466,8 @@ Pill {
                         implicitHeight: 14
                         radius: 7
                         color: Theme.alpha(Theme.primary, 0.20)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.primary, 0.40)
+                        border.width: 0
+                        border.color: "transparent"
                         Text {
                             id: openBadgeTxt
                             anchors.centerIn: parent

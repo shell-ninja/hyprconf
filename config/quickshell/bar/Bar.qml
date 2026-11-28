@@ -1720,7 +1720,7 @@ PanelWindow {
                 height: 58
                 radius: 10
                 color: Theme.alpha(Theme.surface, 0.60)
-                border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                border.width: 0
 
                 Column {
                     anchors.centerIn: parent
@@ -1876,8 +1876,8 @@ PanelWindow {
                         height: 56
                         radius: 8
                         color: notifMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.55)
-                        border.width: 1
-                        border.color: notifMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.06)
+                        border.width: notifMouse.containsMouse ? 1 : 0
+                        border.color: Theme.alpha(Theme.accent, 0.35)
 
                         MouseArea {
                             id: notifMouse
@@ -2143,7 +2143,7 @@ PanelWindow {
                     Layout.fillWidth: true; Layout.preferredWidth: 1
                     height: 52; radius: 8
                     color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                    border.width: 0
                     Column {
                         anchors.centerIn: parent; spacing: 2
                         Text {
@@ -2165,7 +2165,7 @@ PanelWindow {
                     Layout.fillWidth: true; Layout.preferredWidth: 1
                     height: 52; radius: 8
                     color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                    border.width: 0
                     Column {
                         anchors.centerIn: parent; spacing: 2
                         Text {
@@ -2188,7 +2188,7 @@ PanelWindow {
                 height: 64
                 radius: 8
                 color: Theme.alpha(Theme.surface, 0.50)
-                border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                border.width: 0
                 clip: true
 
                 // 50% guideline
@@ -2279,8 +2279,7 @@ PanelWindow {
                             height: 30
                             radius: 6
                             color: Theme.alpha(Theme.surface, 0.65)
-                            border.width: 1
-                            border.color: Theme.alpha(Theme.foreground, 0.06)
+                            border.width: 0
 
                             Column {
                                 anchors.fill: parent
@@ -2325,7 +2324,7 @@ PanelWindow {
                 implicitHeight: gpuLayout.implicitHeight + 12
                 radius: 8
                 color: Theme.alpha(Theme.surface, 0.60)
-                border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                border.width: 0
                 visible: bar.gpuStats !== null
 
                 ColumnLayout {
@@ -2378,7 +2377,7 @@ PanelWindow {
                 height: 42
                 radius: 8
                 color: Theme.alpha(Theme.surface, 0.60)
-                border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                border.width: 0
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -2682,8 +2681,8 @@ PanelWindow {
                 height: 28
                 radius: 6
                 color: devSwitchMouse.containsMouse ? Theme.alpha(Theme.surface, 0.95) : Theme.alpha(Theme.surface, 0.45)
-                border.width: 1
-                border.color: bar.showDeviceSwitcher ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                border.width: bar.showDeviceSwitcher ? 1 : 0
+                border.color: Theme.accent
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -2899,8 +2898,7 @@ PanelWindow {
                     implicitWidth: netSumRow.implicitWidth + 10
                     radius: 4
                     color: Theme.alpha(Theme.surface, 0.75)
-                    border.width: 1
-                    border.color: Theme.alpha(Theme.foreground, 0.12)
+                    border.width: 0
 
                     RowLayout {
                         id: netSumRow

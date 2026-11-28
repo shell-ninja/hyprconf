@@ -208,11 +208,11 @@ Item {
             }
         }
 
-        // 2. Stroke Path (Perimeter Outline Only — Open at top for zero-seam glass attachment)
+        // 2. Stroke Path (Borderless — clean seamless glass silhouette)
         ShapePath {
             fillColor: "transparent"
-            strokeColor: Theme.alpha(Theme.accent, 0.28)
-            strokeWidth: 1
+            strokeColor: "transparent"
+            strokeWidth: 0
 
             startX: 0
             startY: 0
@@ -272,8 +272,8 @@ Item {
         anchors.fill: parent
         radius: 16
         color: popup.surface
-        border.width: 1
-        border.color: Theme.alpha(Theme.accent, 0.28)
+        border.width: 0
+        border.color: "transparent"
     }
 
     Item {
