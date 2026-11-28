@@ -24,6 +24,21 @@ Item {
     signal rightClicked()
     signal mixerRequested()
 
+    function handleWheel(wheel) {
+        if (!root.interactive || !wheel) return
+        var rawDelta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x
+        if (rawDelta === 0 && wheel.pixelDelta) {
+            rawDelta = wheel.pixelDelta.y !== 0 ? wheel.pixelDelta.y : wheel.pixelDelta.x
+        }
+        if (rawDelta === 0) return
+        wheel.accepted = true
+        var step = rawDelta > 0 ? 5 : -5
+        var nextVal = Math.max(root.minValue, Math.min(root.maxValue, root.value + step))
+        if (nextVal !== root.value) {
+            root.sliderMoved(nextVal)
+        }
+    }
+
     implicitWidth: isHorizontal ? 218 : 58
     implicitHeight: isHorizontal ? 46 : 166
 
@@ -114,6 +129,7 @@ Item {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.iconClicked()
+                onWheel: function(wheel) { root.handleWheel(wheel) }
             }
         }
 
@@ -184,6 +200,7 @@ Item {
                     updateFromCoord(mouse.x, mouse.y)
                 }
             }
+            onWheel: function(wheel) { root.handleWheel(wheel) }
         }
 
         // Compact Mixer Trigger Badge (Volume slider)
@@ -214,16 +231,7 @@ Item {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.mixerRequested()
-            }
-        }
-
-        WheelHandler {
-            target: track
-            enabled: root.interactive
-            onWheel: function(event) {
-                var delta = event.angleDelta.y > 0 ? 5 : -5
-                var newVal = Math.max(root.minValue, Math.min(root.maxValue, root.value + delta))
-                root.sliderMoved(newVal)
+                onWheel: function(wheel) { root.handleWheel(wheel) }
             }
         }
     }
