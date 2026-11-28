@@ -64,7 +64,7 @@ ShellRoot {
             Reserve {
                 screen: scope.modelData
                 side: "top"
-                zone: (mainBar.hasScreenFrame || mainBar.capsuleStyle === "glass") ? mainBar.barH : mainBar.totalBarHeight
+                zone: (mainBar.capsuleStyle === "glass") ? mainBar.barH : mainBar.totalBarHeight
             }
 
             Reserve {

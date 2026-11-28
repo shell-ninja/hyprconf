@@ -1175,6 +1175,7 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.capsuleStyle = "islands"
+                                    root.enableScreenFrame = false
                                     root.triggerAutoSave()
                                 }
                             }
@@ -1210,6 +1211,7 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.capsuleStyle = "glass"
+                                    root.enableScreenFrame = true
                                     root.triggerAutoSave()
                                 }
                             }
