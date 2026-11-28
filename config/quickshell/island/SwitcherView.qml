@@ -75,6 +75,8 @@ Item {
 
     function rebuildList() {
         var vals = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
+        var activeTl = Hyprland.activeToplevel
+        var activeAddr = (activeTl && activeTl.address) ? String(activeTl.address).replace(/^0x/, "") : ""
         var q = root.searchQuery.trim().toLowerCase()
         var out = []
         for (var i = 0; i < vals.length; i++) {
@@ -84,8 +86,10 @@ Item {
             var cls = String(ipc["class"] || ipc.initialClass || "")
             var title = String(tl.title || ipc.title || cls || "Window")
             var addr = String(tl.address || ipc.address || "")
+            var normAddr = addr.replace(/^0x/, "")
             var wsId = (tl.workspace && tl.workspace.id !== undefined) ? tl.workspace.id : (ipc.workspace && ipc.workspace.id !== undefined ? ipc.workspace.id : "?")
-            var focused = Boolean(tl.activated)
+            var fhid = (ipc.focusHistoryID !== undefined && ipc.focusHistoryID !== null) ? parseInt(ipc.focusHistoryID, 10) : 999
+            var focused = Boolean(tl.activated) || fhid === 0 || (activeAddr !== "" && normAddr === activeAddr)
             if (q.length > 0 && title.toLowerCase().indexOf(q) === -1 && cls.toLowerCase().indexOf(q) === -1) {
                 continue
             }
@@ -95,12 +99,14 @@ Item {
                 appClass: cls || "Application",
                 address: addr,
                 workspaceId: wsId,
+                focusHistoryID: isNaN(fhid) ? 999 : fhid,
                 focused: focused,
                 iconPath: root.resolveIcon(cls)
             })
         }
         out.sort(function(a, b) {
             if (a.focused !== b.focused) return a.focused ? -1 : 1
+            if (a.focusHistoryID !== b.focusHistoryID) return a.focusHistoryID - b.focusHistoryID
             var wa = parseInt(a.workspaceId, 10)
             var wb = parseInt(b.workspaceId, 10)
             if (!isNaN(wa) && !isNaN(wb) && wa !== wb) return wa - wb
@@ -228,13 +234,31 @@ Item {
 
     Component.onCompleted: root.rebuildList()
 
-    ColumnLayout {
+    // ── EXPANDING OBSIDIAN ISLAND CONTAINER BACKGROUND ──────────────────────
+    Rectangle {
+        id: islandMorphBg
+        anchors.fill: parent
+        radius: 18 + (24 - 18) * root.animProgress
+        color: Theme.alpha(Theme.background, 0.90)
+        border.width: 1
+        border.color: Theme.alpha(Theme.accent, 0.35)
+    }
+
+    Item {
+        id: morphContent
         anchors.fill: parent
         anchors.leftMargin: 18
         anchors.rightMargin: 18
         anchors.topMargin: 14
         anchors.bottomMargin: 16
-        spacing: 12
+        opacity: (!root.isClosing && root.animProgress >= 0.65) ? 1.0 : 0.0
+        Behavior on opacity {
+            NumberAnimation { duration: root.isClosing ? 80 : 120; easing.type: Easing.OutCubic }
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 12
 
         // Header Row
         RowLayout {
@@ -501,6 +525,7 @@ Item {
                     }
                 }
             }
+        }
         }
     }
 }

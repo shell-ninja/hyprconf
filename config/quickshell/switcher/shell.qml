@@ -58,6 +58,8 @@ ShellRoot {
 
     function rebuildList() {
         var vals = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
+        var activeTl = Hyprland.activeToplevel
+        var activeAddr = (activeTl && activeTl.address) ? String(activeTl.address).replace(/^0x/, "") : ""
         var q = root.searchQuery.trim().toLowerCase()
         var out = []
         for (var i = 0; i < vals.length; i++) {
@@ -67,8 +69,10 @@ ShellRoot {
             var cls = String(ipc["class"] || ipc.initialClass || "")
             var title = String(tl.title || ipc.title || cls || "Window")
             var addr = String(tl.address || ipc.address || "")
+            var normAddr = addr.replace(/^0x/, "")
             var wsId = (tl.workspace && tl.workspace.id !== undefined) ? tl.workspace.id : (ipc.workspace && ipc.workspace.id !== undefined ? ipc.workspace.id : "?")
-            var focused = Boolean(tl.activated)
+            var fhid = (ipc.focusHistoryID !== undefined && ipc.focusHistoryID !== null) ? parseInt(ipc.focusHistoryID, 10) : 999
+            var focused = Boolean(tl.activated) || fhid === 0 || (activeAddr !== "" && normAddr === activeAddr)
             if (q.length > 0 && title.toLowerCase().indexOf(q) === -1 && cls.toLowerCase().indexOf(q) === -1) {
                 continue
             }
@@ -78,13 +82,15 @@ ShellRoot {
                 appClass: cls || "Application",
                 address: addr,
                 workspaceId: wsId,
+                focusHistoryID: isNaN(fhid) ? 999 : fhid,
                 focused: focused,
                 iconPath: root.resolveIcon(cls)
             })
         }
-        // Sort focused first, then workspace id ascending
+        // Sort focused first, then most recently used (focusHistoryID ascending)
         out.sort(function(a, b) {
             if (a.focused !== b.focused) return a.focused ? -1 : 1
+            if (a.focusHistoryID !== b.focusHistoryID) return a.focusHistoryID - b.focusHistoryID
             var wa = parseInt(a.workspaceId, 10)
             var wb = parseInt(b.workspaceId, 10)
             if (!isNaN(wa) && !isNaN(wb) && wa !== wb) return wa - wb
