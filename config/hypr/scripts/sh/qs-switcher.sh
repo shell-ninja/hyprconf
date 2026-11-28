@@ -8,6 +8,12 @@ export QS_NO_RELOAD_POPUP=1
 
 mode="${1:---next}"
 
+if [[ "$mode" == "--commit" ]]; then
+    [[ -f /tmp/hyprconf_switcher_alttab ]] || exit 0
+    rm -f /tmp/hyprconf_switcher_alttab
+    exec qs ipc -c switcher call switcher commitIfAltTab 2>/dev/null || exit 0
+fi
+
 if ! pgrep -f "qs -c switcher" >/dev/null 2>&1; then
     if [[ "$mode" == "--daemon" ]]; then
         exec qs -c switcher -d

@@ -136,9 +136,21 @@ ShellRoot {
         } else {
             root.selectedIndex = 0
         }
+        if (targetMode === "alttab") {
+            Quickshell.execDetached(["sh", "-c", "printf 1 > /tmp/hyprconf_switcher_alttab"])
+        }
         root.shown = true
         if (switcherWin.activeFocusItem !== searchInput && targetMode === "overview") {
             focusTimer.restart()
+        }
+    }
+
+    function commitSelection() {
+        if (!root.shown) return
+        if (root.filteredWindows && root.filteredWindows[root.selectedIndex]) {
+            root.focusWindow(root.filteredWindows[root.selectedIndex].address)
+        } else {
+            root.close()
         }
     }
 
@@ -165,6 +177,7 @@ ShellRoot {
     function close() {
         root.shown = false
         root.searchQuery = ""
+        Quickshell.execDetached(["rm", "-f", "/tmp/hyprconf_switcher_alttab"])
     }
 
     Timer {
@@ -182,6 +195,10 @@ ShellRoot {
         function openOverview() { root.openMode("overview", false) }
         function next() { root.stepNext() }
         function prev() { root.stepPrev() }
+        function commit() { root.commitSelection() }
+        function commitIfAltTab() {
+            if (root.shown && root.mode === "alttab") root.commitSelection()
+        }
         function close() { root.close() }
         function toggleOverview() {
             if (root.shown && root.mode === "overview") root.close()
@@ -258,6 +275,15 @@ ShellRoot {
                 }
             }
 
+            Keys.onReleased: function(event) {
+                if (root.shown && root.mode === "alttab") {
+                    if (event.key === Qt.Key_Alt || event.key === Qt.Key_AltGr || !(event.modifiers & Qt.AltModifier)) {
+                        event.accepted = true
+                        root.commitSelection()
+                    }
+                }
+            }
+
             readonly property int colCount: Math.min(4, Math.max(1, root.filteredWindows.length))
             readonly property int cardW: root.mode === "overview" ? 270 : 252
             readonly property int cardH: root.mode === "overview" ? 196 : 182
@@ -323,7 +349,9 @@ ShellRoot {
                         Item { Layout.fillWidth: true }
 
                         Text {
-                            text: "Tab Cycle  •  Enter Focus  •  Esc Close"
+                            text: root.mode === "alttab"
+                                ? "Release Alt to Switch  •  Tab Cycle  •  Esc Cancel"
+                                : "Type to Filter  •  Enter Focus  •  Esc Close"
                             font.family: "Outfit"
                             font.pixelSize: 11
                             color: Theme.muted
