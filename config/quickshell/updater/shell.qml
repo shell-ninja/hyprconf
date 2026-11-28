@@ -9,8 +9,8 @@ import "."
 FloatingWindow {
     id: window
     title: "System Package Updater"
-    implicitWidth: 920
-    implicitHeight: 740
+    implicitWidth: 820
+    implicitHeight: 540
     color: "transparent"
     onClosed: Qt.quit()
 
@@ -656,55 +656,32 @@ FloatingWindow {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 18
-            spacing: 14
+            spacing: 12
 
             // ── TOP HEADER BAR ───────────────────────────────────────────────
             RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 42
-                spacing: 12
+                Layout.preferredHeight: 38
+                spacing: 10
 
-                // Refresh button with rotation animation
+                // Minimal App Emblem
                 Rectangle {
-                    width: 36
-                    height: 36
+                    width: 34
+                    height: 34
                     radius: 10
-                    color: refreshArea.containsMouse ? Theme.alpha(Theme.accent, 0.18) : Theme.glassElevated
-                    border.color: refreshArea.containsMouse ? Theme.alpha(Theme.accent, 0.45) : Theme.alpha(Theme.foreground, 0.12)
+                    color: Theme.accentSoft
+                    border.color: Theme.alpha(Theme.accent, 0.35)
                     border.width: 1
-                    scale: refreshArea.pressed ? 0.94 : (refreshArea.containsMouse ? 1.03 : 1.0)
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Behavior on border.color { ColorAnimation { duration: 140 } }
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Image {
-                        id: refreshIcon
                         anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        source: window.refreshSvg
-                        smooth: true
-
-                        RotationAnimation {
-                            target: refreshIcon
-                            running: window.isChecking
-                            loops: Animation.Infinite
-                            from: 0
-                            to: 360
-                            duration: 800
-                        }
-                    }
-
-                    MouseArea {
-                        id: refreshArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: window.checkUpdates()
+                        width: 17
+                        height: 17
+                        source: window.packageTabSvg(true)
                     }
                 }
 
-                // Centered App Title & Subtitle
+                // Title, Distro & Inline Status Pill
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 1
@@ -712,769 +689,103 @@ FloatingWindow {
                     RowLayout {
                         spacing: 8
                         Text {
-                            text: "System Package Updater"
+                            text: "Package Updater"
                             font.pixelSize: 15
                             font.bold: true
                             font.family: "Outfit"
+                            font.letterSpacing: -0.2
                             color: Theme.foreground
                         }
 
-                        // Status pill badge
                         Rectangle {
                             height: 18
-                            implicitWidth: statusText.implicitWidth + 12
+                            implicitWidth: statusRow.implicitWidth + 12
                             radius: 9
                             color: {
-                                if (window.isUpdating) return Theme.alpha(Theme.accent, 0.20)
+                                if (window.isUpdating) return Theme.alpha(Theme.accent, 0.22)
                                 if (window.isChecking) return Theme.alpha(Theme.foreground, 0.08)
-                                if (window.totalUpdates > 0) return Theme.alpha(Theme.accent, 0.15)
-                                return Theme.alpha("#22c55e", 0.15)
+                                if (window.totalUpdates > 0) return Theme.alpha(Theme.accent, 0.16)
+                                return Theme.alpha("#22c55e", 0.14)
                             }
                             border.color: {
-                                if (window.isUpdating) return Theme.alpha(Theme.accent, 0.45)
-                                if (window.isChecking) return Theme.alpha(Theme.foreground, 0.15)
-                                if (window.totalUpdates > 0) return Theme.alpha(Theme.accent, 0.35)
-                                return Theme.alpha("#22c55e", 0.35)
+                                if (window.isUpdating) return Theme.alpha(Theme.accent, 0.50)
+                                if (window.isChecking) return Theme.alpha(Theme.foreground, 0.14)
+                                if (window.totalUpdates > 0) return Theme.alpha(Theme.accent, 0.38)
+                                return Theme.alpha("#22c55e", 0.36)
                             }
                             border.width: 1
 
-                            Text {
-                                id: statusText
+                            Row {
+                                id: statusRow
                                 anchors.centerIn: parent
-                                text: {
-                                    if (window.isUpdating) return "UPDATING"
-                                    if (window.isChecking) return "CHECKING"
-                                    if (window.totalUpdates > 0) return window.totalUpdates + " AVAILABLE"
-                                    return "UP TO DATE"
+                                spacing: 5
+
+                                Rectangle {
+                                    width: 6
+                                    height: 6
+                                    radius: 3
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: {
+                                        if (window.isUpdating || window.totalUpdates > 0) return Theme.accent
+                                        if (window.isChecking) return Theme.muted
+                                        return "#22c55e"
+                                    }
+                                    SequentialAnimation on opacity {
+                                        loops: Animation.Infinite
+                                        running: window.isUpdating || window.isChecking
+                                        NumberAnimation { to: 0.25; duration: 550; easing.type: Easing.InOutSine }
+                                        NumberAnimation { to: 1.0; duration: 550; easing.type: Easing.InOutSine }
+                                    }
                                 }
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.5
-                                color: {
-                                    if (window.isUpdating) return Theme.accent
-                                    if (window.isChecking) return Theme.muted
-                                    if (window.totalUpdates > 0) return Theme.accent
-                                    return "#22c55e"
+
+                                Text {
+                                    id: statusText
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: {
+                                        if (window.isUpdating) return "UPDATING"
+                                        if (window.isChecking) return "CHECKING"
+                                        if (window.totalUpdates > 0) return window.totalUpdates + " AVAILABLE"
+                                        return "UP TO DATE"
+                                    }
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: 0.6
+                                    color: {
+                                        if (window.isUpdating || window.totalUpdates > 0) return Theme.accent
+                                        if (window.isChecking) return Theme.muted
+                                        return "#22c55e"
+                                    }
                                 }
                             }
                         }
                     }
 
                     Text {
-                        text: window.osInfo.name + " • Quickshell Native Desktop Shell"
+                        text: window.osInfo.name + " · Unattended update pipeline"
                         font.pixelSize: 11
                         font.family: "Outfit"
                         color: Theme.muted
                     }
                 }
 
-                // Close Button
+                // Header Password Vault Pill
                 Rectangle {
-                    width: 32
                     height: 32
-                    radius: 8
-                    color: closeArea.containsMouse ? Theme.alpha("#ef4444", 0.20) : Theme.glassElevated
-                    border.color: closeArea.containsMouse ? Theme.alpha("#ef4444", 0.50) : Theme.alpha(Theme.foreground, 0.12)
-                    border.width: 1
-                    scale: closeArea.pressed ? 0.94 : (closeArea.containsMouse ? 1.03 : 1.0)
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Behavior on border.color { ColorAnimation { duration: 140 } }
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                    Image {
-                        anchors.centerIn: parent
-                        width: 14
-                        height: 14
-                        source: window.closeSvg
-                    }
-
-                    MouseArea {
-                        id: closeArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Qt.quit()
-                    }
-                }
-            }
-
-            // ── HERO TITLE & STATS SUMMARY ROW ───────────────────────────────
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
-                // Left: Hero description
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 4
-
-                    Text {
-                        text: "Keep your system fresh"
-                        font.pixelSize: 20
-                        font.bold: true
-                        font.family: "Outfit"
-                        font.letterSpacing: -0.3
-                        color: Theme.foreground
-                    }
-
-                    Text {
-                        text: "Review package updates from all configured sources and apply them securely via Polkit."
-                        font.pixelSize: 12
-                        font.family: "Outfit"
-                        color: Theme.muted
-                        wrapMode: Text.WordWrap
-                        Layout.maximumWidth: 380
-                    }
-                }
-
-                // Right: Metric stat cards (Total, Pacman, AUR, Flatpak)
-                RowLayout {
-                    spacing: 8
-
-                    // Stat Card: Total
-                    Rectangle {
-                        width: 90
-                        height: 64
-                        radius: 12
-                        clip: true
-                        color: window.totalUpdates > 0 ? Theme.mix(Theme.glassCard, Theme.accent, 0.08) : Theme.glassCard
-                        border.color: window.totalUpdates > 0 ? Theme.alpha(Theme.accent, 0.34) : Theme.alpha(Theme.foreground, 0.10)
-                        border.width: 1
-
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            height: 1
-                            color: window.totalUpdates > 0 ? Theme.alpha(Theme.accent, 0.35) : Theme.glassRimTop
-                        }
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 1
-
-                            Text {
-                                text: window.isChecking ? "…" : window.totalUpdates.toString()
-                                font.pixelSize: 22
-                                font.bold: true
-                                color: window.totalUpdates > 0 ? Theme.accent : Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            Text {
-                                text: "TOTAL"
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.8
-                                color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-
-                    // Stat Card: Native Manager (Pacman / APT / DNF / Zypper)
-                    Rectangle {
-                        width: 90
-                        height: 64
-                        radius: 12
-                        clip: true
-                        color: Theme.glassCard
-                        border.color: window.nativeCount > 0 ? Theme.alpha(Theme.accent, 0.26) : Theme.alpha(Theme.foreground, 0.10)
-                        border.width: 1
-
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            height: 1
-                            color: Theme.glassRimTop
-                        }
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 1
-
-                            Text {
-                                text: window.isChecking ? "…" : window.nativeCount.toString()
-                                font.pixelSize: 22
-                                font.bold: true
-                                color: window.nativeCount > 0 ? Theme.accent : Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            Text {
-                                text: window.nativeName.toUpperCase()
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.8
-                                color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-
-                    // Stat Card: AUR (Visible only on Arch)
-                    Rectangle {
-                        visible: window.aurAvailable
-                        width: 90
-                        height: 64
-                        radius: 12
-                        clip: true
-                        color: Theme.glassCard
-                        border.color: window.aurCount > 0 ? Theme.alpha(Theme.accent, 0.26) : Theme.alpha(Theme.foreground, 0.10)
-                        border.width: 1
-
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            height: 1
-                            color: Theme.glassRimTop
-                        }
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 1
-
-                            Text {
-                                text: window.isChecking ? "…" : window.aurCount.toString()
-                                font.pixelSize: 22
-                                font.bold: true
-                                color: window.aurCount > 0 ? Theme.accent : Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            Text {
-                                text: "AUR"
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.8
-                                color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-
-                    // Stat Card: Flatpak (Visible if installed)
-                    Rectangle {
-                        visible: window.flatpakAvailable || window.flatpakCount > 0
-                        width: 90
-                        height: 64
-                        radius: 12
-                        clip: true
-                        color: Theme.glassCard
-                        border.color: window.flatpakCount > 0 ? Theme.alpha(Theme.accent, 0.26) : Theme.alpha(Theme.foreground, 0.10)
-                        border.width: 1
-
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            height: 1
-                            color: Theme.glassRimTop
-                        }
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 1
-
-                            Text {
-                                text: window.isChecking ? "…" : window.flatpakCount.toString()
-                                font.pixelSize: 22
-                                font.bold: true
-                                color: window.flatpakCount > 0 ? Theme.accent : Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            Text {
-                                text: "FLATPAK"
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.8
-                                color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ── UPDATE SOURCES SECTION ───────────────────────────────────────
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "UPDATE SOURCES"
-                    font.pixelSize: 10
-                    font.bold: true
-                    font.letterSpacing: 0.8
-                    color: Theme.muted
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-
-                    // 1. Native Package Manager Card
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 62
-                        radius: 12
-                        clip: true
-                        color: nativeArea.containsMouse
-                               ? Theme.glassElevated
-                               : (window.nativeChecked ? Theme.mix(Theme.glassCard, Theme.accent, 0.08) : Theme.glassCard)
-                        border.color: window.nativeChecked
-                                      ? Theme.alpha(Theme.accent, 0.42)
-                                      : (nativeArea.containsMouse ? Theme.alpha(Theme.foreground, 0.22) : Theme.alpha(Theme.foreground, 0.10))
-                        border.width: 1
-                        scale: nativeArea.pressed ? 0.985 : 1.0
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Behavior on border.color { ColorAnimation { duration: 140 } }
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            height: 1
-                            color: window.nativeChecked ? Theme.alpha(Theme.accent, 0.35) : Theme.glassRimTop
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            spacing: 12
-
-                            // Native SVG icon container
-                            Rectangle {
-                                width: 34
-                                height: 34
-                                radius: 8
-                                color: Theme.alpha(Theme.accent, 0.12)
-                                border.color: Theme.alpha(Theme.accent, 0.25)
-                                border.width: 1
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 18
-                                    height: 18
-                                    source: window.nativeManagerSvg(window.nativeType)
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-
-                                RowLayout {
-                                    spacing: 8
-                                    Text {
-                                        text: window.nativeName
-                                        font.pixelSize: 13
-                                        font.bold: true
-                                        color: Theme.foreground
-                                    }
-                                    Rectangle {
-                                        height: 16
-                                        implicitWidth: nativeBadge.implicitWidth + 8
-                                        radius: 8
-                                        color: window.nativeCount > 0 ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha("#22c55e", 0.15)
-                                        Text {
-                                            id: nativeBadge
-                                            anchors.centerIn: parent
-                                            text: window.isChecking ? "checking" : (window.nativeCount > 0 ? (window.nativeCount + " updates") : "up to date")
-                                            font.pixelSize: 8
-                                            font.bold: true
-                                            color: window.nativeCount > 0 ? Theme.accent : "#22c55e"
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    text: window.nativeDesc
-                                    font.pixelSize: 10
-                                    color: Theme.muted
-                                }
-                            }
-
-                            // Custom Obsidian Checkbox
-                            Rectangle {
-                                width: 22
-                                height: 22
-                                radius: 6
-                                color: window.nativeChecked ? Theme.accent : "transparent"
-                                border.color: window.nativeChecked ? Theme.accent : Theme.alpha(Theme.foreground, 0.30)
-                                border.width: 1.5
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 12
-                                    height: 12
-                                    source: window.checkSvg
-                                    visible: window.nativeChecked
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: nativeArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                window.nativeChecked = !window.nativeChecked
-                            }
-                        }
-                    }
-
-                    // 2. AUR Card (Visible only when available)
-                    Rectangle {
-                        visible: window.aurAvailable
-                        Layout.fillWidth: true
-                        height: 62
-                        radius: 12
-                        clip: true
-                        color: aurArea.containsMouse
-                               ? Theme.glassElevated
-                               : (window.aurChecked ? Theme.mix(Theme.glassCard, Theme.accent, 0.08) : Theme.glassCard)
-                        border.color: window.aurChecked
-                                      ? Theme.alpha(Theme.accent, 0.42)
-                                      : (aurArea.containsMouse ? Theme.alpha(Theme.foreground, 0.22) : Theme.alpha(Theme.foreground, 0.10))
-                        border.width: 1
-                        scale: aurArea.pressed ? 0.985 : 1.0
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Behavior on border.color { ColorAnimation { duration: 140 } }
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            height: 1
-                            color: window.aurChecked ? Theme.alpha(Theme.accent, 0.35) : Theme.glassRimTop
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            spacing: 12
-
-                            // AUR SVG icon container
-                            Rectangle {
-                                width: 34
-                                height: 34
-                                radius: 8
-                                color: Theme.alpha(Theme.accent, 0.12)
-                                border.color: Theme.alpha(Theme.accent, 0.25)
-                                border.width: 1
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 18
-                                    height: 18
-                                    source: window.aurSvg
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-
-                                RowLayout {
-                                    spacing: 8
-                                    Text {
-                                        text: "AUR (" + window.aurHelper + ")"
-                                        font.pixelSize: 13
-                                        font.bold: true
-                                        color: Theme.foreground
-                                    }
-                                    Rectangle {
-                                        height: 16
-                                        implicitWidth: aurBadge.implicitWidth + 8
-                                        radius: 8
-                                        color: window.aurCount > 0 ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha("#22c55e", 0.15)
-                                        Text {
-                                            id: aurBadge
-                                            anchors.centerIn: parent
-                                            text: window.isChecking ? "checking" : (window.aurCount > 0 ? (window.aurCount + " updates") : "up to date")
-                                            font.pixelSize: 8
-                                            font.bold: true
-                                            color: window.aurCount > 0 ? Theme.accent : "#22c55e"
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    text: "Arch User Repository via " + window.aurHelper
-                                    font.pixelSize: 10
-                                    color: Theme.muted
-                                }
-                            }
-
-                            // Custom Obsidian Checkbox
-                            Rectangle {
-                                width: 22
-                                height: 22
-                                radius: 6
-                                color: window.aurChecked ? Theme.accent : "transparent"
-                                border.color: window.aurChecked ? Theme.accent : Theme.alpha(Theme.foreground, 0.30)
-                                border.width: 1.5
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 12
-                                    height: 12
-                                    source: window.checkSvg
-                                    visible: window.aurChecked
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: aurArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                window.aurChecked = !window.aurChecked
-                            }
-                        }
-                    }
-
-                    // 3. Flatpak Card (Optional)
-                    Rectangle {
-                        visible: window.flatpakAvailable || window.flatpakCount > 0
-                        Layout.fillWidth: true
-                        height: 62
-                        radius: 12
-                        clip: true
-                        color: flatpakArea.containsMouse
-                               ? Theme.glassElevated
-                               : (window.flatpakChecked ? Theme.mix(Theme.glassCard, Theme.accent, 0.08) : Theme.glassCard)
-                        border.color: window.flatpakChecked
-                                      ? Theme.alpha(Theme.accent, 0.42)
-                                      : (flatpakArea.containsMouse ? Theme.alpha(Theme.foreground, 0.22) : Theme.alpha(Theme.foreground, 0.10))
-                        border.width: 1
-                        scale: flatpakArea.pressed ? 0.985 : 1.0
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Behavior on border.color { ColorAnimation { duration: 140 } }
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            height: 1
-                            color: window.flatpakChecked ? Theme.alpha(Theme.accent, 0.35) : Theme.glassRimTop
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            spacing: 12
-
-                            Rectangle {
-                                width: 34
-                                height: 34
-                                radius: 8
-                                color: Theme.alpha(Theme.accent, 0.12)
-                                border.color: Theme.alpha(Theme.accent, 0.25)
-                                border.width: 1
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 18
-                                    height: 18
-                                    source: window.flatpakSvg
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-
-                                RowLayout {
-                                    spacing: 8
-                                    Text {
-                                        text: "Flatpak"
-                                        font.pixelSize: 13
-                                        font.bold: true
-                                        color: Theme.foreground
-                                    }
-                                    Rectangle {
-                                        height: 16
-                                        implicitWidth: flatBadge.implicitWidth + 8
-                                        radius: 8
-                                        color: window.flatpakCount > 0 ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha("#22c55e", 0.15)
-                                        Text {
-                                            id: flatBadge
-                                            anchors.centerIn: parent
-                                            text: window.flatpakCount > 0 ? (window.flatpakCount + " updates") : "up to date"
-                                            font.pixelSize: 8
-                                            font.bold: true
-                                            color: window.flatpakCount > 0 ? Theme.accent : "#22c55e"
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    text: "Flathub application updates"
-                                    font.pixelSize: 10
-                                    color: Theme.muted
-                                }
-                            }
-
-                            Rectangle {
-                                width: 22
-                                height: 22
-                                radius: 6
-                                color: window.flatpakChecked ? Theme.accent : "transparent"
-                                border.color: window.flatpakChecked ? Theme.accent : Theme.alpha(Theme.foreground, 0.30)
-                                border.width: 1.5
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 12
-                                    height: 12
-                                    source: window.checkSvg
-                                    visible: window.flatpakChecked
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: flatpakArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                window.flatpakChecked = !window.flatpakChecked
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ── ACTION BUTTONS ROW ───────────────────────────────────────────
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-
-                // Primary "Update Selected" button
-                Rectangle {
-                    Layout.preferredWidth: 200
-                    height: 38
-                    radius: 10
-                    clip: true
-                    enabled: !window.isUpdating && window.selectedCount > 0
-                    opacity: enabled ? 1.0 : 0.40
-                    color: updateBtnArea.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent
-                    scale: updateBtnArea.pressed && enabled ? 0.97 : (updateBtnArea.containsMouse && enabled ? 1.02 : 1.0)
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        height: 1
-                        color: Theme.alpha("#ffffff", 0.35)
-                    }
-
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 8
-
-                        Image {
-                            width: 16
-                            height: 16
-                            source: window.updateSvg
-                        }
-
-                        Text {
-                            text: window.isUpdating ? "Applying Updates…" : ("Update Selected (" + window.selectedCount + ")")
-                            font.pixelSize: 12
-                            font.bold: true
-                            color: Theme.background
-                        }
-                    }
-
-                    MouseArea {
-                        id: updateBtnArea
-                        anchors.fill: parent
-                        hoverEnabled: parent.enabled
-                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: window.startUpdate()
-                    }
-                }
-
-                // "Skip for now" / Close ghost button
-                Rectangle {
-                    Layout.preferredWidth: 120
-                    height: 38
-                    radius: 10
-                    color: skipArea.containsMouse ? Theme.glassElevated : Theme.glassCard
-                    border.color: skipArea.containsMouse ? Theme.alpha(Theme.foreground, 0.24) : Theme.alpha(Theme.foreground, 0.12)
-                    border.width: 1
-                    scale: skipArea.pressed ? 0.97 : 1.0
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Behavior on border.color { ColorAnimation { duration: 140 } }
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Skip for now"
-                        font.pixelSize: 12
-                        font.bold: true
-                        color: Theme.foreground
-                    }
-
-                    MouseArea {
-                        id: skipArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Qt.quit()
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                // Interactive Password Vault Status Chip
-                Rectangle {
-                    height: 30
                     implicitWidth: vaultRow.implicitWidth + 18
-                    radius: 8
+                    radius: 9
                     enabled: !window.isUpdating
                     opacity: enabled ? 1.0 : 0.45
                     color: vaultArea.containsMouse
                         ? (window.hasStoredPassword ? Theme.alpha(Theme.accent, 0.20) : Theme.glassElevated)
-                        : (window.hasStoredPassword ? Theme.alpha(Theme.accent, 0.12) : Theme.glassCard)
+                        : (window.hasStoredPassword ? Theme.alpha(Theme.accent, 0.11) : Theme.glassCard)
                     border.color: window.hasStoredPassword
                         ? Theme.alpha(Theme.accent, vaultArea.containsMouse ? 0.55 : 0.35)
-                        : Theme.alpha(Theme.foreground, vaultArea.containsMouse ? 0.25 : 0.12)
+                        : Theme.alpha(Theme.foreground, vaultArea.containsMouse ? 0.24 : 0.12)
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 140 } }
                     Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                    RowLayout {
+                    Row {
                         id: vaultRow
                         anchors.centerIn: parent
                         spacing: 6
@@ -1482,14 +793,16 @@ FloatingWindow {
                         Image {
                             width: 13
                             height: 13
+                            anchors.verticalCenter: parent.verticalCenter
                             source: window.hasStoredPassword ? window.shieldSvg : window.lockSvg
                         }
 
                         Text {
-                            text: window.hasStoredPassword ? "Password Saved · Manage" : "Setup Saved Password"
-                            font.pixelSize: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: window.hasStoredPassword ? "Vault Unlocked" : "Set Password"
+                            font.pixelSize: 11
                             font.family: "Outfit"
-                            font.bold: window.hasStoredPassword
+                            font.weight: window.hasStoredPassword ? Font.DemiBold : Font.Medium
                             color: window.hasStoredPassword ? Theme.foreground : Theme.muted
                         }
                     }
@@ -1510,15 +823,438 @@ FloatingWindow {
                         }
                     }
                 }
+
+                // Refresh Button
+                Rectangle {
+                    width: 32
+                    height: 32
+                    radius: 9
+                    enabled: !window.isUpdating
+                    opacity: enabled ? 1.0 : 0.45
+                    color: refreshArea.containsMouse ? Theme.alpha(Theme.accent, 0.18) : Theme.glassCard
+                    border.color: refreshArea.containsMouse ? Theme.alpha(Theme.accent, 0.45) : Theme.alpha(Theme.foreground, 0.12)
+                    border.width: 1
+                    scale: refreshArea.pressed ? 0.94 : 1.0
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    Image {
+                        id: refreshIcon
+                        anchors.centerIn: parent
+                        width: 15
+                        height: 15
+                        source: window.refreshSvg
+                        smooth: true
+
+                        RotationAnimation {
+                            target: refreshIcon
+                            running: window.isChecking
+                            loops: Animation.Infinite
+                            from: 0
+                            to: 360
+                            duration: 800
+                        }
+                    }
+
+                    MouseArea {
+                        id: refreshArea
+                        anchors.fill: parent
+                        enabled: parent.enabled
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: window.checkUpdates()
+                    }
+                }
+
+                // Close Button
+                Rectangle {
+                    width: 32
+                    height: 32
+                    radius: 9
+                    color: closeArea.containsMouse ? Theme.alpha("#ef4444", 0.20) : Theme.glassCard
+                    border.color: closeArea.containsMouse ? Theme.alpha("#ef4444", 0.50) : Theme.alpha(Theme.foreground, 0.12)
+                    border.width: 1
+                    scale: closeArea.pressed ? 0.94 : 1.0
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 13
+                        height: 13
+                        source: window.closeSvg
+                    }
+
+                    MouseArea {
+                        id: closeArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Qt.quit()
+                    }
+                }
             }
 
-            // ── BOTTOM LOG & PREVIEW TERMINAL FRAME ───────────────────────────
+            // ── SOURCE CAPSULES & PRIMARY ACTION STRIP ───────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                // 1. Native Package Manager Capsule
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 54
+                    radius: 12
+                    clip: true
+                    color: nativeArea.containsMouse
+                           ? Theme.glassElevated
+                           : (window.nativeChecked && window.nativeCount > 0 ? Theme.mix(Theme.glassCard, Theme.accent, 0.08) : Theme.glassCard)
+                    border.color: window.nativeChecked && window.nativeCount > 0
+                                  ? Theme.alpha(Theme.accent, 0.44)
+                                  : (window.nativeChecked ? Theme.alpha(Theme.accent, 0.26) : (nativeArea.containsMouse ? Theme.alpha(Theme.foreground, 0.22) : Theme.alpha(Theme.foreground, 0.10)))
+                    border.width: 1
+                    scale: nativeArea.pressed ? 0.985 : 1.0
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 8
+                            color: Theme.alpha(Theme.accent, 0.12)
+                            border.color: Theme.alpha(Theme.accent, 0.24)
+                            border.width: 1
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                source: window.nativeManagerSvg(window.nativeType)
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: window.nativeName
+                                font.pixelSize: 13
+                                font.bold: true
+                                font.family: "Outfit"
+                                color: Theme.foreground
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: window.isChecking ? "Checking…" : (window.nativeCount > 0 ? (window.nativeCount + " pending") : "Up to date")
+                                font.pixelSize: 10
+                                font.family: "JetBrainsMono Nerd Font"
+                                color: window.nativeCount > 0 ? Theme.accent : "#22c55e"
+                            }
+                        }
+
+                        Rectangle {
+                            width: 18
+                            height: 18
+                            radius: 5
+                            color: window.nativeChecked ? Theme.accent : "transparent"
+                            border.color: window.nativeChecked ? Theme.accent : Theme.alpha(Theme.foreground, 0.28)
+                            border.width: 1.5
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 11
+                                height: 11
+                                source: window.checkSvg
+                                visible: window.nativeChecked
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: nativeArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: window.nativeChecked = !window.nativeChecked
+                    }
+                }
+
+                // 2. AUR Capsule
+                Rectangle {
+                    visible: window.aurAvailable
+                    Layout.fillWidth: true
+                    height: 54
+                    radius: 12
+                    clip: true
+                    color: aurArea.containsMouse
+                           ? Theme.glassElevated
+                           : (window.aurChecked && window.aurCount > 0 ? Theme.mix(Theme.glassCard, Theme.accent, 0.08) : Theme.glassCard)
+                    border.color: window.aurChecked && window.aurCount > 0
+                                  ? Theme.alpha(Theme.accent, 0.44)
+                                  : (window.aurChecked ? Theme.alpha(Theme.accent, 0.26) : (aurArea.containsMouse ? Theme.alpha(Theme.foreground, 0.22) : Theme.alpha(Theme.foreground, 0.10)))
+                    border.width: 1
+                    scale: aurArea.pressed ? 0.985 : 1.0
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 8
+                            color: Theme.alpha(Theme.accent, 0.12)
+                            border.color: Theme.alpha(Theme.accent, 0.24)
+                            border.width: 1
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                source: window.aurSvg
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "AUR (" + window.aurHelper + ")"
+                                font.pixelSize: 13
+                                font.bold: true
+                                font.family: "Outfit"
+                                color: Theme.foreground
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: window.isChecking ? "Checking…" : (window.aurCount > 0 ? (window.aurCount + " pending") : "Up to date")
+                                font.pixelSize: 10
+                                font.family: "JetBrainsMono Nerd Font"
+                                color: window.aurCount > 0 ? Theme.accent : "#22c55e"
+                            }
+                        }
+
+                        Rectangle {
+                            width: 18
+                            height: 18
+                            radius: 5
+                            color: window.aurChecked ? Theme.accent : "transparent"
+                            border.color: window.aurChecked ? Theme.accent : Theme.alpha(Theme.foreground, 0.28)
+                            border.width: 1.5
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 11
+                                height: 11
+                                source: window.checkSvg
+                                visible: window.aurChecked
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: aurArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: window.aurChecked = !window.aurChecked
+                    }
+                }
+
+                // 3. Flatpak Capsule (when present)
+                Rectangle {
+                    visible: window.flatpakAvailable || window.flatpakCount > 0
+                    Layout.fillWidth: true
+                    height: 54
+                    radius: 12
+                    clip: true
+                    color: flatpakArea.containsMouse
+                           ? Theme.glassElevated
+                           : (window.flatpakChecked && window.flatpakCount > 0 ? Theme.mix(Theme.glassCard, Theme.accent, 0.08) : Theme.glassCard)
+                    border.color: window.flatpakChecked && window.flatpakCount > 0
+                                  ? Theme.alpha(Theme.accent, 0.44)
+                                  : (window.flatpakChecked ? Theme.alpha(Theme.accent, 0.26) : (flatpakArea.containsMouse ? Theme.alpha(Theme.foreground, 0.22) : Theme.alpha(Theme.foreground, 0.10)))
+                    border.width: 1
+                    scale: flatpakArea.pressed ? 0.985 : 1.0
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 8
+                            color: Theme.alpha(Theme.accent, 0.12)
+                            border.color: Theme.alpha(Theme.accent, 0.24)
+                            border.width: 1
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                source: window.flatpakSvg
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Flatpak"
+                                font.pixelSize: 13
+                                font.bold: true
+                                font.family: "Outfit"
+                                color: Theme.foreground
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: window.flatpakCount > 0 ? (window.flatpakCount + " pending") : "Up to date"
+                                font.pixelSize: 10
+                                font.family: "JetBrainsMono Nerd Font"
+                                color: window.flatpakCount > 0 ? Theme.accent : "#22c55e"
+                            }
+                        }
+
+                        Rectangle {
+                            width: 18
+                            height: 18
+                            radius: 5
+                            color: window.flatpakChecked ? Theme.accent : "transparent"
+                            border.color: window.flatpakChecked ? Theme.accent : Theme.alpha(Theme.foreground, 0.28)
+                            border.width: 1.5
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 11
+                                height: 11
+                                source: window.checkSvg
+                                visible: window.flatpakChecked
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: flatpakArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: window.flatpakChecked = !window.flatpakChecked
+                    }
+                }
+
+                // Primary Update CTA (directly inline with source strip for crisp minimalism)
+                Rectangle {
+                    Layout.preferredWidth: 188
+                    height: 54
+                    radius: 12
+                    clip: true
+                    enabled: !window.isUpdating && window.selectedCount > 0
+                    opacity: enabled ? 1.0 : 0.42
+                    color: updateBtnArea.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent
+                    scale: updateBtnArea.pressed && enabled ? 0.97 : (updateBtnArea.containsMouse && enabled ? 1.015 : 1.0)
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        height: 1
+                        color: Theme.alpha("#ffffff", 0.38)
+                    }
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Image {
+                            width: 16
+                            height: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: window.updateSvg
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: window.isUpdating ? "Updating…" : ("Update (" + window.selectedCount + ")")
+                            font.pixelSize: 13
+                            font.bold: true
+                            font.family: "Outfit"
+                            color: Theme.background
+                        }
+                    }
+
+                    MouseArea {
+                        id: updateBtnArea
+                        anchors.fill: parent
+                        hoverEnabled: parent.enabled
+                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: window.startUpdate()
+                    }
+                }
+            }
+
+            // Kinetic Activity Beam (visible during checking or updating)
+            Rectangle {
+                visible: window.isUpdating || window.isChecking
+                Layout.fillWidth: true
+                Layout.preferredHeight: 2
+                radius: 1
+                color: Theme.alpha(Theme.accent, 0.14)
+                clip: true
+
+                Rectangle {
+                    width: parent.width * 0.28
+                    height: parent.height
+                    radius: 1
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 0.5; color: Theme.accent }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+
+                    SequentialAnimation on x {
+                        loops: Animation.Infinite
+                        running: window.isUpdating || window.isChecking
+                        NumberAnimation { from: -220; to: 860; duration: 1150; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+
+            // ── BOTTOM CONSOLE & PACKAGE PREVIEW PANEL ───────────────────────
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
+                radius: 13
                 color: Theme.glassWell
-                border.color: Theme.alpha(Theme.foreground, 0.11)
+                border.color: Theme.alpha(Theme.foreground, 0.10)
                 border.width: 1
                 clip: true
 
@@ -1526,66 +1262,51 @@ FloatingWindow {
                     anchors.fill: parent
                     spacing: 0
 
-                    // Terminal Header Bar
+                    // Clean Panel Bar (Segmented Tabs + Inline Search / Clear)
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 36
+                        height: 42
                         color: Theme.glassCard
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
 
                         Rectangle {
-                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
                             anchors.left: parent.left
                             anchors.right: parent.right
                             height: 1
-                            color: Theme.glassRimTop
+                            color: Theme.alpha(Theme.foreground, 0.08)
                         }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
                             spacing: 10
 
-                            // 3 Mac-style window dots
-                            RowLayout {
-                                spacing: 6
-                                Rectangle { width: 9; height: 9; radius: 5; color: "#ff5f56" }
-                                Rectangle { width: 9; height: 9; radius: 5; color: "#ffbd2e" }
-                                Rectangle { width: 9; height: 9; radius: 5; color: "#27c93f" }
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            // Segmented Tab Switcher: [ Pending Packages ] | [ Live Output ]
+                            // Segmented Tab Switcher: [ Packages ] | [ Console ]
                             Rectangle {
                                 height: 30
                                 radius: 8
-                                color: Theme.alpha(Theme.surface, 0.45)
+                                color: Theme.alpha(Theme.background, 0.55)
                                 border.color: Theme.alpha(Theme.foreground, 0.08)
                                 border.width: 1
-                                implicitWidth: tabRow.implicitWidth + 8
+                                implicitWidth: tabRow.implicitWidth + 6
 
                                 Row {
                                     id: tabRow
                                     anchors.centerIn: parent
                                     spacing: 4
 
-                                    // Tab 0: Pending Packages
                                     Rectangle {
                                         id: tab0Btn
                                         height: 24
-                                        implicitWidth: tab0Content.implicitWidth + 20
+                                        implicitWidth: tab0Content.implicitWidth + 18
                                         radius: 6
                                         color: window.activeBottomTab === 0
                                                ? Theme.alpha(Theme.accent, 0.22)
                                                : (tab0Area.containsMouse ? Theme.alpha(Theme.foreground, 0.06) : "transparent")
                                         border.color: window.activeBottomTab === 0 ? Theme.alpha(Theme.accent, 0.45) : "transparent"
                                         border.width: 1
-
-                                        Behavior on color { ColorAnimation { duration: 140 } }
-                                        Behavior on border.color { ColorAnimation { duration: 140 } }
+                                        Behavior on color { ColorAnimation { duration: 120 } }
 
                                         Row {
                                             id: tab0Content
@@ -1596,7 +1317,6 @@ FloatingWindow {
                                                 width: 13
                                                 height: 13
                                                 sourceSize: Qt.size(13, 13)
-                                                fillMode: Image.PreserveAspectFit
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 source: window.packageTabSvg(window.activeBottomTab === 0)
                                             }
@@ -1604,10 +1324,10 @@ FloatingWindow {
                                             Text {
                                                 id: tab0Text
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                text: "Pending Packages (" + window.totalUpdates + ")"
+                                                text: "Packages (" + window.totalUpdates + ")"
                                                 font.pixelSize: 11
                                                 font.family: "Outfit"
-                                                font.bold: window.activeBottomTab === 0
+                                                font.weight: window.activeBottomTab === 0 ? Font.DemiBold : Font.Medium
                                                 color: window.activeBottomTab === 0 ? Theme.accent : Theme.muted
                                             }
                                         }
@@ -1621,20 +1341,17 @@ FloatingWindow {
                                         }
                                     }
 
-                                    // Tab 1: Live Output
                                     Rectangle {
                                         id: tab1Btn
                                         height: 24
-                                        implicitWidth: tab1Content.implicitWidth + 20
+                                        implicitWidth: tab1Content.implicitWidth + 18
                                         radius: 6
                                         color: window.activeBottomTab === 1
                                                ? Theme.alpha(Theme.accent, 0.22)
                                                : (tab1Area.containsMouse ? Theme.alpha(Theme.foreground, 0.06) : "transparent")
                                         border.color: window.activeBottomTab === 1 ? Theme.alpha(Theme.accent, 0.45) : "transparent"
                                         border.width: 1
-
-                                        Behavior on color { ColorAnimation { duration: 140 } }
-                                        Behavior on border.color { ColorAnimation { duration: 140 } }
+                                        Behavior on color { ColorAnimation { duration: 120 } }
 
                                         Row {
                                             id: tab1Content
@@ -1645,7 +1362,6 @@ FloatingWindow {
                                                 width: 13
                                                 height: 13
                                                 sourceSize: Qt.size(13, 13)
-                                                fillMode: Image.PreserveAspectFit
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 source: window.terminalTabSvg(window.activeBottomTab === 1)
                                             }
@@ -1653,10 +1369,10 @@ FloatingWindow {
                                             Text {
                                                 id: tab1Text
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                text: "Live Output"
+                                                text: "Console"
                                                 font.pixelSize: 11
                                                 font.family: "Outfit"
-                                                font.bold: window.activeBottomTab === 1
+                                                font.weight: window.activeBottomTab === 1 ? Font.DemiBold : Font.Medium
                                                 color: window.activeBottomTab === 1 ? Theme.accent : Theme.muted
                                             }
                                         }
@@ -1674,21 +1390,30 @@ FloatingWindow {
 
                             Item { Layout.fillWidth: true }
 
-                            // Action: Filter packages (Visible in tab 0)
+                            // Keyboard Shortcut Hint
+                            Text {
+                                visible: !window.isUpdating
+                                text: "Ctrl+U Update · F5 Refresh"
+                                font.pixelSize: 10
+                                font.family: "JetBrainsMono Nerd Font"
+                                color: Theme.alpha(Theme.foreground, 0.35)
+                            }
+
+                            // Package Search Filter (Tab 0)
                             Rectangle {
                                 visible: window.activeBottomTab === 0
                                 Layout.preferredWidth: 210
-                                height: 24
-                                radius: 6
-                                color: Theme.alpha(Theme.surface, 0.70)
+                                height: 28
+                                radius: 7
+                                color: Theme.alpha(Theme.background, 0.55)
                                 border.width: 1
                                 border.color: pkgFilterInput.activeFocus ? Theme.accent : Theme.alpha(Theme.foreground, 0.10)
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 8; anchors.rightMargin: 8
+                                    anchors.leftMargin: 9; anchors.rightMargin: 9
                                     spacing: 6
-                                    Image { width: 11; height: 11; source: window.searchSvg }
+                                    Image { width: 12; height: 12; source: window.searchSvg }
                                     TextInput {
                                         id: pkgFilterInput
                                         Layout.fillWidth: true
@@ -1705,20 +1430,22 @@ FloatingWindow {
                                             verticalAlignment: Text.AlignVCenter
                                             text: "Filter packages..."
                                             font: parent.font
-                                            color: Theme.muted
+                                            color: Theme.alpha(Theme.foreground, 0.36)
                                             visible: parent.text.length === 0
                                         }
                                     }
                                 }
                             }
 
-                            // Action: Clear Terminal (Visible in tab 1)
+                            // Clear Log Pill (Tab 1)
                             Rectangle {
                                 visible: window.activeBottomTab === 1 && logModel.count > 0
-                                height: 22
-                                implicitWidth: 22
-                                radius: 5
-                                color: clearArea.containsMouse ? Theme.alpha(Theme.foreground, 0.12) : "transparent"
+                                height: 26
+                                implicitWidth: 26
+                                radius: 7
+                                color: clearArea.containsMouse ? Theme.alpha(Theme.foreground, 0.12) : Theme.alpha(Theme.background, 0.55)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.foreground, 0.08)
 
                                 Image {
                                     anchors.centerIn: parent
