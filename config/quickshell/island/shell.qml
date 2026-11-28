@@ -71,7 +71,7 @@ PanelWindow {
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-island"
-    WlrLayershell.keyboardFocus: root.expanded ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (root.expanded && (!expandedContent || expandedContent.currentView !== 11 || (expandedContent.switcherView && expandedContent.switcherView.mode === "overview"))) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusiveZone: -1
 
     screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
@@ -566,6 +566,7 @@ PanelWindow {
         if (v === 8) return (expandedContent && expandedContent.emojiView ? expandedContent.emojiView.preferredWidth : 620)
         if (v === 9) return (expandedContent && expandedContent.keybindsView ? expandedContent.keybindsView.preferredWidth : 780)
         if (v === 10) return (expandedContent && expandedContent.mediaView ? expandedContent.mediaView.preferredWidth : 620)
+        if (v === 11) return (expandedContent && expandedContent.switcherView ? expandedContent.switcherView.preferredWidth : 740)
         return defaultExpandedWidth
     }
     readonly property real activeExpandedHeight: {
@@ -579,6 +580,7 @@ PanelWindow {
         if (v === 8) return (expandedContent && expandedContent.emojiView ? expandedContent.emojiView.preferredHeight : 460)
         if (v === 9) return (expandedContent && expandedContent.keybindsView ? expandedContent.keybindsView.preferredHeight : 520)
         if (v === 10) return (expandedContent && expandedContent.mediaView ? expandedContent.mediaView.preferredHeight : 460)
+        if (v === 11) return (expandedContent && expandedContent.switcherView ? expandedContent.switcherView.preferredHeight : 280)
         if (v === 0 && expandedContent && expandedContent.implicitHeight > 0) {
             var padTop = ((expandedContent.dashboardPage === 1 && (!root.isCcHeaderEnabled || !root.isCcHeaderAtTop)) ? 14 : 48)
             var targetH = expandedContent.implicitHeight + padTop + 16
@@ -1035,6 +1037,70 @@ PanelWindow {
             openMediaDownloader()
         }
     }
+
+    function openSwitcher(modeName, advanceOne) {
+        var targetMode = modeName || "alttab"
+        root.isClosingWallpaper = false
+        hoverIntentTimer.stop()
+        closeTimer.stop()
+        root.ipcKeepExpanded = true
+        if (expandedContent) {
+            expandedContent.pendingSwitcherMode = targetMode
+            expandedContent.pendingSwitcherAdvance = !!advanceOne
+            if (expandedContent.currentView === 11 && expandedContent.switcherView) {
+                expandedContent.switcherView.openMode(targetMode, !!advanceOne)
+            } else {
+                expandedContent.currentView = 11
+            }
+        }
+        root.expanded = true
+    }
+
+    function nextSwitcher() {
+        if (!root.expanded || !expandedContent || expandedContent.currentView !== 11) {
+            openSwitcher("alttab", true)
+            return
+        }
+        if (expandedContent.switcherView && typeof expandedContent.switcherView.stepNext === "function") {
+            expandedContent.switcherView.stepNext()
+        }
+    }
+
+    function prevSwitcher() {
+        if (!root.expanded || !expandedContent || expandedContent.currentView !== 11) {
+            openSwitcher("alttab", false)
+            return
+        }
+        if (expandedContent.switcherView && typeof expandedContent.switcherView.stepPrev === "function") {
+            expandedContent.switcherView.stepPrev()
+        }
+    }
+
+    function commitSwitcherAltTab() {
+        if (!root.expanded || !expandedContent || expandedContent.currentView !== 11) return
+        if (expandedContent.switcherView && expandedContent.switcherView.mode === "alttab") {
+            expandedContent.switcherView.commitSelection()
+        }
+    }
+
+    function closeSwitcher() {
+        hoverIntentTimer.stop()
+        closeTimer.stop()
+        root.ipcKeepExpanded = false
+        root.closingView = 11
+        root.isClosingWallpaper = true
+        root.expanded = false
+        if (expandedContent) expandedContent.currentView = 0
+    }
+
+    function toggleSwitcherOverview() {
+        if (root.expanded && expandedContent && expandedContent.currentView === 11 && expandedContent.switcherView && expandedContent.switcherView.mode === "overview") {
+            closeSwitcher()
+        } else {
+            openSwitcher("overview", false)
+        }
+    }
+
     function closeIsland() {
         hoverIntentTimer.stop()
         closeTimer.stop()
@@ -1062,6 +1128,8 @@ PanelWindow {
                 root.closeKeybinds()
             } else if (expandedContent.currentView === 10) {
                 root.closeMediaDownloader()
+            } else if (expandedContent.currentView === 11) {
+                root.closeSwitcher()
             } else {
                 root.closingView = expandedContent.currentView
                 root.isClosingWallpaper = true
@@ -1344,6 +1412,21 @@ PanelWindow {
         }
         function toggleMediaDownloader() {
             root.toggleMediaDownloader()
+        }
+        function nextSwitcher() {
+            root.nextSwitcher()
+        }
+        function prevSwitcher() {
+            root.prevSwitcher()
+        }
+        function commitSwitcherAltTab() {
+            root.commitSwitcherAltTab()
+        }
+        function closeSwitcher() {
+            root.closeSwitcher()
+        }
+        function toggleSwitcherOverview() {
+            root.toggleSwitcherOverview()
         }
         function setAudioPlaying(val: bool) {
             root.isSinkPlaying = val

@@ -1950,6 +1950,7 @@ NightLightDialog 1.0 NightLightDialog.qml
 CaffeineDialog 1.0 CaffeineDialog.qml
 WallpaperFx 1.0 WallpaperFx.qml
 MediaDownloaderView 1.0 MediaDownloaderView.qml
+SwitcherView 1.0 SwitcherView.qml
 """,
             "lockscreen": """singleton Theme 1.0 Theme.qml
 LockscreenSystemGraph 1.0 LockscreenSystemGraph.qml

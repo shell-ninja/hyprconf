@@ -60,6 +60,7 @@ Item {
         if (currentView === 8) return emojiView ? emojiView.preferredWidth : 620
         if (currentView === 9) return keybindsView ? keybindsView.preferredWidth : 780
         if (currentView === 10) return mediaView ? mediaView.preferredWidth : 620
+        if (currentView === 11) return switcherView ? switcherView.preferredWidth : 740
         return 444
     }
     implicitHeight: {
@@ -72,6 +73,7 @@ Item {
         if (currentView === 8) return emojiView ? emojiView.preferredHeight : 510
         if (currentView === 9) return keybindsView ? keybindsView.preferredHeight : 520
         if (currentView === 10) return mediaView ? mediaView.preferredHeight : 460
+        if (currentView === 11) return switcherView ? switcherView.preferredHeight : 280
         if (currentView === 0 && dashboardPage === 1 && homePage && homePage.implicitHeight > 0) {
             return homePage.implicitHeight
         }
@@ -204,6 +206,13 @@ Item {
         } else if (root.currentView === 10) {
             if (mediaView && typeof mediaView.handleKey === "function") {
                 if (mediaView.handleKey(event)) {
+                    event.accepted = true
+                    return true
+                }
+            }
+        } else if (root.currentView === 11) {
+            if (switcherView && typeof switcherView.handleKey === "function") {
+                if (switcherView.handleKey(event)) {
                     event.accepted = true
                     return true
                 }
@@ -588,6 +597,30 @@ Item {
         onLoaded: {
             if (item && typeof item.focusInput === "function") {
                 item.focusInput()
+            }
+        }
+    }
+
+    // ── 12. WINDOW SWITCHER & WORKSPACE OVERVIEW (ALT+TAB / SUPER+SHIFT+TAB) ─
+    property string pendingSwitcherMode: "alttab"
+    property bool pendingSwitcherAdvance: true
+    property alias switcherView: switcherLoader.item
+    Loader {
+        id: switcherLoader
+        anchors.fill: parent
+        active: root.currentView === 11
+        visible: active
+        sourceComponent: Component {
+            SwitcherView {
+                active: root.active && root.currentView === 11
+                isClosing: root.isClosingWallpaper
+                animProgress: root.animProgress
+                onCloseRequested: root.closeRequested()
+            }
+        }
+        onLoaded: {
+            if (item && typeof item.openMode === "function") {
+                item.openMode(root.pendingSwitcherMode, root.pendingSwitcherAdvance)
             }
         }
     }
