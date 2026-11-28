@@ -3123,31 +3123,32 @@ PanelWindow {
     BarPopup {
         id: netPop
         trigger: bar.netTrigger
-        popupWidth: 320
+        popupWidth: 376
         surface: bar.surface
         align: "center"
         hoverOpen: true
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            Layout.maximumWidth: 340
+            spacing: 10
 
-            // Header Row: Network Icon, Title, and Overall Throughput Badge
+            // Header Row: Network Icon, Title, Overall Throughput Badge, and Wi-Fi Button
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 6
 
                 SvgIcon { name: "wifi"; size: 14; color: Theme.accent }
                 Text {
-                    text: "NETWORK ACTIVITY"
+                    text: "NET ACTIVITY"
                     font.family: "Outfit"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.5; color: Theme.muted
                 }
                 Item { Layout.fillWidth: true }
 
                 Rectangle {
-                    height: 20
-                    implicitWidth: netSumRow.implicitWidth + 10
-                    radius: 4
+                    Layout.preferredHeight: 22
+                    implicitWidth: netSumRow.implicitWidth + 12
+                    radius: 6
                     color: Theme.alpha(Theme.surface, 0.75)
                     border.width: 0
 
@@ -3162,7 +3163,7 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    height: 22
+                    Layout.preferredHeight: 22
                     implicitWidth: wifiMgrRow.implicitWidth + 12
                     radius: 6
                     color: wifiMgrMouse.containsMouse ? Theme.alpha(Theme.accent, 0.24) : Theme.alpha(Theme.accent, 0.14)
