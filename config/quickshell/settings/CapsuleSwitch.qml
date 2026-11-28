@@ -5,6 +5,7 @@ Switch {
     id: switchControl
     implicitWidth: 44
     implicitHeight: 22
+    padding: 0
 
     indicator: Rectangle {
         implicitWidth: 44

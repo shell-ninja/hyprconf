@@ -1403,8 +1403,8 @@ Item {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 2
-                                    Text { text: "Completion Notification"; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.foreground }
-                                    Text { text: "Trigger a desktop notification with file path when download finishes"; font.family: "Outfit"; font.pixelSize: 11; color: Theme.alpha(Theme.foreground, 0.55) }
+                                    Text { text: "Completion Notification"; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.foreground; Layout.fillWidth: true }
+                                    Text { text: "Trigger a desktop notification with file path when download finishes"; font.family: "Outfit"; font.pixelSize: 11; color: Theme.alpha(Theme.foreground, 0.55); wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                 }
                                 CapsuleSwitch {
                                     checked: mediaCfgCol.cfg.notify_on_complete !== undefined ? !!mediaCfgCol.cfg.notify_on_complete : true
@@ -1419,8 +1419,8 @@ Item {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 2
-                                    Text { text: "Download Destination Directories"; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.foreground }
-                                    Text { text: "Videos save to " + (mediaCfgCol.cfg.download_dir || "~/Downloads") + " • Audios save to " + (mediaCfgCol.cfg.audio_dir || "~/Music"); font.family: "Outfit"; font.pixelSize: 11; color: Theme.alpha(Theme.foreground, 0.55) }
+                                    Text { text: "Download Destination Directories"; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.foreground; Layout.fillWidth: true }
+                                    Text { text: "Videos save to " + (mediaCfgCol.cfg.download_dir || "~/Downloads") + " • Audios save to " + (mediaCfgCol.cfg.audio_dir || "~/Music"); font.family: "Outfit"; font.pixelSize: 11; color: Theme.alpha(Theme.foreground, 0.55); wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                 }
                                 Rectangle {
                                     height: 30

@@ -2545,12 +2545,15 @@ FloatingWindow {
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        Layout.fillWidth: true
                                     }
                                     Text {
                                         text: "Casts a soft ambient illumination outline using window border colors"
                                         color: Theme.alpha(Theme.foreground, 0.55)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -2644,12 +2647,15 @@ FloatingWindow {
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        Layout.fillWidth: true
                                     }
                                     Text {
                                         text: "Blurs content behind transparent and translucent windows"
                                         color: Theme.alpha(Theme.foreground, 0.55)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -2680,12 +2686,15 @@ FloatingWindow {
                                             color: Theme.foreground
                                             font.family: "Outfit"
                                             font.pixelSize: 13
+                                            Layout.fillWidth: true
                                         }
                                         Text {
                                             text: "Select shader pipeline (e.g. standard kawase, liquid acrylic, aurora streaks, raindrops, fluid jar, or ripples)"
                                             color: Theme.alpha(Theme.foreground, 0.55)
                                             font.family: "Outfit"
                                             font.pixelSize: 11
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
                                         }
                                     }
 
@@ -3728,12 +3737,15 @@ FloatingWindow {
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        Layout.fillWidth: true
                                     }
                                     Text {
                                         text: "Applies directional blur trails to windows during motion"
                                         color: Theme.alpha(Theme.foreground, 0.55)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -3808,12 +3820,15 @@ FloatingWindow {
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        Layout.fillWidth: true
                                     }
                                     Text {
                                         text: "Deforms windows with organic spring jelly physics when dragging or resizing"
                                         color: Theme.alpha(Theme.foreground, 0.55)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -4384,8 +4399,8 @@ FloatingWindow {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 2
-                                        Text { text: "Horizontal Flip"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                                        Text { text: "Flip image horizontally (adds Hyprland transform +4)"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11 }
+                                        Text { text: "Horizontal Flip"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                                        Text { text: "Flip image horizontally (adds Hyprland transform +4)"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                     }
 
                                     CapsuleSwitch {

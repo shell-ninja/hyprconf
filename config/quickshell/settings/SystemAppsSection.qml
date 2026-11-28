@@ -105,8 +105,8 @@ ScrollView {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Text { text: modelData.label || modelData.id; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                        Text { text: modelData.desc || modelData.current || ""; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11 }
+                        Text { text: modelData.label || modelData.id; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                        Text { text: modelData.desc || modelData.current || ""; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     }
 
                     ModernDropdown {

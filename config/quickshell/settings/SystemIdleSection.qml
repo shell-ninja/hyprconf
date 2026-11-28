@@ -108,8 +108,8 @@ ScrollView {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Auto-Lock Screen"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                    Text { text: "Lock desktop automatically after keyboard/mouse inactivity"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11 }
+                    Text { text: "Auto-Lock Screen"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: "Lock desktop automatically after keyboard/mouse inactivity"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
                 ModernDropdown {
                     model: root.timeoutChoices
@@ -126,8 +126,8 @@ ScrollView {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Turn Off Displays (DPMS)"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                    Text { text: "Put monitors into low-power sleep when idle"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11 }
+                    Text { text: "Turn Off Displays (DPMS)"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: "Put monitors into low-power sleep when idle"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
                 ModernDropdown {
                     model: root.timeoutChoices
@@ -144,8 +144,8 @@ ScrollView {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Suspend Session"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                    Text { text: "Put the computer to sleep after extended inactivity"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11 }
+                    Text { text: "Suspend Session"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: "Put the computer to sleep after extended inactivity"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
                 ModernDropdown {
                     model: root.timeoutChoices
@@ -162,8 +162,8 @@ ScrollView {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Allow App Idle Inhibitors"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                    Text { text: "Let video players and browsers prevent sleep automatically via DBus"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11 }
+                    Text { text: "Allow App Idle Inhibitors"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: "Let video players and browsers prevent sleep automatically via DBus"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
                 CapsuleSwitch {
                     checked: !(root.idleState && root.idleState.ignore_dbus_inhibit === true)
@@ -184,8 +184,8 @@ ScrollView {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Auto-DND in Fullscreen / Recording"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13 }
-                    Text { text: "Silence floating notification toasts when a fullscreen app, Game Mode, or screen recording is active"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11 }
+                    Text { text: "Auto-DND in Fullscreen / Recording"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: "Silence floating notification toasts when a fullscreen app, Game Mode, or screen recording is active"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
                 CapsuleSwitch {
                     checked: root.autoDndFullscreen
