@@ -165,36 +165,26 @@ hl.workspace_rule({ workspace = "3", persistent = true })
 hl.workspace_rule({ workspace = "4", persistent = true })
 hl.workspace_rule({ workspace = "5", persistent = true })
 
--- Quickshell acrylic blur (all Quickshell shells, dock, bar, HUDs, wallpaper studio)
-hl.layer_rule({
-    match = { namespace = "^(quickshell.*|dock|hyprconf-.*|screenshot-studio|wallpaper-studio)$" },
-    no_anim = true,
-    blur = true,
-    blur_popups = true,
-    ignore_alpha = 0.2,
-})
-
--- Sync Dynamic Island blur settings from user state if configured
+-- Quickshell backdrop blur (follows Hyprland Core decoration.lua blur.enabled)
 do
     local home = os.getenv("HOME") or ""
-    local f = io.open(home .. "/.local/share/hyprconf/island.json", "r")
-    if f then
-        local raw = f:read("*a") or ""
-        f:close()
-        local blur_val = raw:match('"blur_enabled"%s*:%s*(%a+)')
-        local ia_val = tonumber(raw:match('"blur_ignore_alpha"%s*:%s*([%d%.]+)'))
-        if blur_val ~= nil or ia_val ~= nil then
-            local b = (blur_val ~= "false")
-            local ia = math.max(0.0, math.min(0.95, ia_val or 0.20))
-            hl.layer_rule({
-                match = { namespace = "^quickshell-island$" },
-                no_anim = true,
-                blur = b,
-                blur_popups = b,
-                ignore_alpha = ia,
-            })
+    local blur_on = true
+    local df = io.open(home .. "/.hyprconf/hypr/configs/decoration.lua", "r")
+    if df then
+        local draw = df:read("*a") or ""
+        df:close()
+        local b = draw:match("blur%s*=%s*{.-enabled%s*=%s*(%a+)")
+        if b ~= nil then
+            blur_on = (b == "true")
         end
     end
+    hl.layer_rule({
+        match = { namespace = "^(quickshell.*|dock|hyprconf-.*|screenshot-studio|wallpaper-studio)$" },
+        no_anim = true,
+        blur = blur_on,
+        blur_popups = blur_on,
+        ignore_alpha = 0.2,
+    })
 end
 
 -- ── Gaming & Low-Latency Direct Scanout Rules ─────────────────────────────

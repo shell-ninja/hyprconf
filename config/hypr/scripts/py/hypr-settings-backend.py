@@ -1539,6 +1539,17 @@ def _apply_appearance(pending, result):
                     capture_output=True,
                     timeout=2,
                 )
+                b_str = "true" if blur_enabled else "false"
+                subprocess.run(
+                    [
+                        "hyprctl",
+                        "eval",
+                        f'hl.layer_rule({{ match = {{ namespace = "^(quickshell.*|dock|hyprconf-.*|screenshot-studio|wallpaper-studio)$" }}, no_anim = true, blur = {b_str}, blur_popups = {b_str}, ignore_alpha = 0.2 }}) hl.layer_rule({{ match = {{ namespace = "^quickshell-island$" }}, no_anim = true, blur = {b_str}, blur_popups = {b_str}, ignore_alpha = 0.2 }})',
+                    ],
+                    capture_output=True,
+                    timeout=2,
+                )
+                subprocess.run(["qs", "ipc", "-c", "island", "call", "island", "reloadConfig"], capture_output=True, timeout=2)
             except Exception:
                 pass
         else:
@@ -1581,6 +1592,12 @@ def _apply_appearance(pending, result):
                 rf"alpha(@background, {act})",
             )
             result.ok("GTK4 css alpha updated")
+
+        try:
+            subprocess.run(["qs", "ipc", "-c", "island", "call", "island", "reloadConfig"], capture_output=True, timeout=2)
+            result.ok("Dynamic Island opacity synced")
+        except Exception:
+            pass
 
     if "shadow" in pending:
         try:

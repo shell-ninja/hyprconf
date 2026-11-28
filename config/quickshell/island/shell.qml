@@ -312,6 +312,40 @@ PanelWindow {
         Quickshell.execDetached(["hyprctl", "eval", luaExpr])
     }
 
+    function parseHyprConfigsLua(raw) {
+        if (!raw || raw.trim().length === 0) return
+        var m = raw.match(/opacity_act\s*=\s*([0-9]+(?:\.[0-9]+)?)/)
+        if (m && m[1]) {
+            var val = parseFloat(m[1])
+            if (!isNaN(val)) root.islandOpacity = Math.max(0.05, Math.min(1.0, val))
+        }
+    }
+
+    function parseHyprDecorationLua(raw) {
+        if (!raw || raw.trim().length === 0) return
+        var mBlock = raw.match(/blur\s*=\s*\{[\s\S]*?enabled\s*=\s*(true|false)/)
+        if (mBlock && mBlock[1]) {
+            root.islandBlurEnabled = (mBlock[1] === "true")
+            root.syncIslandLayerBlur()
+        }
+    }
+
+    FileView {
+        id: hyprConfigsFileView
+        path: (Quickshell.env("HOME") || "/home") + "/.hyprconf/hypr/configs/configs.lua"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.parseHyprConfigsLua(text())
+    }
+
+    FileView {
+        id: hyprDecorationFileView
+        path: (Quickshell.env("HOME") || "/home") + "/.hyprconf/hypr/configs/decoration.lua"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.parseHyprDecorationLua(text())
+    }
+
     function parseIslandConfigText(raw) {
         if (!raw || raw.trim().length === 0) return
         try {
@@ -333,16 +367,6 @@ PanelWindow {
                 if (s !== "orbital" && s !== "minimal_rail" && s !== "prism_blade") s = "prism_blade"
                 root.islandStyle = s
             }
-            if (cfg.opacity !== undefined && !isNaN(parseFloat(cfg.opacity))) {
-                root.islandOpacity = Math.max(0.05, Math.min(1.0, parseFloat(cfg.opacity)))
-            }
-            if (cfg.blur_enabled !== undefined) {
-                root.islandBlurEnabled = Boolean(cfg.blur_enabled)
-            }
-            if (cfg.blur_ignore_alpha !== undefined && !isNaN(parseFloat(cfg.blur_ignore_alpha))) {
-                root.islandBlurIgnoreAlpha = Math.max(0.0, Math.min(0.95, parseFloat(cfg.blur_ignore_alpha)))
-            }
-            root.syncIslandLayerBlur()
             if (cfg.matrix_stream !== undefined) root.matrixStreamEnabled = cfg.matrix_stream
             if (cfg.visualizer) {
                 if (cfg.visualizer.enabled !== undefined) root.visualizerEnabled = cfg.visualizer.enabled
@@ -381,6 +405,8 @@ PanelWindow {
 
     function reloadConfig() {
         islandConfigFileView.reload()
+        hyprConfigsFileView.reload()
+        hyprDecorationFileView.reload()
         configLoader.running = false
         configLoader.running = true
         barModeChecker.running = false

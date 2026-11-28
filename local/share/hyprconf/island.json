@@ -2,9 +2,6 @@
   "position": "top",
   "auto_hide": false,
   "style": "prism_blade",
-  "opacity": 0.84,
-  "blur_enabled": true,
-  "blur_ignore_alpha": 0.20,
   "matrix_stream": false,
   "pages": {
     "weather_enabled": true,
