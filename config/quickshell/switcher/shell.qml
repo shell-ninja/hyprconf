@@ -111,6 +111,7 @@ ShellRoot {
     }
 
     function focusWindow(addr) {
+        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.submap(\"reset\")"])
         if (!addr || addr.length === 0) {
             root.close()
             return
@@ -175,7 +176,7 @@ ShellRoot {
     function close() {
         root.shown = false
         root.searchQuery = ""
-        Quickshell.execDetached(["rm", "-f", "/tmp/hyprconf_switcher_alttab"])
+        Quickshell.execDetached(["sh", "-c", "rm -f /tmp/hyprconf_switcher_alttab; hyprctl dispatch 'hl.dsp.submap(\"reset\")' >/dev/null 2>&1 || true"])
     }
 
     Timer {
@@ -223,11 +224,10 @@ ShellRoot {
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "hyprconf-switcher"
-        WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: (root.shown && root.mode === "overview") ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         onVisibleChanged: {
-            if (visible) {
-                if (root.mode === "overview") searchInput.forceActiveFocus()
-                else keyScope.forceActiveFocus()
+            if (visible && root.mode === "overview") {
+                searchInput.forceActiveFocus()
             }
         }
 

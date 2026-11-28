@@ -15,6 +15,11 @@ if [[ "$mode" == "--commit" ]]; then
     exec qs ipc -c switcher call switcher commitIfAltTab 2>/dev/null || exit 0
 fi
 
+if [[ "$mode" == "--cancel" ]]; then
+    rm -f "$SENTINEL"
+    exec qs ipc -c switcher call switcher close 2>/dev/null || exit 0
+fi
+
 if ! pgrep -f "qs -c switcher" >/dev/null 2>&1; then
     if [[ "$mode" == "--daemon" ]]; then
         exec qs -c switcher -d
