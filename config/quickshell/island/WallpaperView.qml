@@ -17,6 +17,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: 0.84
     signal backClicked()
 
     implicitWidth: 960
@@ -1092,7 +1093,7 @@ Item {
         anchors.bottom: parent.bottom
         radius: 18 + (24 - 18) * root.animProgress
         clip: true
-        color: Theme.glassBase
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.color: Theme.alpha(Theme.foreground, 0.14)
         border.width: 1.5
 

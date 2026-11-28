@@ -76,6 +76,7 @@ Item {
     property bool visualizerEnabled: true
     property string visualizerStyle: "wave"
     property string islandStyle: "prism_blade"
+    property real surfaceOpacity: 0.84
     property int visualizerBarCount: 8
     property real animProgress: 0.0
     property bool matrixStreamEnabled: false
@@ -506,7 +507,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 11
-                color: Theme.alpha(Theme.background, 0.88)
+                color: Theme.alpha(Theme.background, root.surfaceOpacity)
                 border.color: Theme.alpha(Theme.accent, 0.44)
                 border.width: 1.1
             }
@@ -1017,7 +1018,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 17
-                color: Theme.alpha(Theme.background, 0.84)
+                color: Theme.alpha(Theme.background, root.surfaceOpacity)
                 border.color: Theme.alpha(Theme.accent, 0.55)
                 border.width: 1.2
             }
@@ -1539,7 +1540,7 @@ Item {
                     width: 136
                     height: 28
                     radius: 14
-                    color: Theme.alpha(Theme.background, 0.84)
+                    color: Theme.alpha(Theme.background, root.surfaceOpacity)
                     border.color: Theme.alpha(Theme.foreground, 0.16)
                     border.width: 1
                     anchors.verticalCenter: parent.verticalCenter
@@ -1666,7 +1667,7 @@ Item {
                     width: minimalClockRow.implicitWidth + 24
                     height: 28
                     radius: 14
-                    color: clockHover.hovered ? Theme.alpha(Theme.background, 0.90) : Theme.alpha(Theme.background, 0.84)
+                    color: clockHover.hovered ? Theme.alpha(Theme.background, Math.min(1.0, root.surfaceOpacity + 0.06)) : Theme.alpha(Theme.background, root.surfaceOpacity)
                     border.color: clockHover.hovered ? Theme.alpha(Theme.accent, 0.60) : Theme.alpha(Theme.foreground, 0.16)
                     border.width: 1
                     anchors.verticalCenter: parent.verticalCenter
@@ -1734,7 +1735,7 @@ Item {
                     width: Math.max(120, netContentRow.implicitWidth + 20)
                     height: 28
                     radius: 14
-                    color: Theme.alpha(Theme.background, 0.84)
+                    color: Theme.alpha(Theme.background, root.surfaceOpacity)
                     border.color: Theme.alpha(Theme.foreground, 0.16)
                     border.width: 1
                     anchors.verticalCenter: parent.verticalCenter

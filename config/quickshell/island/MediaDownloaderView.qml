@@ -9,13 +9,14 @@ Rectangle {
     id: root
 
     readonly property bool isIslandView: true
+    property real surfaceOpacity: 0.90
     readonly property real preferredWidth: 620
     readonly property real preferredHeight: 460
     implicitWidth: preferredWidth
     implicitHeight: preferredHeight
 
     radius: Theme.radiusCard || 20
-    color: Theme.alpha(Theme.surface, 0.94)
+    color: Theme.alpha(Theme.background, root.surfaceOpacity)
     border.width: 1
     border.color: Theme.alpha(Theme.accent, 0.35)
     clip: true

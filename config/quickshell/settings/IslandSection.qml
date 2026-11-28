@@ -27,6 +27,9 @@ Item {
     property string islandPosition: "top"
     property bool islandAutoHide: false
     property string islandStyle: "prism_blade" // "prism_blade", "orbital", "minimal_rail"
+    property real islandOpacity: 0.84
+    property bool islandBlurEnabled: true
+    property real islandBlurIgnoreAlpha: 0.20
     property bool matrixStreamEnabled: false
     property bool visualizerEnabled: true
     property int visualizerBarCount: 8
@@ -92,6 +95,15 @@ Item {
                         if (s !== "orbital" && s !== "minimal_rail" && s !== "prism_blade") s = "prism_blade"
                         root.islandStyle = s
                     }
+                    if (data.opacity !== undefined && !isNaN(parseFloat(data.opacity))) {
+                        root.islandOpacity = Math.max(0.05, Math.min(1.0, parseFloat(data.opacity)))
+                    }
+                    if (data.blur_enabled !== undefined) {
+                        root.islandBlurEnabled = Boolean(data.blur_enabled)
+                    }
+                    if (data.blur_ignore_alpha !== undefined && !isNaN(parseFloat(data.blur_ignore_alpha))) {
+                        root.islandBlurIgnoreAlpha = Math.max(0.0, Math.min(0.95, parseFloat(data.blur_ignore_alpha)))
+                    }
                     if (data.matrix_stream !== undefined) root.matrixStreamEnabled = data.matrix_stream
                     if (data.visualizer) {
                         if (data.visualizer.enabled !== undefined) root.visualizerEnabled = data.visualizer.enabled
@@ -154,6 +166,9 @@ Item {
             "position": root.islandPosition,
             "auto_hide": root.islandAutoHide,
             "style": root.islandStyle,
+            "opacity": root.islandOpacity,
+            "blur_enabled": root.islandBlurEnabled,
+            "blur_ignore_alpha": root.islandBlurIgnoreAlpha,
             "matrix_stream": root.matrixStreamEnabled,
             "visualizer": {
                 "enabled": root.visualizerEnabled,
@@ -229,6 +244,9 @@ Item {
         root.islandPosition = "top"
         root.islandAutoHide = false
         root.islandStyle = "prism_blade"
+        root.islandOpacity = 0.84
+        root.islandBlurEnabled = true
+        root.islandBlurIgnoreAlpha = 0.20
         root.matrixStreamEnabled = false
         root.visualizerEnabled = true
         root.visualizerBarCount = 8
@@ -1052,6 +1070,166 @@ Item {
                                     root.triggerAutoSave()
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // ── Setting Card 1C: Background Glass & Blurring ────────────────
+            SettingCard {
+                title: "Background Glass & Blurring"
+                description: "Adjust Dynamic Island surface opacity and live Hyprland backdrop blur."
+
+                // Background Opacity Slider
+                Column {
+                    width: parent.width
+                    spacing: 6
+
+                    RowLayout {
+                        width: parent.width
+                        Column {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: "Background Opacity"
+                                color: Theme.foreground
+                                font.family: "Outfit"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                text: "Control surface alpha across the collapsed pill, dashboard, and expanded views."
+                                color: Theme.alpha(Theme.foreground, 0.50)
+                                font.family: "Outfit"
+                                font.pixelSize: 11
+                            }
+                        }
+                        Rectangle {
+                            height: 24
+                            implicitWidth: opBadgeTxt.implicitWidth + 14
+                            radius: 8
+                            color: Theme.alpha(Theme.accent, 0.14)
+                            border.width: 1
+                            border.color: Theme.alpha(Theme.accent, 0.30)
+                            Text {
+                                id: opBadgeTxt
+                                anchors.centerIn: parent
+                                text: Math.round(root.islandOpacity * 100) + "%"
+                                font.family: "JetBrainsMono Nerd Font, monospace"
+                                font.pixelSize: 11
+                                font.weight: Font.Bold
+                                color: Theme.accent
+                            }
+                        }
+                    }
+
+                    ModernSlider {
+                        width: parent.width
+                        from: 0.10
+                        to: 1.00
+                        stepSize: 0.02
+                        value: root.islandOpacity
+                        onMoved: {
+                            root.islandOpacity = Math.round(value * 100) / 100.0
+                            root.localIslandDirty = true
+                            root.triggerAutoSave()
+                        }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: Theme.alpha(Theme.foreground, 0.06) }
+
+                // Enable Background Blurring Toggle
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text {
+                            text: "Background Blurring"
+                            color: Theme.foreground
+                            font.family: "Outfit"
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            text: "Apply Hyprland frosted backdrop blur behind the Dynamic Island layer and popups."
+                            color: Theme.alpha(Theme.foreground, 0.50)
+                            font.family: "Outfit"
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    CapsuleSwitch {
+                        checked: root.islandBlurEnabled
+                        onToggled: {
+                            root.islandBlurEnabled = checked
+                            root.localIslandDirty = true
+                            root.triggerAutoSave()
+                        }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: Theme.alpha(Theme.foreground, 0.06) }
+
+                // Blur Alpha Cutoff Slider
+                Column {
+                    width: parent.width
+                    spacing: 6
+                    opacity: root.islandBlurEnabled ? 1.0 : 0.45
+                    enabled: root.islandBlurEnabled
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                    RowLayout {
+                        width: parent.width
+                        Column {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: "Blur Alpha Threshold"
+                                color: Theme.foreground
+                                font.family: "Outfit"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                text: "Minimum surface alpha required before Hyprland blurs behind translucent edges."
+                                color: Theme.alpha(Theme.foreground, 0.50)
+                                font.family: "Outfit"
+                                font.pixelSize: 11
+                            }
+                        }
+                        Rectangle {
+                            height: 24
+                            implicitWidth: iaBadgeTxt.implicitWidth + 14
+                            radius: 8
+                            color: Theme.alpha(Theme.accent, 0.14)
+                            border.width: 1
+                            border.color: Theme.alpha(Theme.accent, 0.30)
+                            Text {
+                                id: iaBadgeTxt
+                                anchors.centerIn: parent
+                                text: root.islandBlurIgnoreAlpha.toFixed(2)
+                                font.family: "JetBrainsMono Nerd Font, monospace"
+                                font.pixelSize: 11
+                                font.weight: Font.Bold
+                                color: Theme.accent
+                            }
+                        }
+                    }
+
+                    ModernSlider {
+                        width: parent.width
+                        from: 0.00
+                        to: 0.90
+                        stepSize: 0.05
+                        value: root.islandBlurIgnoreAlpha
+                        onMoved: {
+                            root.islandBlurIgnoreAlpha = Math.round(value * 100) / 100.0
+                            root.localIslandDirty = true
+                            root.triggerAutoSave()
                         }
                     }
                 }

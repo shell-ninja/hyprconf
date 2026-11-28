@@ -13,6 +13,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: 0.84
     signal closeRequested()
     signal openThemeSwitcherRequested()
 
@@ -299,7 +300,7 @@ Item {
         radius: (root.currentTheme === "style-2")
                 ? (18 + (26 - 18) * root.animProgress)
                 : (18 + (20 - 18) * root.animProgress)
-        color: Theme.alpha(Theme.background, 0.78)
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: (root.currentTheme === "style-2")
                 ? Theme.alpha(Theme.foreground, 0.14)

@@ -9,6 +9,7 @@ Item {
     property bool active: false
     // 0: HomePage, 1: PowerView, 2: WallpaperView, 3: LauncherView, 4: ThemeSwitcherView, 5: ScreenshotView, 6: PolkitView, 7: ClipboardView
     property int currentView: 0
+    property real surfaceOpacity: 0.85
     signal closeRequested()
     signal launchLauncherRequested()
     signal startTimerScreenshot(int seconds, string targetMode, bool useSatty, bool playSound)
@@ -451,6 +452,7 @@ Item {
         visible: active
         sourceComponent: Component {
             WallpaperView {
+                surfaceOpacity: root.surfaceOpacity
                 active: root.active && root.currentView === 2
                 isClosing: root.isClosingWallpaper
                 animProgress: root.animProgress
@@ -467,6 +469,7 @@ Item {
         visible: active
         sourceComponent: Component {
             LauncherView {
+                surfaceOpacity: root.surfaceOpacity
                 wallpaperTimestamp: root.wallpaperTimestamp
                 active: root.active && root.currentView === 3
                 isClosing: root.isClosingWallpaper
@@ -485,6 +488,7 @@ Item {
         visible: active
         sourceComponent: Component {
             ThemeSwitcherView {
+                surfaceOpacity: root.surfaceOpacity
                 wallpaperTimestamp: root.wallpaperTimestamp
                 active: root.active && root.currentView === 4
                 isClosing: root.isClosingWallpaper
@@ -503,6 +507,7 @@ Item {
         visible: active
         sourceComponent: Component {
             ScreenshotView {
+                surfaceOpacity: root.surfaceOpacity
                 active: root.active && root.currentView === 5
                 isClosing: root.isClosingWallpaper
                 animProgress: root.animProgress
@@ -522,6 +527,7 @@ Item {
         visible: active
         sourceComponent: Component {
             PolkitView {
+                surfaceOpacity: root.surfaceOpacity
                 active: root.active && root.currentView === 6
                 isClosing: root.isClosingWallpaper
                 animProgress: root.animProgress
@@ -539,6 +545,7 @@ Item {
         visible: active
         sourceComponent: Component {
             ClipboardView {
+                surfaceOpacity: root.surfaceOpacity
                 active: root.active && root.currentView === 7
                 isClosing: root.isClosingWallpaper
                 animProgress: root.animProgress
@@ -555,6 +562,7 @@ Item {
         visible: active
         sourceComponent: Component {
             EmojiView {
+                surfaceOpacity: root.surfaceOpacity
                 active: root.active && root.currentView === 8
                 isClosing: root.isClosingWallpaper
                 animProgress: root.animProgress
@@ -574,6 +582,7 @@ Item {
         visible: active
         sourceComponent: Component {
             KeybindsView {
+                surfaceOpacity: root.surfaceOpacity
                 active: root.active && root.currentView === 9
                 isClosing: root.isClosingWallpaper
                 animProgress: root.animProgress
@@ -591,6 +600,7 @@ Item {
         visible: active
         sourceComponent: Component {
             MediaDownloaderView {
+                surfaceOpacity: root.surfaceOpacity
                 onCloseRequested: root.closeRequested()
             }
         }
@@ -612,6 +622,7 @@ Item {
         visible: active
         sourceComponent: Component {
             SwitcherView {
+                surfaceOpacity: root.surfaceOpacity
                 active: root.active && root.currentView === 11
                 isClosing: root.isClosingWallpaper
                 animProgress: root.animProgress

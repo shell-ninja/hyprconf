@@ -263,6 +263,10 @@ PanelWindow {
     property bool isTrainRunning: false
     property bool islandAutoHide: false
     property string islandStyle: "prism_blade"
+    property real islandOpacity: 0.84
+    property bool islandBlurEnabled: true
+    property real islandBlurIgnoreAlpha: 0.20
+    property string _lastAppliedBlurKey: ""
     property bool visualizerEnabled: true
     property int visualizerBarCount: 8
     property string visualizerStyle: "wave"
@@ -298,6 +302,16 @@ PanelWindow {
         return true
     }
 
+    function syncIslandLayerBlur() {
+        var b = root.islandBlurEnabled ? "true" : "false"
+        var ia = Math.max(0.0, Math.min(0.95, root.islandBlurIgnoreAlpha)).toFixed(2)
+        var key = b + "|" + ia
+        if (key === root._lastAppliedBlurKey) return
+        root._lastAppliedBlurKey = key
+        var luaExpr = 'hl.layer_rule({ match = { namespace = "^quickshell-island$" }, blur = ' + b + ', blur_popups = ' + b + ', ignore_alpha = ' + ia + ' })'
+        Quickshell.execDetached(["hyprctl", "eval", luaExpr])
+    }
+
     function parseIslandConfigText(raw) {
         if (!raw || raw.trim().length === 0) return
         try {
@@ -319,6 +333,16 @@ PanelWindow {
                 if (s !== "orbital" && s !== "minimal_rail" && s !== "prism_blade") s = "prism_blade"
                 root.islandStyle = s
             }
+            if (cfg.opacity !== undefined && !isNaN(parseFloat(cfg.opacity))) {
+                root.islandOpacity = Math.max(0.05, Math.min(1.0, parseFloat(cfg.opacity)))
+            }
+            if (cfg.blur_enabled !== undefined) {
+                root.islandBlurEnabled = Boolean(cfg.blur_enabled)
+            }
+            if (cfg.blur_ignore_alpha !== undefined && !isNaN(parseFloat(cfg.blur_ignore_alpha))) {
+                root.islandBlurIgnoreAlpha = Math.max(0.0, Math.min(0.95, parseFloat(cfg.blur_ignore_alpha)))
+            }
+            root.syncIslandLayerBlur()
             if (cfg.matrix_stream !== undefined) root.matrixStreamEnabled = cfg.matrix_stream
             if (cfg.visualizer) {
                 if (cfg.visualizer.enabled !== undefined) root.visualizerEnabled = cfg.visualizer.enabled
@@ -2032,6 +2056,7 @@ PanelWindow {
         IslandShape {
             id: backgroundShape
             anchors.fill: parent
+            fillColor: Theme.alpha(Theme.background, root.islandOpacity)
             islandStyle: root.islandStyle
             isBottom: root.isBottom
             animProgress: root.animProgress
@@ -2066,6 +2091,7 @@ PanelWindow {
             id: collapsedBar
             z: 10
             anchors.fill: parent
+            surfaceOpacity: root.islandOpacity
             islandStyle: root.islandStyle
             matrixStreamEnabled: root.matrixStreamEnabled
             isBottom: root.isBottom
@@ -2301,6 +2327,7 @@ PanelWindow {
         // ── EXPANDED DASHBOARD VIEW (WITH LAZY STAGGERED ENTRANCE) ───────────
         DashboardView {
             id: expandedContent
+            surfaceOpacity: root.islandOpacity
             controlCenterConfig: root.controlCenterConfig
             controlCenterRevision: root.controlCenterRevision
             wallpaperTimestamp: root.wallpaperTimestamp

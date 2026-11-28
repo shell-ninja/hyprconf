@@ -174,6 +174,29 @@ hl.layer_rule({
     ignore_alpha = 0.2,
 })
 
+-- Sync Dynamic Island blur settings from user state if configured
+do
+    local home = os.getenv("HOME") or ""
+    local f = io.open(home .. "/.local/share/hyprconf/island.json", "r")
+    if f then
+        local raw = f:read("*a") or ""
+        f:close()
+        local blur_val = raw:match('"blur_enabled"%s*:%s*(%a+)')
+        local ia_val = tonumber(raw:match('"blur_ignore_alpha"%s*:%s*([%d%.]+)'))
+        if blur_val ~= nil or ia_val ~= nil then
+            local b = (blur_val ~= "false")
+            local ia = math.max(0.0, math.min(0.95, ia_val or 0.20))
+            hl.layer_rule({
+                match = { namespace = "^quickshell-island$" },
+                no_anim = true,
+                blur = b,
+                blur_popups = b,
+                ignore_alpha = ia,
+            })
+        end
+    end
+end
+
 -- ── Gaming & Low-Latency Direct Scanout Rules ─────────────────────────────
 hl.window_rule({
     match = { class = "^(steam_app_.*|gamescope|wine|lutris|heroic|Minecraft.*|cs2|dota2|osu!)$" },

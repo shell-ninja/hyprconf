@@ -12,6 +12,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: 0.85
     signal closeRequested()
     signal launchLauncherRequested()
 
@@ -94,7 +95,7 @@ Item {
         id: islandMorphBg
         anchors.fill: parent
         radius: 18 + (28 - 18) * root.animProgress
-        color: Theme.alpha(Theme.background, 0.85)
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.foreground, 0.14)
     }
