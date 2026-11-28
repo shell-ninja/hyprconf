@@ -52,7 +52,7 @@ whitespace/comment changes, no autoformatters, no "small cleanups".
 | --- | --- | --- | --- |
 | 1 | `quickshell/island/IslandTravel.qml` | Water-drop choreography + velocity trail sampler | `fb94eeaae1d720f617bcad131d9e906b65f621e4bfc38870ebe7b913010422fe` |
 | 2 | `quickshell/island/IslandShape.qml` | Glass silhouette + ghost-echo motion blur | `4a35358a2fbefac5c06f40449db463873f426b381331448b9fd310d1614a655a` |
-| 3 | `quickshell/bar/BarTrailBridge.qml` | Animated matrix / thunder trail wings | `3b74957cd68fceae9652073ec7d4845d8c3893e8a3c2babd6d7d2141f7cc40e4` |
+| 3 | `quickshell/bar/BarTrailBridge.qml` | Animated matrix / thunder trail wings | `b7a5f7e8fefa397b4fb76f617b4334987e2dfdbdc5270e09629a7b09c14978a4` |
 | 4 | `quickshell/bar/Pill.qml` | Capsule pill spring (OutBack overshoot 1.30) | `40c425934546340e76302a92038df8954668d5d3aae1f3a09dba29a6e92e4216` |
 | 5 | `quickshell/components/IslandPerimeterAnimation.qml` | Six-phase perimeter timeline (demo) | `c58a59c4f15ae6ca5b7f3da5ab3f507ed09a7fbabc3808e08a05595e9587f6a9` |
 | 6 | `quickshell/components/DynamicIsland.qml` | Droplet body used by the demo | `66f4ef802c8e6d3cd6da8bed709348dfad82e06299b1d4295d4cf8d6763b8dc6` |
@@ -66,7 +66,7 @@ cd ~/.hyprconf
 sha256sum -c <<'EOF'
 fb94eeaae1d720f617bcad131d9e906b65f621e4bfc38870ebe7b913010422fe  quickshell/island/IslandTravel.qml
 4a35358a2fbefac5c06f40449db463873f426b381331448b9fd310d1614a655a  quickshell/island/IslandShape.qml
-3b74957cd68fceae9652073ec7d4845d8c3893e8a3c2babd6d7d2141f7cc40e4  quickshell/bar/BarTrailBridge.qml
+6726fe463a1288290ebc712ea4756851489e0dae717f544f037e790730680093  quickshell/bar/BarTrailBridge.qml
 40c425934546340e76302a92038df8954668d5d3aae1f3a09dba29a6e92e4216  quickshell/bar/Pill.qml
 c58a59c4f15ae6ca5b7f3da5ab3f507ed09a7fbabc3808e08a05595e9587f6a9  quickshell/components/IslandPerimeterAnimation.qml
 66f4ef802c8e6d3cd6da8bed709348dfad82e06299b1d4295d4cf8d6763b8dc6  quickshell/components/DynamicIsland.qml
@@ -326,7 +326,7 @@ Run from `~/.hyprconf`:
 sha256sum -c <<'EOF'
 fb94eeaae1d720f617bcad131d9e906b65f621e4bfc38870ebe7b913010422fe  quickshell/island/IslandTravel.qml
 4a35358a2fbefac5c06f40449db463873f426b381331448b9fd310d1614a655a  quickshell/island/IslandShape.qml
-3b74957cd68fceae9652073ec7d4845d8c3893e8a3c2babd6d7d2141f7cc40e4  quickshell/bar/BarTrailBridge.qml
+6726fe463a1288290ebc712ea4756851489e0dae717f544f037e790730680093  quickshell/bar/BarTrailBridge.qml
 40c425934546340e76302a92038df8954668d5d3aae1f3a09dba29a6e92e4216  quickshell/bar/Pill.qml
 c58a59c4f15ae6ca5b7f3da5ab3f507ed09a7fbabc3808e08a05595e9587f6a9  quickshell/components/IslandPerimeterAnimation.qml
 66f4ef802c8e6d3cd6da8bed709348dfad82e06299b1d4295d4cf8d6763b8dc6  quickshell/components/DynamicIsland.qml
