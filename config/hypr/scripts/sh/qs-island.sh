@@ -3,6 +3,19 @@
 
 export QS_NO_RELOAD_POPUP=1
 
+uid="${UID:-$(id -u)}"
+
+wait_for_island_ipc() {
+    local method="$1"
+    for _ in {1..20}; do
+        sleep 0.15
+        if qs ipc -c island call island "$method" >/dev/null 2>&1; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 # Auto-link ~/.config/quickshell if missing
 if [[ ! -e "$HOME/.config/quickshell" && -d "$HOME/.hyprconf/quickshell" ]]; then
     mkdir -p "$HOME/.config"
@@ -73,12 +86,12 @@ fi
 # Handle unconditional stop
 if [[ "${1:-}" == "--stop" ]]; then
     qs ipc -c island call island quit 2>/dev/null || true
-    pkill -9 -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' 2>/dev/null || true
-    pkill -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' 2>/dev/null || true
-    pkill -9 -f "[a]udio-monitor.py" 2>/dev/null || true
-    pkill -9 -f "[n]etwork-speed.py" 2>/dev/null || true
-    pkill -9 -f "[p]actl subscribe" 2>/dev/null || true
-    pkill -x cava 2>/dev/null || true
+    pkill -u "$uid" -9 -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' 2>/dev/null || true
+    pkill -u "$uid" -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' 2>/dev/null || true
+    pkill -u "$uid" -9 -f "[a]udio-monitor.py" 2>/dev/null || true
+    pkill -u "$uid" -9 -f "[n]etwork-speed.py" 2>/dev/null || true
+    pkill -u "$uid" -9 -f "[p]actl subscribe" 2>/dev/null || true
+    pkill -u "$uid" -x cava 2>/dev/null || true
     exit 0
 fi
 
@@ -90,7 +103,7 @@ if [[ -f "$bar_cfg" ]]; then
     elif grep -q '"top_panel":\s*"island"' "$bar_cfg" 2>/dev/null; then
         is_bar_mode=false
     fi
-elif pgrep -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -f "qs -c island" >/dev/null 2>&1; then
+elif pgrep -u "$uid" -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -u "$uid" -f "qs -c island" >/dev/null 2>&1; then
     is_bar_mode=true
 fi
 
@@ -104,7 +117,7 @@ if [[ "$is_bar_mode" == "true" ]]; then
             exec "$HOME/.hyprconf/hypr/scripts/sh/qs-bar.sh" --restart
             ;;
         --stop)
-            pkill -f "qs -c island" 2>/dev/null || true
+            pkill -u "$uid" -f "qs -c island" 2>/dev/null || true
             exit 0
             ;;
         --wallpaper)
@@ -132,7 +145,7 @@ if [[ "$is_bar_mode" == "true" ]]; then
             exec "$HOME/.hyprconf/hypr/scripts/sh/qs-keybinds.sh"
             ;;
         --weather)
-            if pgrep -f "qs -c bar" >/dev/null 2>&1; then
+            if pgrep -u "$uid" -f "qs -c bar" >/dev/null 2>&1; then
                 exec qs ipc -c bar call bar toggleWeather
             fi
             exit 0
@@ -145,133 +158,49 @@ if [[ "$is_bar_mode" == "true" ]]; then
 fi
 
 if [[ "$1" == "--start" ]]; then
-    pkill -9 -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
-    if ! pgrep -f "qs -c island" >/dev/null 2>&1; then
+    pkill -u "$uid" -9 -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
+    if ! pgrep -u "$uid" -f "qs -c island" >/dev/null 2>&1; then
         exec qs -c island -d
     fi
     exit 0
 fi
 
 if [[ "$1" == "--restart" ]]; then
-    pkill -9 -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
-    pkill -9 -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' 2>/dev/null || true
-    pkill -9 -f "[a]udio-monitor.py" 2>/dev/null || true
-    pkill -9 -f "[n]etwork-speed.py" 2>/dev/null || true
-    pkill -9 -f "[p]actl subscribe" 2>/dev/null || true
-    pkill -x cava 2>/dev/null || true
+    pkill -u "$uid" -9 -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
+    pkill -u "$uid" -9 -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' 2>/dev/null || true
+    pkill -u "$uid" -9 -f "[a]udio-monitor.py" 2>/dev/null || true
+    pkill -u "$uid" -9 -f "[n]etwork-speed.py" 2>/dev/null || true
+    pkill -u "$uid" -9 -f "[p]actl subscribe" 2>/dev/null || true
+    pkill -u "$uid" -x cava 2>/dev/null || true
     sleep 0.25
     exec qs -c island -d
 fi
 
-if [[ "$1" == "--wallpaper" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island openWallpaper
-        exit 0
+dispatch_island_view() {
+    local toggle_method="$1"
+    local open_method="${2:-$1}"
+    if pgrep -u "$uid" -f "qs -c island" >/dev/null 2>&1; then
+        qs ipc -c island call island "$toggle_method" && exit 0
     else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openWallpaper
-        exit 0
+        qs -c island -d >/dev/null 2>&1 || true
+        wait_for_island_ipc "$open_method" && exit 0
     fi
-fi
+    exit 1
+}
 
-if [[ "$1" == "--spotlight" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island toggleSpotlight
-        exit 0
-    else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openSpotlight
-        exit 0
-    fi
-fi
+case "${1:-}" in
+    --wallpaper)  dispatch_island_view openWallpaper openWallpaper ;;
+    --spotlight)  dispatch_island_view toggleSpotlight openSpotlight ;;
+    --launcher)   dispatch_island_view toggleLauncher openLauncher ;;
+    --clipboard)  dispatch_island_view toggleClipboard openClipboard ;;
+    --emoji)      dispatch_island_view toggleEmoji openEmoji ;;
+    --power)      dispatch_island_view togglePower openPower ;;
+    --keybinds)   dispatch_island_view toggleKeybinds openKeybinds ;;
+    --media|--downloader) dispatch_island_view toggleMediaDownloader openMediaDownloader ;;
+    --weather)    dispatch_island_view openWeather openWeather ;;
+esac
 
-if [[ "$1" == "--launcher" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island toggleLauncher
-        exit 0
-    else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openLauncher
-        exit 0
-    fi
-fi
-
-if [[ "$1" == "--clipboard" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island toggleClipboard
-        exit 0
-    else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openClipboard
-        exit 0
-    fi
-fi
-
-if [[ "$1" == "--emoji" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island toggleEmoji
-        exit 0
-    else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openEmoji
-        exit 0
-    fi
-fi
-
-if [[ "$1" == "--power" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island togglePower
-        exit 0
-    else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openPower
-        exit 0
-    fi
-fi
-
-if [[ "$1" == "--keybinds" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island toggleKeybinds
-        exit 0
-    else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openKeybinds
-        exit 0
-    fi
-fi
-
-if [[ "$1" == "--media" || "$1" == "--downloader" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island toggleMediaDownloader
-        exit 0
-    else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openMediaDownloader
-        exit 0
-    fi
-fi
-
-if [[ "$1" == "--weather" ]]; then
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island openWeather
-        exit 0
-    else
-        qs -c island -d
-        sleep 0.35
-        qs ipc -c island call island openWeather
-        exit 0
-    fi
-fi
-
-if pkill -f "qs -c island" 2>/dev/null; then
+if pkill -u "$uid" -f "qs -c island" 2>/dev/null; then
     exit 0
 fi
 

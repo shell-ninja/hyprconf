@@ -21,23 +21,23 @@ if [[ ! -e "$HOME/.config/quickshell" && -d "$HOME/.hyprconf/quickshell" ]]; the
 fi
 
 # 1. Terminate running Quickshell instances and children cleanly
-pkill -x qs 2>/dev/null || true
-pkill -x quickshell 2>/dev/null || true
-pkill -9 -f "[a]udio-monitor.py" 2>/dev/null || true
-pkill -9 -f "[n]etwork-speed.py" 2>/dev/null || true
-pkill -9 -f "[p]actl subscribe" 2>/dev/null || true
-pkill -x cava 2>/dev/null || true
+pkill -u \"${UID:-$(id -u)}\" -x qs 2>/dev/null || true
+pkill -u \"${UID:-$(id -u)}\" -x quickshell 2>/dev/null || true
+pkill -u \"${UID:-$(id -u)}\" -9 -f "[a]udio-monitor.py" 2>/dev/null || true
+pkill -u \"${UID:-$(id -u)}\" -9 -f "[n]etwork-speed.py" 2>/dev/null || true
+pkill -u \"${UID:-$(id -u)}\" -9 -f "[p]actl subscribe" 2>/dev/null || true
+pkill -u \"${UID:-$(id -u)}\" -x cava 2>/dev/null || true
 
 # Wait until processes have fully terminated to avoid race condition on restart
 for _ in {1..15}; do
-    if ! pgrep -x qs >/dev/null 2>&1 && ! pgrep -x quickshell >/dev/null 2>&1; then
+    if ! pgrep -u \"${UID:-$(id -u)}\" -x qs >/dev/null 2>&1 && ! pgrep -u \"${UID:-$(id -u)}\" -x quickshell >/dev/null 2>&1; then
         break
     fi
     sleep 0.1
 done
 
 # If any process is still hanging, force terminate
-if pgrep -x qs >/dev/null 2>&1 || pgrep -x quickshell >/dev/null 2>&1; then
+if pgrep -u \"${UID:-$(id -u)}\" -x qs >/dev/null 2>&1 || pgrep -u \"${UID:-$(id -u)}\" -x quickshell >/dev/null 2>&1; then
     killall -9 qs quickshell 2>/dev/null || true
     sleep 0.15
 fi

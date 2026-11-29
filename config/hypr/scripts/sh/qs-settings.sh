@@ -13,7 +13,7 @@ focus_settings() {
 }
 
 # Fast IPC routing if settings app is already running
-if pgrep -f "qs -c settings" >/dev/null 2>&1; then
+if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c settings" >/dev/null 2>&1; then
     case "$1" in
         --updates|-u|--update)
             qs ipc -c settings call settings openUpdates 2>/dev/null
@@ -75,7 +75,7 @@ if pgrep -f "qs -c settings" >/dev/null 2>&1; then
             active_title=$(hyprctl activewindow -j 2>/dev/null | grep -o '"title": *"[^"]*"' | head -1 | cut -d'"' -f4)
             if [[ "$active_title" == *"Hyprland & Quickshell Settings"* ]]; then
                 # Already focused and active: toggle closed
-                pkill -f "qs -c settings" 2>/dev/null
+                pkill -u \"${UID:-$(id -u)}\" -f "qs -c settings" 2>/dev/null
                 exit 0
             else
                 # Already running but in background or unfocused: focus instantly (<5ms)

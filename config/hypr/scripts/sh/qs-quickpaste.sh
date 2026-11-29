@@ -26,7 +26,7 @@ start_daemon() {
 stop_daemon() {
     qs ipc -c quickpaste call quickpaste quit >/dev/null 2>&1 || true
     sleep 0.1
-    pkill -f '^(qs|quickshell) (-c|-p) .*quickpaste' >/dev/null 2>&1 || true
+    pkill -u \"${UID:-$(id -u)}\" -f '^(qs|quickshell) (-c|-p) .*quickpaste' >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in

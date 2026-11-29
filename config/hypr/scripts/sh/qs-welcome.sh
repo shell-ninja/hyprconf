@@ -25,10 +25,10 @@ if [[ ! -e "$HOME/.config/quickshell" && -d "$HOME/.hyprconf/quickshell" ]]; the
 fi
 
 # Single instance check
-if pgrep -f "qs -c welcome" >/dev/null 2>&1; then
+if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c welcome" >/dev/null 2>&1; then
     qs ipc -c welcome call welcome raise 2>/dev/null && exit 0
 fi
 
-pkill -f "qs -c welcome" 2>/dev/null
+pkill -u \"${UID:-$(id -u)}\" -f "qs -c welcome" 2>/dev/null
 sleep 0.05
 exec qs -c welcome "$@"

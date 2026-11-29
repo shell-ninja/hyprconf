@@ -72,9 +72,9 @@ stop_recording() {
         fi
         rm -f "$PID_FILE"
     fi
-    pkill -INT -x wf-recorder 2>/dev/null || true
-    pkill -INT -x wl-screenrec 2>/dev/null || true
-    pkill -INT -x gpu-screen-recorder 2>/dev/null || true
+    pkill -u \"${UID:-$(id -u)}\" -INT -x wf-recorder 2>/dev/null || true
+    pkill -u \"${UID:-$(id -u)}\" -INT -x wl-screenrec 2>/dev/null || true
+    pkill -u \"${UID:-$(id -u)}\" -INT -x gpu-screen-recorder 2>/dev/null || true
 
     local last_file=""
     if [[ -f "$STATE_FILE" ]]; then

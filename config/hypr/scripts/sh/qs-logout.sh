@@ -3,10 +3,10 @@
 
 # Dismiss active island dropdown/power menu if open
 dismiss_menus() {
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
+    if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c island" >/dev/null 2>&1; then
         qs ipc -c island call island collapse >/dev/null 2>&1 || true
     fi
-    if pgrep -f "qs -c bar" >/dev/null 2>&1; then
+    if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c bar" >/dev/null 2>&1; then
         qs ipc -c bar call bar closePower >/dev/null 2>&1 || true
     fi
 }

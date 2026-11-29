@@ -72,10 +72,33 @@ export GUM_SPIN_SPINNER="dot"
 export GUM_SPIN_SPINNER_FOREGROUND="#00e5ff"
 export GUM_SPIN_TITLE_FOREGROUND="#f8f8fc"
 
+_ui_char_len() {
+    LC_ALL=C.UTF-8 bash -c 'printf "%d" "${#1}"' _ "$1" 2>/dev/null || echo "${#1}"
+}
+
+_ui_box_line() {
+    local plain="$1"
+    local color="${2:-}"
+    local char_count pad
+    char_count="$(_ui_char_len "$plain")"
+    pad=$(( 60 - char_count ))
+    (( pad < 0 )) && pad=0
+    if [[ -n "$color" ]]; then
+        printf "  ${cyan}│${end}  ${color}%s${end}%*s${cyan}│${end}\n" "$plain" "$pad" ""
+    else
+        printf "  ${cyan}│${end}  %s%*s${cyan}│${end}\n" "$plain" "$pad" ""
+    fi
+}
+
 if command -v gum &> /dev/null; then
 display_text() {
     local ver_tag="v1.0.3"
     [[ -f "$dir/.version" ]] && ver_tag="$(tr -d '[:space:]' < "$dir/.version")"
+    local l1='   __ __                            ___ '
+    local l2='  / // /_ _____  ___________  ___  / _/ '
+    local l3=' / _  / // / _ \/ __/ __/ _ \/ _ \/ _/  '
+    local l4='/_//_/\_, / .__/_/  \__/\___/_//_/_/    '
+    local l5='     /___/_/                            '
     gum style \
         --border rounded \
         --border-foreground "#00e5ff" \
@@ -84,27 +107,31 @@ display_text() {
         --width 64 \
         --margin "1" \
         --padding "1 2" \
-"
-   __ __                            ___
-  / // /_ _____  ___________  ___  / _/
- / _  / // / _ \/ __/ __/ _ \/ _ \/ _/ 
-/_//_/\_, / .__/_/  \__/\___/_//_/_/   
-     /___/_/   OBSIDIAN SHELL • ${ver_tag}
-"
+        "$l1" "$l2" "$l3" "$l4" "$l5" "" "HYPRCONF STUDIO  •  Pure Quickshell Wayland  •  ${ver_tag}"
 }
 else
 display_text() {
     local ver_tag="v1.0.3"
     [[ -f "$dir/.version" ]] && ver_tag="$(tr -d '[:space:]' < "$dir/.version")"
+    local l1='          __ __                            ___ '
+    local l2='         / // /_ _____  ___________  ___  / _/ '
+    local l3='        / _  / // / _ \/ __/ __/ _ \/ _ \/ _/  '
+    local l4='       /_//_/\_, / .__/_/  \__/\___/_//_/_/    '
+    local l5='            /___/_/                            '
+    local sub="  HYPRCONF STUDIO  •  Pure Quickshell Wayland  •  ${ver_tag}"
+    local sub_pad=$(( 60 - $(_ui_char_len "$sub") ))
+    (( sub_pad < 0 )) && sub_pad=0
     printf "\n"
     printf "  ${cyan}╭──────────────────────────────────────────────────────────────╮${end}\n"
-    printf "  ${cyan}│${end}                                                              ${cyan}│${end}\n"
-    printf "  ${cyan}│${end}     ${sky}__ __                            ___${end}                     ${cyan}│${end}\n"
-    printf "  ${cyan}│${end}    ${sky}/ // /_ _____  ___________  ___  / _/${end}                     ${cyan}│${end}\n"
-    printf "  ${cyan}│${end}   ${sky}/ _  / // / _ \/ __/ __/ _ \/ _ \/ _/${end}                      ${cyan}│${end}\n"
-    printf "  ${cyan}│${end}  ${sky}/_//_/\\_, / .__/_/  \\__/\\___/_//_/_/${end}                       ${cyan}│${end}\n"
-    printf "  ${cyan}│${end}       ${sky}/___/_/${end}                                                ${cyan}│${end}\n"
-    printf "  ${cyan}│${end}    ${white}${bold}HYPRCONF STUDIO${end}  ${muted}•  Pure Quickshell Wayland  •  %s${end}    ${cyan}│${end}\n" "$ver_tag"
+    _ui_box_line ""
+    _ui_box_line "$l1" "$sky"
+    _ui_box_line "$l2" "$sky"
+    _ui_box_line "$l3" "$sky"
+    _ui_box_line "$l4" "$sky"
+    _ui_box_line "$l5" "$sky"
+    _ui_box_line ""
+    printf "  ${cyan}│${end}    ${white}${bold}%s${end}  ${muted}•  Pure Quickshell Wayland  •  %s${end}%*s${cyan}│${end}\n" \
+        "HYPRCONF STUDIO" "$ver_tag" "$sub_pad" ""
     printf "  ${cyan}╰──────────────────────────────────────────────────────────────╯${end}\n\n"
 }
 fi
@@ -764,11 +791,30 @@ if [[ -d "$bar_dir" && -d "$island_dir" ]]; then
     fi
 fi
 
-for sub in "$island_dir" "$launcher_dir" "$launcher_theme_dir" "$settings_dir" "$widgets_dir" "$lockscreen_dir" "$dock_dir" "$bar_dir" "$sidebar_dir" "$updater_dir" "$welcome_dir"; do
+for sub in \
+    "$island_dir" "$launcher_dir" "$launcher_theme_dir" "$settings_dir" \
+    "$widgets_dir" "$lockscreen_dir" "$dock_dir" "$bar_dir" \
+    "$sidebar_dir" "$updater_dir" "$welcome_dir" \
+    "$HOME/.hyprconf/quickshell/screenshot" "$HOME/.hyprconf/quickshell/switcher" \
+    "$HOME/.hyprconf/quickshell/wallpaper" "$HOME/.hyprconf/quickshell/emoji" \
+    "$HOME/.hyprconf/quickshell/keybinds"; do
     [[ -d "$sub" ]] || continue
     [[ ! -e "$sub/Theme.qml" || ( -L "$sub/Theme.qml" && "$(readlink "$sub/Theme.qml")" =~ /home/ ) ]] && ln -sfn "../Theme.qml" "$sub/Theme.qml"
     [[ ! -e "$sub/colors.json" || ( -L "$sub/colors.json" && "$(readlink "$sub/colors.json")" =~ /home/ ) ]] && ln -sfn "../colors.json" "$sub/colors.json"
 done
+
+screenshot_dir="$HOME/.hyprconf/quickshell/screenshot"
+if [[ -d "$screenshot_dir" && -d "$island_dir" ]]; then
+    target="$screenshot_dir/ScreenshotView.qml"
+    if [[ ! -e "$target" || ( -L "$target" && "$(readlink "$target")" =~ /home/ ) ]]; then
+        ln -sfn "../island/ScreenshotView.qml" "$target"
+    fi
+    target_fx="$screenshot_dir/effects_mod"
+    if [[ ! -e "$target_fx" || ( -L "$target_fx" && "$(readlink "$target_fx")" =~ /home/ ) ]]; then
+        ln -sfn "../effects" "$target_fx"
+    fi
+fi
+mkdir -p "$HOME/Pictures/Screenshots"
 
 if [[ -f "$settings_dir/qmldir" ]]; then
     grep -q "DockSection" "$settings_dir/qmldir" || echo "DockSection 1.0 DockSection.qml" >> "$settings_dir/qmldir"
@@ -1499,11 +1545,12 @@ step_done
 
 log_msg "Script execution completed successfully."
 printf "\n"
+steps_summary=$(printf "Steps completed: %02d  •  Log: Logs/dotfiles.log" "$step_num")
 printf "  ${cyan}╭──────────────────────────────────────────────────────────────╮${end}\n"
-printf "  ${cyan}│${end}  ${green}${bold}✓ HYPRCONF DEPLOYMENT COMPLETE${end}                             ${cyan}│${end}\n"
-printf "  ${cyan}│${end}  ${muted}Steps completed: %02d  •  Log: Logs/dotfiles.log${end}              ${cyan}│${end}\n" "$step_num"
-printf "  ${cyan}│${end}  ${white}Log out & back in to launch Hyprland (Hyprconf).${end}            ${cyan}│${end}\n"
-printf "  ${cyan}│${end}  ${sky}Press Super+S anytime for Settings & Fastfetch Studio.${end}      ${cyan}│${end}\n"
+_ui_box_line "✓ HYPRCONF DEPLOYMENT COMPLETE" "${green}${bold}"
+_ui_box_line "$steps_summary" "${muted}"
+_ui_box_line "Log out & back in to launch Hyprland (Hyprconf)." "${white}"
+_ui_box_line "Press Super+S anytime for Settings & Fastfetch Studio." "${sky}"
 printf "  ${cyan}╰──────────────────────────────────────────────────────────────╯${end}\n\n"
 
 # === ___ Script Ends Here ___ === #

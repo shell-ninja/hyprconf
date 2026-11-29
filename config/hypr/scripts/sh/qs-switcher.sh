@@ -16,13 +16,13 @@ is_bar_mode=false
 
 if [[ -f "$bar_cfg" ]] && grep -q '"top_panel":\s*"bar"' "$bar_cfg" 2>/dev/null; then
     is_bar_mode=true
-elif pgrep -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -f "qs -c island" >/dev/null 2>&1; then
+elif pgrep -u \"${UID:-$(id -u)}\" -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -u \"${UID:-$(id -u)}\" -f "qs -c island" >/dev/null 2>&1; then
     is_bar_mode=true
 fi
 
 if [[ "$mode" == "--daemon" ]]; then
     if [[ "$is_bar_mode" == "true" ]]; then
-        if ! pgrep -f "qs -c switcher" >/dev/null 2>&1; then
+        if ! pgrep -u \"${UID:-$(id -u)}\" -f "qs -c switcher" >/dev/null 2>&1; then
             exec qs -c switcher -d
         fi
     fi
@@ -39,7 +39,7 @@ if [[ "$is_bar_mode" == "true" ]]; then
         rm -f "$SENTINEL"
         exec qs ipc -c switcher call switcher close 2>/dev/null || exit 0
     fi
-    if ! pgrep -f "qs -c switcher" >/dev/null 2>&1; then
+    if ! pgrep -u \"${UID:-$(id -u)}\" -f "qs -c switcher" >/dev/null 2>&1; then
         setsid -f qs -c switcher -d >/dev/null 2>&1
         sleep 0.35
     fi
@@ -67,7 +67,7 @@ else
         rm -f "$SENTINEL"
         exec qs ipc -c island call island closeSwitcher 2>/dev/null || exit 0
     fi
-    if ! pgrep -f "qs -c island" >/dev/null 2>&1; then
+    if ! pgrep -u \"${UID:-$(id -u)}\" -f "qs -c island" >/dev/null 2>&1; then
         setsid -f qs -c island -d >/dev/null 2>&1
         sleep 0.35
     fi
