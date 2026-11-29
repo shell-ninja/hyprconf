@@ -1282,12 +1282,20 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        spacing: 14
+                        spacing: 10 + (logoPreviewBox.pRight * 6)
                         visible: !ffRoot.previewCollapsed
 
-                        // Logo Preview Container
+                        // Logo Preview Container (tracks height & padding in real time)
                         Rectangle {
-                            Layout.preferredWidth: 180
+                            id: logoPreviewBox
+                            readonly property var logoCfg: (ffRoot.parsedObj && ffRoot.parsedObj.logo && typeof ffRoot.parsedObj.logo === "object") ? ffRoot.parsedObj.logo : ({})
+                            readonly property var logoPad: (logoCfg.padding && typeof logoCfg.padding === "object") ? logoCfg.padding : ({})
+                            readonly property int pTop: logoPad.top !== undefined ? Math.max(0, logoPad.top) : 0
+                            readonly property int pLeft: logoPad.left !== undefined ? Math.max(0, logoPad.left) : 0
+                            readonly property int pRight: logoPad.right !== undefined ? Math.max(0, logoPad.right) : 0
+                            readonly property int lHeightRows: logoCfg.height !== undefined ? Math.max(4, logoCfg.height) : 12
+
+                            Layout.preferredWidth: 184 + (pLeft + pRight) * 5
                             Layout.fillHeight: true
                             radius: 10
                             visible: ffRoot.previewLogoMode !== "none"
@@ -1296,15 +1304,22 @@ Item {
                             clip: true
 
                             Image {
-                                anchors.fill: parent; anchors.margins: 8
                                 visible: ffRoot.previewLogoMode === "image" && ffRoot.previewImageUrl.length > 0
                                 source: ffRoot.previewImageUrl
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
+                                x: 8 + logoPreviewBox.pLeft * 6
+                                y: 6 + logoPreviewBox.pTop * 8
+                                width: Math.max(36, logoPreviewBox.width - x - 8 - logoPreviewBox.pRight * 6)
+                                height: Math.max(32, Math.min(logoPreviewBox.height - y - 6, logoPreviewBox.lHeightRows * 10))
                             }
 
                             Flickable {
-                                anchors.fill: parent; anchors.margins: 8
+                                anchors.fill: parent
+                                anchors.topMargin: 6 + logoPreviewBox.pTop * 8
+                                anchors.leftMargin: 8 + logoPreviewBox.pLeft * 6
+                                anchors.rightMargin: 8 + logoPreviewBox.pRight * 6
+                                anchors.bottomMargin: 6
                                 visible: ffRoot.previewLogoMode === "ascii"
                                 contentWidth: ascPrevTxt.implicitWidth
                                 contentHeight: ascPrevTxt.implicitHeight
@@ -1319,7 +1334,12 @@ Item {
                             }
 
                             Column {
-                                anchors.centerIn: parent
+                                anchors.top: parent.top
+                                anchors.topMargin: Math.max(12, 8 + logoPreviewBox.pTop * 10)
+                                anchors.left: parent.left
+                                anchors.leftMargin: Math.max(8, 8 + logoPreviewBox.pLeft * 8)
+                                anchors.right: parent.right
+                                anchors.rightMargin: Math.max(8, 8 + logoPreviewBox.pRight * 8)
                                 spacing: 4
                                 visible: ffRoot.previewLogoMode === "distro"
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "DISTRO LOGO"; color: Theme.accent; font.family: "Outfit"; font.pixelSize: 10; font.weight: Font.Bold }
@@ -1327,6 +1347,25 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: (ffRoot.parsedObj && ffRoot.parsedObj.logo && ffRoot.parsedObj.logo.source) ? String(ffRoot.parsedObj.logo.source) : "auto"
                                     color: Theme.alpha(Theme.foreground, 0.70); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                                }
+                            }
+
+                            // Compact live geometry telemetry pill
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                anchors.right: parent.right
+                                anchors.margins: 5
+                                height: 15; radius: 5
+                                width: geoTxt.implicitWidth + 8
+                                color: Theme.alpha("#090a0e", 0.78)
+                                border.width: 1; border.color: Theme.alpha(Theme.accent, 0.22)
+                                Text {
+                                    id: geoTxt
+                                    anchors.centerIn: parent
+                                    text: (ffRoot.previewLogoMode === "image" ? ("H:" + logoPreviewBox.lHeightRows + "  ") : "") + "P:" + logoPreviewBox.pTop + "/" + logoPreviewBox.pLeft + "/" + logoPreviewBox.pRight
+                                    color: Theme.alpha(Theme.foreground, 0.70)
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 8
                                 }
                             }
                         }
@@ -1526,14 +1565,15 @@ Item {
                                         }
                                     }
 
-                                    // Height + Top/Left Padding Sliders
+                                    // Height + Padding Sliders (instant real-time preview)
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        spacing: 14
-                                        visible: ffRoot.getLogoMode() === "image"
+                                        spacing: 12
+                                        visible: ffRoot.getLogoMode() !== "none"
 
                                         ColumnLayout {
                                             Layout.fillWidth: true; spacing: 2
+                                            visible: ffRoot.getLogoMode() === "image"
                                             RowLayout {
                                                 Text { text: "Logo Height"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 11 }
                                                 Item { Layout.fillWidth: true }
@@ -1541,24 +1581,66 @@ Item {
                                             }
                                             ModernSlider {
                                                 id: logoHeightSlider; Layout.fillWidth: true
-                                                from: 4; to: 30
-                                                value: (ffRoot.parsedObj && ffRoot.parsedObj.logo && ffRoot.parsedObj.logo.height !== undefined) ? ffRoot.parsedObj.logo.height : 12
+                                                from: 4; to: 30; stepSize: 1
                                                 onMoved: ffRoot.setLogoField("height", Math.round(value))
+                                                Binding {
+                                                    target: logoHeightSlider; property: "value"; when: !logoHeightSlider.pressed
+                                                    value: (ffRoot.parsedObj && ffRoot.parsedObj.logo && ffRoot.parsedObj.logo.height !== undefined) ? ffRoot.parsedObj.logo.height : 12
+                                                }
                                             }
                                         }
 
                                         ColumnLayout {
                                             Layout.fillWidth: true; spacing: 2
                                             RowLayout {
-                                                Text { text: "Top Padding"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 11 }
+                                                Text { text: "Top Pad"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 11 }
                                                 Item { Layout.fillWidth: true }
                                                 Text { text: Math.round(logoTopSlider.value); color: Theme.accent; font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Bold }
                                             }
                                             ModernSlider {
                                                 id: logoTopSlider; Layout.fillWidth: true
-                                                from: 0; to: 8
-                                                value: (ffRoot.parsedObj && ffRoot.parsedObj.logo && ffRoot.parsedObj.logo.padding && ffRoot.parsedObj.logo.padding.top !== undefined) ? ffRoot.parsedObj.logo.padding.top : 1
+                                                from: 0; to: 10; stepSize: 1
                                                 onMoved: ffRoot.setLogoPadding("top", Math.round(value))
+                                                Binding {
+                                                    target: logoTopSlider; property: "value"; when: !logoTopSlider.pressed
+                                                    value: (ffRoot.parsedObj && ffRoot.parsedObj.logo && ffRoot.parsedObj.logo.padding && ffRoot.parsedObj.logo.padding.top !== undefined) ? ffRoot.parsedObj.logo.padding.top : 0
+                                                }
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 2
+                                            RowLayout {
+                                                Text { text: "Left Pad"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 11 }
+                                                Item { Layout.fillWidth: true }
+                                                Text { text: Math.round(logoLeftSlider.value); color: Theme.accent; font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Bold }
+                                            }
+                                            ModernSlider {
+                                                id: logoLeftSlider; Layout.fillWidth: true
+                                                from: 0; to: 10; stepSize: 1
+                                                onMoved: ffRoot.setLogoPadding("left", Math.round(value))
+                                                Binding {
+                                                    target: logoLeftSlider; property: "value"; when: !logoLeftSlider.pressed
+                                                    value: (ffRoot.parsedObj && ffRoot.parsedObj.logo && ffRoot.parsedObj.logo.padding && ffRoot.parsedObj.logo.padding.left !== undefined) ? ffRoot.parsedObj.logo.padding.left : 0
+                                                }
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 2
+                                            RowLayout {
+                                                Text { text: "Right Pad"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 11 }
+                                                Item { Layout.fillWidth: true }
+                                                Text { text: Math.round(logoRightSlider.value); color: Theme.accent; font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Bold }
+                                            }
+                                            ModernSlider {
+                                                id: logoRightSlider; Layout.fillWidth: true
+                                                from: 0; to: 10; stepSize: 1
+                                                onMoved: ffRoot.setLogoPadding("right", Math.round(value))
+                                                Binding {
+                                                    target: logoRightSlider; property: "value"; when: !logoRightSlider.pressed
+                                                    value: (ffRoot.parsedObj && ffRoot.parsedObj.logo && ffRoot.parsedObj.logo.padding && ffRoot.parsedObj.logo.padding.right !== undefined) ? ffRoot.parsedObj.logo.padding.right : 0
+                                                }
                                             }
                                         }
                                     }
