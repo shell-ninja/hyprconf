@@ -54,7 +54,9 @@ Scope {
                 audio_visualizer: { x: 0.50, y: 0.72, scale: 1.0, preset: "bottom-center" },
                 weather: { x: 0.50, y: 0.84, scale: 1.0, preset: "custom" },
                 media_player: { x: 0.25, y: 0.88, scale: 1.0, preset: "bottom-left" },
-                system_stats: { x: 0.50, y: 0.92, scale: 1.0, preset: "bottom-center" }
+                system_stats: { x: 0.50, y: 0.92, scale: 1.0, preset: "bottom-center" },
+                power_controls: { x: 0.91, y: 0.07, scale: 1.0, preset: "top-right" },
+                status_pill: { x: 0.14, y: 0.92, scale: 1.0, preset: "bottom-left" }
             },
             clock: {
                 enabled: true,
@@ -70,6 +72,7 @@ Scope {
             },
             avatar: {
                 enabled: true,
+                theme: "celestial",
                 size: 116,
                 breathing_enabled: true,
                 orbit_satellites_enabled: true,
@@ -84,12 +87,31 @@ Scope {
                 input_field: true,
                 audio_visualizer: true,
                 media_player: false,
+                media_always_show: false,
                 custom_quote: false,
                 quote_text: "Crafting the digital realm.",
                 system_stats: true,
                 weather_widget: true,
                 weather_city: "",
-                weather_country: ""
+                weather_country: "",
+                power_controls: false,
+                status_pill: false
+            },
+            media_player_style: {
+                layout: "controller",
+                show_album_art: true,
+                show_controls: true,
+                show_when_paused: true
+            },
+            power_controls_style: {
+                layout: "pill",
+                safety_confirm: true,
+                show_labels: false
+            },
+            status_pill_style: {
+                show_battery: true,
+                show_network: true,
+                show_uptime: false
             },
             stats: {
                 show_uptime: true,
@@ -115,7 +137,9 @@ Scope {
                 audio_visualizer: true,
                 weather: true,
                 media_player: true,
-                system_stats: true
+                system_stats: true,
+                power_controls: true,
+                status_pill: true
             }
         }
     }
@@ -284,6 +308,9 @@ Scope {
                         var base = root.getDefaultConfig()
                         root.mergeConfig(base, parsed)
                         root.cfg = base
+                        Qt.callLater(function() {
+                            if (typeof glassCapture !== "undefined") glassCapture.scheduleUpdate()
+                        })
                     } catch(e) {
                         console.log("[lockscreen] Failed to parse config JSON:", e)
                     }
@@ -481,6 +508,54 @@ Scope {
     readonly property string musicSvg: svgUrl(
         '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
         '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' +
+        '</svg>'
+    )
+
+    readonly property string prevTrackSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/>' +
+        '</svg>'
+    )
+
+    readonly property string nextTrackSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>' +
+        '</svg>'
+    )
+
+    readonly property string playTrackSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' + Theme.on_primary + '" stroke="' + Theme.on_primary + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+        '<polygon points="6 4 20 12 6 20 6 4"/>' +
+        '</svg>'
+    )
+
+    readonly property string pauseTrackSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' + Theme.on_primary + '" stroke="' + Theme.on_primary + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+        '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>' +
+        '</svg>'
+    )
+
+    readonly property string suspendSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' +
+        '</svg>'
+    )
+
+    readonly property string wifiSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>' +
+        '</svg>'
+    )
+
+    readonly property string wifiOffSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><line x1="2" y1="2" x2="22" y2="22"/>' +
+        '</svg>'
+    )
+
+    readonly property string batterySvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/>' +
         '</svg>'
     )
 
@@ -791,18 +866,21 @@ Scope {
                                         glassCapture.scheduleUpdate()
                                     }
                                 }
+                                onScaleChanged: glassCapture.scheduleUpdate()
 
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     readonly property real blurVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.blur !== undefined) ? root.cfg.backdrop.blur : 0.0
                                     readonly property real dimVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.dimming !== undefined) ? root.cfg.backdrop.dimming : 0.0
 
-                                    blurEnabled: Theme.hyprBlurEnabled && blurVal > 0.001
+                                    blurEnabled: blurVal > 0.001
                                     blur: blurVal * root.islandProgress
                                     blurMax: 32
                                     brightness: -dimVal
                                     saturation: 0.0
                                     contrast: 0.0
+                                    onBlurChanged: glassCapture.scheduleUpdate()
+                                    onBrightnessChanged: glassCapture.scheduleUpdate()
                                 }
                             }
 
@@ -1468,12 +1546,15 @@ Scope {
                         }
                     }
 
-                    // 2a. User Avatar Module (Continuous Breathing, Glowing Halo & Celestial Orbit)
+                    // 2a. User Avatar Module (5 Selectable Avatar Themes + Reactive Animations)
                     Item {
                         id: userAvatarModule
                         readonly property real baseSize: (root.cfg && root.cfg.avatar && root.cfg.avatar.size) ? root.cfg.avatar.size : 116
-                        width: baseSize + 40
-                        height: baseSize + 40
+                        readonly property string avTheme: (root.cfg && root.cfg.avatar && root.cfg.avatar.theme) ? root.cfg.avatar.theme : "celestial"
+                        readonly property bool avShowBg: !(root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.user_avatar === false)
+                        readonly property color stateAccent: root.authError ? Theme.error : (root.verifying ? Theme.secondary : Theme.accent)
+                        width: baseSize + 52
+                        height: baseSize + 52
                         x: modulesContainer.getModuleX("user_avatar", 0.50, width)
                         y: modulesContainer.getModuleY("user_avatar", 0.38, height)
                         scale: modulesContainer.getModuleScale("user_avatar", 1.0)
@@ -1484,19 +1565,19 @@ Scope {
                         Item {
                             id: avatarSection
                             anchors.centerIn: parent
-                            width: userAvatarModule.baseSize + 40
-                            height: userAvatarModule.baseSize + 40
+                            width: userAvatarModule.baseSize + 52
+                            height: userAvatarModule.baseSize + 52
                             scale: (0.88 + root.entranceProgress * 0.12) * (avatarHoverArea.containsMouse ? 1.04 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
 
-                            // Layer 1: Ethereal Aurora Bloom (Breathing Glow Halo)
+                            // Layer 1: Ethereal Aurora Bloom (Shared subtle backing glow when enabled)
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: userAvatarModule.baseSize + 20 + (root.ringGlowPulse * 20)
-                                height: userAvatarModule.baseSize + 20 + (root.ringGlowPulse * 20)
-                                radius: width / 2
+                                width: userAvatarModule.baseSize + (userAvatarModule.avTheme === "pulse_wave" ? 30 : 20) + (root.ringGlowPulse * 20)
+                                height: width
+                                radius: userAvatarModule.avTheme === "monolith" ? 30 : width / 2
                                 visible: (root.cfg && root.cfg.avatar) ? root.cfg.avatar.glow_enabled : true
-                                opacity: 0.35 + (root.ringGlowPulse * 0.35)
+                                opacity: userAvatarModule.avTheme === "monolith" ? (0.20 + root.ringGlowPulse * 0.18) : (0.32 + root.ringGlowPulse * 0.30)
                                 color: root.authError
                                     ? Theme.alpha(Theme.error, 0.35 + root.errorFlash * 0.30)
                                     : (root.verifying ? Theme.secondary : Theme.accent)
@@ -1508,7 +1589,7 @@ Scope {
                                 anchors.centerIn: parent
                                 width: userAvatarModule.baseSize + 16
                                 height: userAvatarModule.baseSize + 16
-                                radius: width / 2
+                                radius: userAvatarModule.avTheme === "monolith" ? 26 : width / 2
                                 scale: root.avatarRippleScale
                                 opacity: root.avatarRippleOpacity
                                 color: "transparent"
@@ -1528,22 +1609,21 @@ Scope {
                                 border.color: Theme.accent
                             }
 
-                            // Layer 3: Rotating Celestial Orbit Ring with Dual Plasma Satellites
+                            // Theme Variant A: Celestial Orbit Satellites
                             Item {
                                 anchors.centerIn: parent
                                 width: userAvatarModule.baseSize + 24
                                 height: userAvatarModule.baseSize + 24
-                                visible: (root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled : true
+                                visible: userAvatarModule.avTheme === "celestial" && ((root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled : true)
 
                                 RotationAnimation on rotation {
                                     from: 0
                                     to: 360
                                     duration: root.verifying ? 1000 : (avatarHoverArea.containsMouse ? 2800 : 6500)
                                     loops: Animation.Infinite
-                                    running: Boolean(root.cfg && root.cfg.avatar && root.cfg.avatar.orbit_satellites_enabled)
+                                    running: visible
                                 }
 
-                                // Concentric Orbit Guide Ring
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: width / 2
@@ -1555,45 +1635,179 @@ Scope {
                                     Behavior on border.color { ColorAnimation { duration: 200 } }
                                 }
 
-                                // Satellite 1 (North Pole)
                                 Rectangle {
-                                    width: 8
-                                    height: 8
-                                    radius: 4
+                                    width: 8; height: 8; radius: 4
                                     x: (parent.width - width) / 2
                                     y: -height / 2
                                     color: root.authError ? Theme.error : Theme.accent
-                                    border.width: 1.5
-                                    border.color: "#ffffff"
+                                    border.width: 1.5; border.color: "#ffffff"
                                 }
 
-                                // Satellite 2 (South Pole)
                                 Rectangle {
-                                    width: 6
-                                    height: 6
-                                    radius: 3
+                                    width: 6; height: 6; radius: 3
                                     x: (parent.width - width) / 2
                                     y: parent.height - height / 2
                                     color: root.authError ? Theme.error : Theme.secondary
-                                    border.width: 1
-                                    border.color: "#ffffff"
+                                    border.width: 1; border.color: "#ffffff"
                                 }
                             }
 
-                            // Layer 4: Outer Concentric Glass Ring
+                            // Theme Variant B: Cyber HUD Tactical Reticle
+                            Item {
+                                anchors.centerIn: parent
+                                width: userAvatarModule.baseSize + 36
+                                height: userAvatarModule.baseSize + 36
+                                visible: userAvatarModule.avTheme === "cyber_hud"
+
+                                Canvas {
+                                    id: cyberOuterArc
+                                    anchors.fill: parent
+                                    readonly property color arcColor: userAvatarModule.stateAccent
+                                    onArcColorChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    RotationAnimation on rotation {
+                                        from: 0; to: 360
+                                        duration: root.verifying ? 1400 : 9000
+                                        loops: Animation.Infinite
+                                        running: userAvatarModule.visible && userAvatarModule.avTheme === "cyber_hud" && ((root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled !== false : true)
+                                    }
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        var cx = width / 2, cy = height / 2, r = width / 2 - 4
+                                        ctx.strokeStyle = arcColor
+                                        ctx.lineWidth = 2.0
+                                        ctx.lineCap = "round"
+                                        for (var i = 0; i < 4; i++) {
+                                            var a0 = i * (Math.PI / 2) + 0.16
+                                            ctx.beginPath()
+                                            ctx.arc(cx, cy, r, a0, a0 + 0.92)
+                                            ctx.stroke()
+                                        }
+                                    }
+                                }
+
+                                Canvas {
+                                    id: cyberInnerTicks
+                                    anchors.centerIn: parent
+                                    width: userAvatarModule.baseSize + 20
+                                    height: userAvatarModule.baseSize + 20
+                                    readonly property color tickColor: Theme.alpha(userAvatarModule.stateAccent, 0.55)
+                                    onTickColorChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    RotationAnimation on rotation {
+                                        from: 360; to: 0
+                                        duration: root.verifying ? 1800 : 14000
+                                        loops: Animation.Infinite
+                                        running: userAvatarModule.visible && userAvatarModule.avTheme === "cyber_hud" && ((root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled !== false : true)
+                                    }
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        var cx = width / 2, cy = height / 2, r = width / 2 - 2
+                                        ctx.strokeStyle = tickColor
+                                        ctx.lineWidth = 1.4
+                                        for (var i = 0; i < 24; i++) {
+                                            var ang = i * (Math.PI * 2 / 24)
+                                            var len = (i % 6 === 0) ? 6 : 3
+                                            ctx.beginPath()
+                                            ctx.moveTo(cx + Math.cos(ang) * (r - len), cy + Math.sin(ang) * (r - len))
+                                            ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r)
+                                            ctx.stroke()
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Theme Variant C: Prism Hexagon Geometric Frame
+                            Item {
+                                anchors.centerIn: parent
+                                width: userAvatarModule.baseSize + 34
+                                height: userAvatarModule.baseSize + 34
+                                visible: userAvatarModule.avTheme === "prism_hex"
+
+                                Canvas {
+                                    id: prismHexCanvas
+                                    anchors.fill: parent
+                                    readonly property color hexColor: userAvatarModule.stateAccent
+                                    onHexColorChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    RotationAnimation on rotation {
+                                        from: 0; to: 360
+                                        duration: root.verifying ? 2000 : 18000
+                                        loops: Animation.Infinite
+                                        running: userAvatarModule.visible && userAvatarModule.avTheme === "prism_hex" && ((root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled !== false : true)
+                                    }
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        var cx = width / 2, cy = height / 2, r = width / 2 - 4
+                                        ctx.strokeStyle = hexColor
+                                        ctx.lineWidth = 2.0
+                                        ctx.beginPath()
+                                        for (var i = 0; i < 6; i++) {
+                                            var a = i * Math.PI / 3 - Math.PI / 2
+                                            var px = cx + Math.cos(a) * r
+                                            var py = cy + Math.sin(a) * r
+                                            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py)
+                                        }
+                                        ctx.closePath()
+                                        ctx.stroke()
+                                    }
+                                }
+                            }
+
+                            // Theme Variant D: Pulse Wave Sonar Rings
+                            Item {
+                                anchors.centerIn: parent
+                                width: userAvatarModule.baseSize + 44
+                                height: userAvatarModule.baseSize + 44
+                                visible: userAvatarModule.avTheme === "pulse_wave"
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: userAvatarModule.baseSize + 18 + root.ringGlowPulse * 14
+                                    height: width
+                                    radius: width / 2
+                                    color: "transparent"
+                                    border.width: 1.5
+                                    border.color: Theme.alpha(userAvatarModule.stateAccent, 0.55 - root.ringGlowPulse * 0.25)
+                                }
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: userAvatarModule.baseSize + 32 + root.ringGlowPulse * 18
+                                    height: width
+                                    radius: width / 2
+                                    color: "transparent"
+                                    border.width: 1.0
+                                    border.color: Theme.alpha(userAvatarModule.stateAccent, 0.30 - root.ringGlowPulse * 0.20)
+                                }
+                            }
+
+                            // Layer 4: Outer Concentric Frame / Monolith Card Bezel
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: userAvatarModule.baseSize + 14
-                                height: userAvatarModule.baseSize + 14
-                                radius: width / 2
-                                color: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.user_avatar === false)
+                                width: userAvatarModule.avTheme === "monolith" ? (userAvatarModule.baseSize + 22) : (userAvatarModule.baseSize + 14)
+                                height: width
+                                radius: userAvatarModule.avTheme === "monolith" ? 26 : width / 2
+                                color: !userAvatarModule.avShowBg
                                     ? "transparent"
-                                    : Theme.alpha(Theme.surface, 0.40)
-                                border.width: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.user_avatar === false) ? 0 : 1.5
+                                    : (userAvatarModule.avTheme === "monolith" ? Theme.alpha(Theme.surface, 0.72) : Theme.alpha(Theme.surface, 0.40))
+                                border.width: !userAvatarModule.avShowBg ? 0 : (userAvatarModule.avTheme === "monolith" ? 1.5 : 1.5)
                                 border.color: root.authError
                                     ? Theme.alpha(Theme.error, 0.80)
-                                    : (root.verifying ? Theme.alpha(Theme.accent, 0.90) : Theme.alpha(Theme.accent, 0.50))
+                                    : (root.verifying ? Theme.alpha(Theme.accent, 0.90) : Theme.alpha(Theme.accent, userAvatarModule.avTheme === "monolith" ? 0.42 : 0.50))
                                 Behavior on border.color { ColorAnimation { duration: 200 } }
+
+                                // Monolith corner status indicator dot
+                                Rectangle {
+                                    visible: userAvatarModule.avTheme === "monolith"
+                                    width: 7; height: 7; radius: 3.5
+                                    anchors.top: parent.top; anchors.right: parent.right
+                                    anchors.topMargin: 8; anchors.rightMargin: 8
+                                    color: userAvatarModule.stateAccent
+                                }
                             }
 
                             // Layer 5: Inner Circular Avatar Container with Breathing Zoom
@@ -1829,7 +2043,7 @@ Scope {
                         readonly property real inW: (inStyle.width !== undefined ? inStyle.width : 380)
                         readonly property real inH: (inStyle.height !== undefined ? inStyle.height : 52)
                         readonly property real inRad: (inStyle.radius !== undefined ? inStyle.radius : 26)
-                        readonly property real inOp: Theme.hyprBlurEnabled ? ((inStyle.glass_opacity !== undefined ? inStyle.glass_opacity : 0.40) * Theme.hyprOpacity) : Theme.hyprOpacity
+                        readonly property real inOp: (inStyle.glass_opacity !== undefined ? inStyle.glass_opacity : 0.34)
                         readonly property bool inIcon: (inStyle.show_icon !== false)
                         readonly property bool inAccentBorder: (inStyle.border_accent !== false)
 
@@ -1843,6 +2057,9 @@ Scope {
 
                         onXChanged: glassCapture.scheduleUpdate()
                         onYChanged: glassCapture.scheduleUpdate()
+                        onWidthChanged: glassCapture.scheduleUpdate()
+                        onHeightChanged: glassCapture.scheduleUpdate()
+                        onScaleChanged: glassCapture.scheduleUpdate()
 
                         // Clear Optical iOS Liquid Glass Capsule
                         Item {
@@ -1851,9 +2068,6 @@ Scope {
                             height: inputFieldModule.inH
                             anchors.top: parent.top
                             anchors.horizontalCenter: parent.horizontalCenter
-
-                            onXChanged: glassCapture.scheduleUpdate()
-                            onYChanged: glassCapture.scheduleUpdate()
 
                             transform: [
                                 Scale {
@@ -1870,18 +2084,24 @@ Scope {
                                 sourceItem: backdrop
                                 anchors.fill: parent
                                 visible: false
-                                live: false
+                                live: root.islandEntranceProgress < 0.999 || Math.abs(wallpaperImage.scale - 1.0) > 0.002
                                 hideSource: false
+                                onLiveChanged: {
+                                    if (!live) scheduleUpdate()
+                                }
                                 sourceRect: {
-                                    var p = pillWrapper.mapToItem(backdrop, 0, 0)
-                                    var insetX = pillWrapper.width * 0.05
-                                    var insetY = pillWrapper.height * 0.10
-                                    return Qt.rect(
-                                        p.x + insetX,
-                                        p.y + insetY,
-                                        pillWrapper.width - insetX * 2,
-                                        pillWrapper.height - insetY * 2
-                                    )
+                                    var sc = inputFieldModule.scale || 1.0
+                                    var modCenterX = inputFieldModule.x + inputFieldModule.width * 0.5
+                                    var modCenterY = inputFieldModule.y + inputFieldModule.height * 0.5
+                                    var w = pillWrapper.width * sc
+                                    var h = pillWrapper.height * sc
+                                    var rx = modCenterX - w * 0.5
+                                    var ry = modCenterY + (inputFieldModule.y - modCenterY) * sc
+                                    var bw = backdrop.width > 0 ? backdrop.width : root.screenW
+                                    var bh = backdrop.height > 0 ? backdrop.height : root.screenH
+                                    rx = Math.max(0, Math.min(Math.max(0, bw - w), rx))
+                                    ry = Math.max(0, Math.min(Math.max(0, bh - h), ry))
+                                    return Qt.rect(rx, ry, Math.max(1, w), Math.max(1, h))
                                 }
                             }
 
@@ -1903,12 +2123,12 @@ Scope {
                                 anchors.fill: parent
                                 source: glassCapture
                                 autoPaddingEnabled: false
-                                blurEnabled: Theme.hyprBlurEnabled
-                                blurMax: 24
-                                blur: 0.35
-                                saturation: 0.55
-                                contrast: 0.20
-                                brightness: 0.08
+                                blurEnabled: true
+                                blurMax: 28
+                                blur: 0.48
+                                saturation: 0.45
+                                contrast: 0.12
+                                brightness: -0.04
                                 maskEnabled: true
                                 maskSource: pillMask
                                 maskThresholdMin: 0.5
@@ -1924,9 +2144,9 @@ Scope {
                                 color: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.input_field === false)
                                     ? "transparent"
                                     : (root.authError
-                                        ? Theme.alpha(Theme.error, 0.18 + root.errorFlash * 0.20)
+                                        ? Theme.alpha(Theme.error, 0.22 + root.errorFlash * 0.20)
                                         : (passwordField.activeFocus
-                                            ? Theme.alpha(Theme.accent, 0.12)
+                                            ? Theme.alpha(Theme.surface, Math.max(0.24, inputFieldModule.inOp * 0.85))
                                             : Theme.alpha(Theme.surface, inputFieldModule.inOp)))
                                 Behavior on color { ColorAnimation { duration: 150 } }
                             }
@@ -2357,68 +2577,397 @@ Scope {
                         }
                     }
 
-                    // 6. Media Player Widget Module
+                    // 6. Interactive Media Player Controller Module
                     Rectangle {
                         id: mediaModule
-                        width: 320
-                        height: 48
-                        radius: 24
-                        color: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.media_player === false)
-                            ? "transparent"
-                            : Theme.alpha(Theme.surface, 0.45)
-                        border.width: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.media_player === false) ? 0 : 1
+                        readonly property var mpStyle: (root.cfg && root.cfg.media_player_style) ? root.cfg.media_player_style : {}
+                        readonly property string mpLayout: mpStyle.layout || "controller"
+                        readonly property bool mpShowArt: mpStyle.show_album_art !== false
+                        readonly property bool mpShowControls: mpStyle.show_controls !== false
+                        readonly property bool mpShowPaused: mpStyle.show_when_paused !== false
+                        readonly property bool mpAlwaysShow: Boolean(root.cfg && root.cfg.modules && root.cfg.modules.media_always_show)
+                        readonly property bool mpShowBg: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.media_player !== false : true)
+                        readonly property bool mpHasPlayer: Boolean(root.activePlayer && root.activePlayer.trackTitle && root.activePlayer.trackTitle.trim().length > 0 && root.activePlayer.trackTitle !== "No Media Playing")
+                        readonly property string mpArtUrl: (root.activePlayer && root.activePlayer.trackArtUrl) ? root.activePlayer.trackArtUrl : ""
+
+                        width: mpLayout === "compact" ? 304 : (mpLayout === "card" ? 320 : 344)
+                        height: mpLayout === "compact" ? 50 : (mpLayout === "card" ? 102 : 66)
+                        radius: mpLayout === "card" ? 18 : (height / 2)
+                        color: mpShowBg ? Theme.alpha(Theme.surface, 0.52) : "transparent"
+                        border.width: mpShowBg ? 1 : 0
                         border.color: Theme.alpha(Theme.accent, 0.35)
                         x: modulesContainer.getModuleX("media_player", 0.25, width)
                         y: modulesContainer.getModuleY("media_player", 0.88, height)
                         scale: modulesContainer.getModuleScale("media_player", 1.0)
                         transformOrigin: Item.Center
-                        visible: Boolean(root.cfg && root.cfg.modules && root.cfg.modules.media_player && root.isMediaPlaying)
+                        visible: Boolean(
+                            root.cfg && root.cfg.modules && root.cfg.modules.media_player &&
+                            (root.isMediaPlaying || (mpHasPlayer && mpShowPaused) || mpAlwaysShow)
+                        )
 
-                        Row {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 10
+                        Column {
+                            anchors.fill: parent
+                            anchors.margins: mediaModule.mpLayout === "card" ? 12 : 9
+                            spacing: mediaModule.mpLayout === "card" ? 8 : 0
 
-                            Rectangle {
-                                width: 28
-                                height: 28
-                                radius: 14
-                                color: Theme.alpha(Theme.accent, 0.25)
-                                border.width: 1
-                                border.color: Theme.alpha(Theme.accent, 0.50)
+                            RowLayout {
+                                width: parent.width
+                                height: mediaModule.mpLayout === "card" ? 44 : parent.height
+                                spacing: 10
 
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 14
-                                    height: 14
-                                    source: root.musicSvg
-                                    sourceSize: Qt.size(28, 28)
+                                // Album Art / Music Icon
+                                Rectangle {
+                                    visible: mediaModule.mpShowArt
+                                    Layout.preferredWidth: mediaModule.mpLayout === "compact" ? 32 : 44
+                                    Layout.preferredHeight: mediaModule.mpLayout === "compact" ? 32 : 44
+                                    radius: mediaModule.mpLayout === "card" ? 10 : (width / 2)
+                                    color: Theme.alpha(Theme.accent, 0.20)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.48)
+                                    clip: true
+
+                                    Image {
+                                        id: mediaArtImg
+                                        anchors.fill: parent
+                                        source: mediaModule.mpArtUrl
+                                        fillMode: Image.PreserveAspectCrop
+                                        smooth: true
+                                        visible: source.toString().length > 0 && status === Image.Ready
+                                    }
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 16; height: 16
+                                        source: root.musicSvg
+                                        sourceSize: Qt.size(32, 32)
+                                        visible: !mediaArtImg.visible
+                                    }
+                                }
+
+                                // Track Title & Artist
+                                Column {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 1
+
+                                    Text {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: mediaModule.mpHasPlayer ? root.activeTrackTitle : "No Media Playing"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: mediaModule.mpLayout === "compact" ? 11 : 12
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: mediaModule.mpHasPlayer ? (root.activeTrackArtist + (root.isMediaPlaying ? "" : " • Paused")) : "Idle"
+                                        color: Theme.alpha(Theme.foreground, 0.65)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 10
+                                    }
+                                }
+
+                                // Inline Transport Controls (controller & compact layouts)
+                                Row {
+                                    visible: mediaModule.mpShowControls && mediaModule.mpLayout !== "card"
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 4
+
+                                    Rectangle {
+                                        width: 26; height: 26; radius: 13
+                                        color: mpPrevMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+                                        scale: mpPrevMouse.pressed ? 0.88 : 1.0
+                                        opacity: (root.activePlayer && root.activePlayer.canGoPrevious !== false) ? 1.0 : 0.40
+                                        Image { anchors.centerIn: parent; width: 12; height: 12; source: root.prevTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        MouseArea {
+                                            id: mpPrevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.previous()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 30; height: 30; radius: 15
+                                        color: Theme.accent
+                                        scale: mpPlayMouse.pressed ? 0.90 : (mpPlayMouse.containsMouse ? 1.07 : 1.0)
+                                        opacity: root.activePlayer ? 1.0 : 0.50
+                                        Behavior on scale { NumberAnimation { duration: 120 } }
+                                        Image {
+                                            anchors.centerIn: parent; width: 13; height: 13
+                                            source: root.isMediaPlaying ? root.pauseTrackSvg : root.playTrackSvg
+                                            sourceSize: Qt.size(26, 26)
+                                        }
+                                        MouseArea {
+                                            id: mpPlayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.togglePlaying()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 26; height: 26; radius: 13
+                                        color: mpNextMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+                                        scale: mpNextMouse.pressed ? 0.88 : 1.0
+                                        opacity: (root.activePlayer && root.activePlayer.canGoNext !== false) ? 1.0 : 0.40
+                                        Image { anchors.centerIn: parent; width: 12; height: 12; source: root.nextTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        MouseArea {
+                                            id: mpNextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.next()
+                                        }
+                                    }
                                 }
                             }
 
-                            Column {
+                            // Card Layout Bottom Control Strip
+                            RowLayout {
+                                visible: mediaModule.mpLayout === "card"
+                                width: parent.width
+                                height: 28
+
+                                Row {
+                                    spacing: 6
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Rectangle {
+                                        width: 6; height: 6; radius: 3
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: root.isMediaPlaying ? Theme.accent : Theme.alpha(Theme.foreground, 0.35)
+                                    }
+                                    Text {
+                                        text: root.isMediaPlaying ? "PLAYING" : (mediaModule.mpHasPlayer ? "PAUSED" : "IDLE")
+                                        color: Theme.alpha(Theme.foreground, 0.65)
+                                        font.family: "Outfit"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.0
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Row {
+                                    visible: mediaModule.mpShowControls
+                                    spacing: 6
+                                    Layout.alignment: Qt.AlignVCenter
+
+                                    Rectangle {
+                                        width: 26; height: 26; radius: 13
+                                        color: cardPrevMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+                                        Image { anchors.centerIn: parent; width: 12; height: 12; source: root.prevTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        MouseArea {
+                                            id: cardPrevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.previous()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 28; height: 28; radius: 14
+                                        color: Theme.accent
+                                        Image {
+                                            anchors.centerIn: parent; width: 12; height: 12
+                                            source: root.isMediaPlaying ? root.pauseTrackSvg : root.playTrackSvg
+                                            sourceSize: Qt.size(24, 24)
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.togglePlaying()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 26; height: 26; radius: 13
+                                        color: cardNextMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+                                        Image { anchors.centerIn: parent; width: 12; height: 12; source: root.nextTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        MouseArea {
+                                            id: cardNextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.next()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 7. Quick Power Controls Pill Module (Suspend / Reboot / Shutdown with Confirm)
+                    Rectangle {
+                        id: powerControlsModule
+                        readonly property var pwStyle: (root.cfg && root.cfg.power_controls_style) ? root.cfg.power_controls_style : {}
+                        readonly property string pwLayout: pwStyle.layout || "pill"
+                        readonly property bool pwConfirm: pwStyle.safety_confirm !== false
+                        readonly property bool pwLabels: Boolean(pwStyle.show_labels)
+                        readonly property bool pwShowBg: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.power_controls !== false : true)
+                        property string pendingAction: ""
+
+                        Timer {
+                            id: pwConfirmTimer
+                            interval: 2600
+                            repeat: false
+                            onTriggered: powerControlsModule.pendingAction = ""
+                        }
+
+                        function triggerPowerAction(actionKey, cmdArgs) {
+                            if (pwConfirm && pendingAction !== actionKey) {
+                                pendingAction = actionKey
+                                pwConfirmTimer.restart()
+                                return
+                            }
+                            pendingAction = ""
+                            pwConfirmTimer.stop()
+                            Quickshell.execDetached(cmdArgs)
+                        }
+
+                        width: pwRow.implicitWidth + 16
+                        height: 40
+                        radius: 20
+                        color: pwShowBg ? Theme.alpha(Theme.surface, 0.50) : "transparent"
+                        border.width: pwShowBg ? 1 : 0
+                        border.color: pendingAction.length > 0 ? Theme.error : Theme.alpha(Theme.accent, 0.35)
+                        x: modulesContainer.getModuleX("power_controls", 0.91, width)
+                        y: modulesContainer.getModuleY("power_controls", 0.07, height)
+                        scale: modulesContainer.getModuleScale("power_controls", 1.0)
+                        transformOrigin: Item.Center
+                        visible: Boolean(root.cfg && root.cfg.modules && root.cfg.modules.power_controls)
+
+                        Row {
+                            id: pwRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Repeater {
+                                model: [
+                                    { key: "suspend", label: "Sleep", icon: root.suspendSvg, cmd: ["systemctl", "suspend"] },
+                                    { key: "reboot", label: "Reboot", icon: root.restartSvg, cmd: ["systemctl", "reboot"] },
+                                    { key: "shutdown", label: "Power", icon: root.powerSvg, cmd: ["systemctl", "poweroff"] }
+                                ]
+
+                                Rectangle {
+                                    readonly property bool isArmed: powerControlsModule.pendingAction === modelData.key
+                                    readonly property bool showText: isArmed || powerControlsModule.pwLabels
+                                    height: 28
+                                    radius: 14
+                                    width: showText ? (pwBtnInner.implicitWidth + 14) : 28
+                                    color: isArmed
+                                        ? Theme.alpha(Theme.error, 0.32)
+                                        : (pwBtnMouse.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.background, 0.35))
+                                    border.width: 1
+                                    border.color: isArmed ? Theme.error : (pwBtnMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.14))
+                                    Behavior on width { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+                                    Row {
+                                        id: pwBtnInner
+                                        anchors.centerIn: parent
+                                        spacing: 5
+                                        Image {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 13; height: 13
+                                            source: modelData.icon
+                                            sourceSize: Qt.size(26, 26)
+                                        }
+                                        Text {
+                                            visible: isArmed || powerControlsModule.pwLabels
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: isArmed ? ("Confirm " + modelData.label + "?") : modelData.label
+                                            color: isArmed ? Theme.error : Theme.foreground
+                                            font.family: "Outfit"; font.pixelSize: 10; font.weight: Font.DemiBold
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: pwBtnMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: powerControlsModule.triggerPowerAction(modelData.key, modelData.cmd)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 8. Connectivity & Power Status Pill Module
+                    Rectangle {
+                        id: statusPillModule
+                        readonly property var stStyle: (root.cfg && root.cfg.status_pill_style) ? root.cfg.status_pill_style : {}
+                        readonly property bool stBat: stStyle.show_battery !== false
+                        readonly property bool stNet: stStyle.show_network !== false
+                        readonly property bool stUp: Boolean(stStyle.show_uptime)
+                        readonly property bool stShowBg: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.status_pill !== false : true)
+                        readonly property var sd: root.sysStatsData
+                        readonly property int batPct: (sd && sd.battery_pct !== undefined) ? sd.battery_pct : -1
+                        readonly property bool isOnline: Boolean(sd && sd.net_online)
+                        readonly property string netKind: (sd && sd.net_type) ? sd.net_type : "offline"
+
+                        width: Math.max(120, stRow.implicitWidth + 24)
+                        height: 34
+                        radius: 17
+                        color: stShowBg ? Theme.alpha(Theme.surface, 0.48) : "transparent"
+                        border.width: stShowBg ? 1 : 0
+                        border.color: Theme.alpha(Theme.accent, 0.32)
+                        x: modulesContainer.getModuleX("status_pill", 0.14, width)
+                        y: modulesContainer.getModuleY("status_pill", 0.92, height)
+                        scale: modulesContainer.getModuleScale("status_pill", 1.0)
+                        transformOrigin: Item.Center
+                        visible: Boolean(root.cfg && root.cfg.modules && root.cfg.modules.status_pill)
+
+                        Row {
+                            id: stRow
+                            anchors.centerIn: parent
+                            spacing: 12
+
+                            Row {
+                                visible: statusPillModule.stNet
+                                spacing: 5
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 2
-
+                                Image {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 13; height: 13
+                                    source: statusPillModule.isOnline ? root.wifiSvg : root.wifiOffSvg
+                                    sourceSize: Qt.size(26, 26)
+                                }
                                 Text {
-                                    width: 250
-                                    elide: Text.ElideRight
-                                    text: root.activeTrackTitle
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: statusPillModule.isOnline
+                                        ? (statusPillModule.netKind === "wifi" ? "Wi-Fi" : "Ethernet")
+                                        : "Offline"
+                                    color: statusPillModule.isOnline ? Theme.foreground : Theme.alpha(Theme.foreground, 0.55)
+                                    font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium
+                                }
+                            }
+
+                            Rectangle {
+                                visible: statusPillModule.stNet && (statusPillModule.stBat && statusPillModule.batPct >= 0 || statusPillModule.stUp)
+                                width: 1; height: 12; color: Theme.alpha(Theme.foreground, 0.18)
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Row {
+                                visible: statusPillModule.stBat && statusPillModule.batPct >= 0
+                                spacing: 5
+                                anchors.verticalCenter: parent.verticalCenter
+                                Image {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 14; height: 14
+                                    source: root.batterySvg
+                                    sourceSize: Qt.size(28, 28)
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: statusPillModule.batPct + "%" + (statusPillModule.sd && statusPillModule.sd.battery_status === "Charging" ? "+" : "")
                                     color: Theme.foreground
-                                    font.family: "Outfit"
-                                    font.pixelSize: 12
-                                    font.weight: Font.DemiBold
+                                    font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium
                                 }
+                            }
 
-                                Text {
-                                    width: 250
-                                    elide: Text.ElideRight
-                                    text: root.activeTrackArtist
-                                    color: Theme.alpha(Theme.foreground, 0.65)
-                                    font.family: "Outfit"
-                                    font.pixelSize: 10
-                                }
+                            Rectangle {
+                                visible: statusPillModule.stBat && statusPillModule.batPct >= 0 && statusPillModule.stUp
+                                width: 1; height: 12; color: Theme.alpha(Theme.foreground, 0.18)
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                visible: statusPillModule.stUp
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Up " + (statusPillModule.sd && statusPillModule.sd.uptime ? statusPillModule.sd.uptime : "1h 12m")
+                                color: Theme.alpha(Theme.foreground, 0.80)
+                                font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium
                             }
                         }
                     }
@@ -2515,6 +3064,12 @@ Scope {
                         passwordField.forceActiveFocus()
                         glassCapture.scheduleUpdate()
                     }
+                }
+                Timer {
+                    interval: 660
+                    running: true
+                    repeat: false
+                    onTriggered: glassCapture.scheduleUpdate()
                 }
             }
         }

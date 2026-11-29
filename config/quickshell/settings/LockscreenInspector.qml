@@ -57,7 +57,9 @@ Item {
         { key: "weather", name: "Weather Capsule" },
         { key: "system_stats", name: "System Stats" },
         { key: "audio_visualizer", name: "Audio Visualizer" },
-        { key: "media_player", name: "Media Player" },
+        { key: "media_player", name: "Media Controller" },
+        { key: "power_controls", name: "Power Controls" },
+        { key: "status_pill", name: "Power & Net Pill" },
         { key: "quote", name: "Quote Pill" },
         { key: "session_lock", name: "Session Lock" },
         { key: "backdrop", name: "Atmosphere & Backdrop" }
@@ -122,6 +124,10 @@ Item {
             inner = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
         } else if (key === "media_player") {
             inner = '<polygon points="5 3 19 12 5 21 5 3"/>'
+        } else if (key === "power_controls") {
+            inner = '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>'
+        } else if (key === "status_pill") {
+            inner = '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>'
         } else if (key === "backdrop") {
             inner = '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'
         } else {
@@ -1553,12 +1559,36 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: "Avatar Dimensions & Aura"
+                                    text: "Avatar Theme & Dimensions"
                                     color: Theme.accent
                                     font.family: "Outfit"
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
                                     font.letterSpacing: 0.5
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.preferredWidth: 80; text: "Frame Theme"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    ModernDropdown {
+                                        Layout.fillWidth: true; implicitHeight: 28
+                                        model: ["Celestial Orbit", "Cyber HUD", "Prism Hexagon", "Pulse Wave", "Obsidian Monolith"]
+                                        currentValue: {
+                                            var t = inspectorRoot.getAvatarProp("theme", "celestial")
+                                            if (t === "cyber_hud") return "Cyber HUD"
+                                            if (t === "prism_hex") return "Prism Hexagon"
+                                            if (t === "pulse_wave") return "Pulse Wave"
+                                            if (t === "monolith") return "Obsidian Monolith"
+                                            return "Celestial Orbit"
+                                        }
+                                        onSelected: function(v) {
+                                            if (v === "Cyber HUD") inspectorRoot.setAvatarProp("theme", "cyber_hud")
+                                            else if (v === "Prism Hexagon") inspectorRoot.setAvatarProp("theme", "prism_hex")
+                                            else if (v === "Pulse Wave") inspectorRoot.setAvatarProp("theme", "pulse_wave")
+                                            else if (v === "Obsidian Monolith") inspectorRoot.setAvatarProp("theme", "monolith")
+                                            else inspectorRoot.setAvatarProp("theme", "celestial")
+                                        }
+                                    }
                                 }
 
                                 ColumnLayout {
@@ -2150,7 +2180,207 @@ Item {
                     }
 
                     // =========================================================
-                    // 10. ATMOSPHERE & BACKDROP BLUR
+                    // 10. MEDIA PLAYER CONTROLLER
+                    // =========================================================
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        visible: inspectorRoot.selectedModuleKey === "media_player"
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: mpCol.implicitHeight + 16
+                            radius: 10
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
+
+                            ColumnLayout {
+                                id: mpCol
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 8
+
+                                Text {
+                                    text: "Media Player Controller"
+                                    color: Theme.accent
+                                    font.family: "Outfit"
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.preferredWidth: 80; text: "Player Layout"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    ModernDropdown {
+                                        Layout.fillWidth: true; implicitHeight: 28
+                                        model: ["Controller Capsule", "Compact Pill", "Studio Card"]
+                                        currentValue: {
+                                            var m = inspectorRoot.getSubStyleProp("media_player_style", "layout", "controller")
+                                            if (m === "compact") return "Compact Pill"
+                                            if (m === "card") return "Studio Card"
+                                            return "Controller Capsule"
+                                        }
+                                        onSelected: function(v) {
+                                            if (v === "Compact Pill") inspectorRoot.setSubStyleProp("media_player_style", "layout", "compact")
+                                            else if (v === "Studio Card") inspectorRoot.setSubStyleProp("media_player_style", "layout", "card")
+                                            else inspectorRoot.setSubStyleProp("media_player_style", "layout", "controller")
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Album Art Thumbnail"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: inspectorRoot.getSubStyleProp("media_player_style", "show_album_art", true)
+                                        onToggled: inspectorRoot.setSubStyleProp("media_player_style", "show_album_art", checked)
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Prev / Play / Next Controls"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: inspectorRoot.getSubStyleProp("media_player_style", "show_controls", true)
+                                        onToggled: inspectorRoot.setSubStyleProp("media_player_style", "show_controls", checked)
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Show When Paused"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: inspectorRoot.getSubStyleProp("media_player_style", "show_when_paused", true)
+                                        onToggled: inspectorRoot.setSubStyleProp("media_player_style", "show_when_paused", checked)
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Always Show Even If Idle"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: window.config && window.config.modules ? Boolean(window.config.modules.media_always_show) : false
+                                        onToggled: inspectorRoot.setSubStyleProp("modules", "media_always_show", checked)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // =========================================================
+                    // 11. QUICK POWER CONTROLS
+                    // =========================================================
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        visible: inspectorRoot.selectedModuleKey === "power_controls"
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: pwCol.implicitHeight + 16
+                            radius: 10
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
+
+                            ColumnLayout {
+                                id: pwCol
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 8
+
+                                Text {
+                                    text: "Quick Power Controls"
+                                    color: Theme.accent
+                                    font.family: "Outfit"
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Two-Step Safety Confirm"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: inspectorRoot.getSubStyleProp("power_controls_style", "safety_confirm", true)
+                                        onToggled: inspectorRoot.setSubStyleProp("power_controls_style", "safety_confirm", checked)
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Show Action Labels"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: inspectorRoot.getSubStyleProp("power_controls_style", "show_labels", false)
+                                        onToggled: inspectorRoot.setSubStyleProp("power_controls_style", "show_labels", checked)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // =========================================================
+                    // 12. CONNECTIVITY & POWER PILL
+                    // =========================================================
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        visible: inspectorRoot.selectedModuleKey === "status_pill"
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: stCol.implicitHeight + 16
+                            radius: 10
+                            color: Theme.alpha(Theme.surface, 0.48)
+                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.16)
+
+                            ColumnLayout {
+                                id: stCol
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 8
+
+                                Text {
+                                    text: "Power & Network Pill"
+                                    color: Theme.accent
+                                    font.family: "Outfit"
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.5
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Show Network Link"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: inspectorRoot.getSubStyleProp("status_pill_style", "show_network", true)
+                                        onToggled: inspectorRoot.setSubStyleProp("status_pill_style", "show_network", checked)
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Show Battery Level"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: inspectorRoot.getSubStyleProp("status_pill_style", "show_battery", true)
+                                        onToggled: inspectorRoot.setSubStyleProp("status_pill_style", "show_battery", checked)
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { Layout.fillWidth: true; text: "Show Session Uptime"; color: Theme.foreground; font.pixelSize: 11; font.family: "Outfit" }
+                                    CapsuleSwitch {
+                                        checked: inspectorRoot.getSubStyleProp("status_pill_style", "show_uptime", false)
+                                        onToggled: inspectorRoot.setSubStyleProp("status_pill_style", "show_uptime", checked)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // =========================================================
+                    // 13. ATMOSPHERE & BACKDROP BLUR
                     // =========================================================
                     ColumnLayout {
                         Layout.fillWidth: true

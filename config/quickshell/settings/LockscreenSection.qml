@@ -25,6 +25,14 @@ Item {
     readonly property string slidersSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>')
     readonly property string layersSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>')
     readonly property string alignSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><rect x="4" y="6" width="16" height="4" rx="1"/><rect x="6" y="14" width="12" height="4" rx="1"/></svg>')
+    readonly property string prevTrackSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>')
+    readonly property string nextTrackSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>')
+    readonly property string playTrackSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' + Theme.on_primary + '" stroke="' + Theme.on_primary + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>')
+    readonly property string suspendSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>')
+    readonly property string restartSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M21 21v-5h-5"/></svg>')
+    readonly property string powerSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>')
+    readonly property string wifiSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>')
+    readonly property string batterySvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/></svg>')
     readonly property string chevronLeftSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>')
     readonly property string chevronRightSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>')
 
@@ -64,6 +72,10 @@ Item {
             inner = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
         } else if (key === "media_player") {
             inner = '<polygon points="5 3 19 12 5 21 5 3"/>'
+        } else if (key === "power_controls") {
+            inner = '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>'
+        } else if (key === "status_pill") {
+            inner = '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>'
         } else if (key === "backdrop") {
             inner = '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'
         } else {
@@ -122,7 +134,7 @@ Item {
     }
 
     function alignAllToCenter() {
-        var keys = ["clock", "quote", "user_avatar", "username", "session_lock", "input_field", "audio_visualizer", "weather", "system_stats"]
+        var keys = ["clock", "quote", "user_avatar", "username", "session_lock", "input_field", "audio_visualizer", "weather", "media_player", "power_controls", "status_pill", "system_stats"]
         for (var i = 0; i < keys.length; i++) {
             var k = keys[i]
             var currY = (window.config.positions && window.config.positions[k]) ? window.config.positions[k].y : 0.50
@@ -156,7 +168,9 @@ Item {
             audio_visualizer: { x: 0.50, y: 0.74, scale: 1.0 },
             weather: { x: 0.50, y: 0.85, scale: 1.0 },
             media_player: { x: 0.25, y: 0.88, scale: 1.0 },
-            system_stats: { x: 0.50, y: 0.92, scale: 1.0 }
+            system_stats: { x: 0.50, y: 0.92, scale: 1.0 },
+            power_controls: { x: 0.91, y: 0.07, scale: 1.0 },
+            status_pill: { x: 0.14, y: 0.92, scale: 1.0 }
         }
         for (var k in defs) {
             window.updateWidgetPosition(k, defs[k].x, defs[k].y)
@@ -1329,29 +1343,30 @@ Item {
                             Item {
                                 id: avatarHaloBox
                                 readonly property real avSize: (window.config.avatar ? window.config.avatar.size : 116)
-                                width: avSize + 40
-                                height: avSize + 40
+                                readonly property string avTheme: (window.config.avatar && window.config.avatar.theme) ? window.config.avatar.theme : "celestial"
+                                width: avSize + 52
+                                height: avSize + 52
 
                                 // Breathing Halo
                                 Rectangle {
                                     anchors.centerIn: parent
                                     width: parent.width + (window.glowOpacity * 20)
                                     height: parent.height + (window.glowOpacity * 20)
-                                    radius: width / 2
+                                    radius: avatarHaloBox.avTheme === "monolith" ? 30 : width / 2
                                     color: Theme.alpha(Theme.accent, (window.config.avatar && window.config.avatar.glow_enabled) ? window.glowOpacity * 0.45 : 0.0)
                                     visible: window.config.avatar && window.config.avatar.glow_enabled
                                 }
 
-                                // Orbit ring & Rotating Satellites
+                                // Celestial Orbit ring & Rotating Satellites
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: parent.width - 16
-                                    height: parent.height - 16
+                                    width: parent.width - 28
+                                    height: parent.height - 28
                                     radius: width / 2
                                     color: "transparent"
                                     border.width: 1.2
                                     border.color: Theme.alpha(Theme.accent, 0.40)
-                                    visible: window.config.avatar && window.config.avatar.orbit_satellites_enabled
+                                    visible: avatarHaloBox.avTheme === "celestial" && window.config.avatar && window.config.avatar.orbit_satellites_enabled
                                     rotation: window.orbitAngle
 
                                     Rectangle {
@@ -1370,16 +1385,96 @@ Item {
                                     }
                                 }
 
-                                // Outer Concentric Glass Ring (Toggleable Background)
+                                // Cyber HUD Preview Arc
+                                Canvas {
+                                    anchors.centerIn: parent
+                                    width: avatarHaloBox.avSize + 36
+                                    height: avatarHaloBox.avSize + 36
+                                    visible: avatarHaloBox.avTheme === "cyber_hud"
+                                    rotation: window.config.avatar && window.config.avatar.orbit_satellites_enabled !== false ? window.orbitAngle * 0.5 : 0
+                                    readonly property color previewAccent: Theme.accent
+                                    onPreviewAccentChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        var cx = width / 2, cy = height / 2, r = width / 2 - 4
+                                        ctx.strokeStyle = previewAccent
+                                        ctx.lineWidth = 2.0
+                                        ctx.lineCap = "round"
+                                        for (var i = 0; i < 4; i++) {
+                                            var a0 = i * (Math.PI / 2) + 0.18
+                                            ctx.beginPath()
+                                            ctx.arc(cx, cy, r, a0, a0 + 0.90)
+                                            ctx.stroke()
+                                        }
+                                    }
+                                }
+
+                                // Prism Hexagon Preview Frame
+                                Canvas {
+                                    anchors.centerIn: parent
+                                    width: avatarHaloBox.avSize + 34
+                                    height: avatarHaloBox.avSize + 34
+                                    visible: avatarHaloBox.avTheme === "prism_hex"
+                                    rotation: window.config.avatar && window.config.avatar.orbit_satellites_enabled !== false ? window.orbitAngle * 0.3 : 0
+                                    readonly property color previewHexAccent: Theme.accent
+                                    onPreviewHexAccentChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        var cx = width / 2, cy = height / 2, r = width / 2 - 4
+                                        ctx.strokeStyle = previewHexAccent
+                                        ctx.lineWidth = 2.0
+                                        ctx.beginPath()
+                                        for (var i = 0; i < 6; i++) {
+                                            var a = i * Math.PI / 3 - Math.PI / 2
+                                            var px = cx + Math.cos(a) * r
+                                            var py = cy + Math.sin(a) * r
+                                            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py)
+                                        }
+                                        ctx.closePath()
+                                        ctx.stroke()
+                                    }
+                                }
+
+                                // Pulse Wave Preview Rings
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: avatarHaloBox.avSize + 14
-                                    height: avatarHaloBox.avSize + 14
-                                    radius: width / 2
+                                    visible: avatarHaloBox.avTheme === "pulse_wave"
+                                    width: avatarHaloBox.avSize + 24
+                                    height: width; radius: width / 2
+                                    color: "transparent"
+                                    border.width: 1.5; border.color: Theme.alpha(Theme.accent, 0.55)
+                                }
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    visible: avatarHaloBox.avTheme === "pulse_wave"
+                                    width: avatarHaloBox.avSize + 38
+                                    height: width; radius: width / 2
+                                    color: "transparent"
+                                    border.width: 1.0; border.color: Theme.alpha(Theme.accent, 0.28)
+                                }
+
+                                // Outer Concentric Glass Ring / Monolith Frame (Toggleable Background)
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: avatarHaloBox.avTheme === "monolith" ? (avatarHaloBox.avSize + 22) : (avatarHaloBox.avSize + 14)
+                                    height: width
+                                    radius: avatarHaloBox.avTheme === "monolith" ? 26 : width / 2
                                     visible: lockscreenRoot.getWidgetBackground("user_avatar")
-                                    color: Theme.alpha(Theme.surface, 0.40)
+                                    color: avatarHaloBox.avTheme === "monolith" ? Theme.alpha(Theme.surface, 0.72) : Theme.alpha(Theme.surface, 0.40)
                                     border.width: 1.5
                                     border.color: Theme.alpha(Theme.accent, 0.50)
+
+                                    Rectangle {
+                                        visible: avatarHaloBox.avTheme === "monolith"
+                                        width: 7; height: 7; radius: 3.5
+                                        anchors.top: parent.top; anchors.right: parent.right
+                                        anchors.topMargin: 8; anchors.rightMargin: 8
+                                        color: Theme.accent
+                                    }
                                 }
 
                                 // Circular Masked Avatar Image
@@ -1806,10 +1901,11 @@ Item {
                             }
                         }
 
-                        // 6. Media Player Card
+                        // 6. Media Player Controller
                         ResizableDraggableWidget {
+                            id: mediaPreviewWidget
                             moduleKey: "media_player"
-                            title: "Media Player"
+                            title: "Media Controller"
                             normX: (window.config.positions && window.config.positions.media_player) ? window.config.positions.media_player.x : 0.25
                             normY: (window.config.positions && window.config.positions.media_player) ? window.config.positions.media_player.y : 0.88
                             widgetScale: (window.config.positions && window.config.positions.media_player && window.config.positions.media_player.scale !== undefined) ? window.config.positions.media_player.scale : 1.0
@@ -1823,37 +1919,186 @@ Item {
                             onScaleModified: function(s) { window.updateWidgetScale("media_player", s) }
                             onWidgetSelected: function(key) { lockscreenRoot.selectedModuleKey = key }
 
+                            readonly property var mpStyle: (window.config && window.config.media_player_style) ? window.config.media_player_style : {}
+                            readonly property string mpLayout: mpStyle.layout || "controller"
+                            readonly property bool mpArt: mpStyle.show_album_art !== false
+                            readonly property bool mpCtrls: mpStyle.show_controls !== false
+
                             Rectangle {
-                                width: 320
-                                height: 48
-                                radius: 24
-                                color: lockscreenRoot.getWidgetBackground("media_player") ? Theme.alpha(Theme.surface, 0.45) : "transparent"
+                                width: mediaPreviewWidget.mpLayout === "compact" ? 304 : (mediaPreviewWidget.mpLayout === "card" ? 320 : 344)
+                                height: mediaPreviewWidget.mpLayout === "compact" ? 50 : (mediaPreviewWidget.mpLayout === "card" ? 102 : 66)
+                                radius: mediaPreviewWidget.mpLayout === "card" ? 18 : (height / 2)
+                                color: lockscreenRoot.getWidgetBackground("media_player") ? Theme.alpha(Theme.surface, 0.52) : "transparent"
                                 border.width: lockscreenRoot.getWidgetBackground("media_player") ? 1 : 0
                                 border.color: Theme.alpha(Theme.accent, 0.35)
 
-                                Row {
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 10
+                                Column {
+                                    anchors.fill: parent
+                                    anchors.margins: mediaPreviewWidget.mpLayout === "card" ? 12 : 9
+                                    spacing: mediaPreviewWidget.mpLayout === "card" ? 8 : 0
 
-                                    Rectangle {
-                                        width: 28; height: 28; radius: 14
-                                        color: Theme.alpha(Theme.accent, 0.25)
-                                        border.width: 1; border.color: Theme.alpha(Theme.accent, 0.50)
-                                        Image {
-                                            anchors.centerIn: parent
-                                            width: 14; height: 14
-                                            source: lockscreenRoot.musicSvg
-                                            sourceSize: Qt.size(28, 28)
+                                    RowLayout {
+                                        width: parent.width
+                                        height: mediaPreviewWidget.mpLayout === "card" ? 44 : parent.height
+                                        spacing: 10
+
+                                        Rectangle {
+                                            visible: mediaPreviewWidget.mpArt
+                                            Layout.preferredWidth: mediaPreviewWidget.mpLayout === "compact" ? 32 : 44
+                                            Layout.preferredHeight: mediaPreviewWidget.mpLayout === "compact" ? 32 : 44
+                                            radius: mediaPreviewWidget.mpLayout === "card" ? 10 : (width / 2)
+                                            color: Theme.alpha(Theme.accent, 0.25)
+                                            border.width: 1; border.color: Theme.alpha(Theme.accent, 0.50)
+                                            Image {
+                                                anchors.centerIn: parent; width: 16; height: 16
+                                                source: lockscreenRoot.musicSvg
+                                                sourceSize: Qt.size(32, 32)
+                                            }
+                                        }
+
+                                        Column {
+                                            Layout.fillWidth: true
+                                            Layout.alignment: Qt.AlignVCenter
+                                            spacing: 1
+                                            Text { width: parent.width; elide: Text.ElideRight; text: "Midnight City"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: mediaPreviewWidget.mpLayout === "compact" ? 11 : 12; font.weight: Font.DemiBold }
+                                            Text { width: parent.width; elide: Text.ElideRight; text: "M83 — Hurry Up"; color: Theme.alpha(Theme.foreground, 0.65); font.family: "Outfit"; font.pixelSize: 10 }
+                                        }
+
+                                        Row {
+                                            visible: mediaPreviewWidget.mpCtrls && mediaPreviewWidget.mpLayout !== "card"
+                                            Layout.alignment: Qt.AlignVCenter
+                                            spacing: 4
+                                            Image { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; source: lockscreenRoot.prevTrackSvg; sourceSize: Qt.size(24, 24) }
+                                            Rectangle {
+                                                width: 28; height: 28; radius: 14; color: Theme.accent
+                                                Image { anchors.centerIn: parent; width: 12; height: 12; source: lockscreenRoot.playTrackSvg; sourceSize: Qt.size(24, 24) }
+                                            }
+                                            Image { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; source: lockscreenRoot.nextTrackSvg; sourceSize: Qt.size(24, 24) }
                                         }
                                     }
 
-                                    Column {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 2
-                                        Text { text: "Midnight City"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                        Text { text: "M83 — Hurry Up"; color: Theme.alpha(Theme.foreground, 0.65); font.family: "Outfit"; font.pixelSize: 10 }
+                                    RowLayout {
+                                        visible: mediaPreviewWidget.mpLayout === "card"
+                                        width: parent.width
+                                        height: 28
+                                        Text { text: "PLAYING"; color: Theme.alpha(Theme.foreground, 0.65); font.family: "Outfit"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.0 }
+                                        Item { Layout.fillWidth: true }
+                                        Row {
+                                            visible: mediaPreviewWidget.mpCtrls
+                                            spacing: 6
+                                            Image { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; source: lockscreenRoot.prevTrackSvg; sourceSize: Qt.size(24, 24) }
+                                            Rectangle {
+                                                width: 26; height: 26; radius: 13; color: Theme.accent
+                                                Image { anchors.centerIn: parent; width: 11; height: 11; source: lockscreenRoot.playTrackSvg; sourceSize: Qt.size(22, 22) }
+                                            }
+                                            Image { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; source: lockscreenRoot.nextTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 6b. Quick Power Controls Pill
+                        ResizableDraggableWidget {
+                            id: powerPreviewWidget
+                            moduleKey: "power_controls"
+                            title: "Power Controls"
+                            normX: (window.config.positions && window.config.positions.power_controls) ? window.config.positions.power_controls.x : 0.91
+                            normY: (window.config.positions && window.config.positions.power_controls) ? window.config.positions.power_controls.y : 0.07
+                            widgetScale: (window.config.positions && window.config.positions.power_controls && window.config.positions.power_controls.scale !== undefined) ? window.config.positions.power_controls.scale : 1.0
+                            previewScale: canvasContainer.canvasScale
+                            canvasWidth: canvasContainer.width
+                            canvasHeight: canvasContainer.height
+                            isSelected: lockscreenRoot.selectedModuleKey === "power_controls"
+                            interactive: lockscreenRoot.studioMode === 0
+                            visible: Boolean(window.config.modules && window.config.modules.power_controls)
+                            onPositionDropped: function(nx, ny) { window.updateWidgetPosition("power_controls", nx, ny) }
+                            onScaleModified: function(s) { window.updateWidgetScale("power_controls", s) }
+                            onWidgetSelected: function(key) { lockscreenRoot.selectedModuleKey = key }
+
+                            readonly property bool pwLabels: Boolean(window.config && window.config.power_controls_style && window.config.power_controls_style.show_labels)
+
+                            Rectangle {
+                                width: pwPreviewRow.implicitWidth + 16
+                                height: 40
+                                radius: 20
+                                color: lockscreenRoot.getWidgetBackground("power_controls") ? Theme.alpha(Theme.surface, 0.50) : "transparent"
+                                border.width: lockscreenRoot.getWidgetBackground("power_controls") ? 1 : 0
+                                border.color: Theme.alpha(Theme.accent, 0.35)
+
+                                Row {
+                                    id: pwPreviewRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Repeater {
+                                        model: [
+                                            { label: "Sleep", icon: lockscreenRoot.suspendSvg },
+                                            { label: "Reboot", icon: lockscreenRoot.restartSvg },
+                                            { label: "Power", icon: lockscreenRoot.powerSvg }
+                                        ]
+                                        Rectangle {
+                                            height: 28; radius: 14
+                                            width: powerPreviewWidget.pwLabels ? (pwPrevBtnRow.implicitWidth + 14) : 28
+                                            color: Theme.alpha(Theme.background, 0.35)
+                                            border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.14)
+                                            Row {
+                                                id: pwPrevBtnRow
+                                                anchors.centerIn: parent; spacing: 5
+                                                Image { anchors.verticalCenter: parent.verticalCenter; width: 13; height: 13; source: modelData.icon; sourceSize: Qt.size(26, 26) }
+                                                Text { visible: powerPreviewWidget.pwLabels; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 6c. Power & Connectivity Status Pill
+                        ResizableDraggableWidget {
+                            id: statusPillPreviewWidget
+                            moduleKey: "status_pill"
+                            title: "Power & Net Pill"
+                            normX: (window.config.positions && window.config.positions.status_pill) ? window.config.positions.status_pill.x : 0.14
+                            normY: (window.config.positions && window.config.positions.status_pill) ? window.config.positions.status_pill.y : 0.92
+                            widgetScale: (window.config.positions && window.config.positions.status_pill && window.config.positions.status_pill.scale !== undefined) ? window.config.positions.status_pill.scale : 1.0
+                            previewScale: canvasContainer.canvasScale
+                            canvasWidth: canvasContainer.width
+                            canvasHeight: canvasContainer.height
+                            isSelected: lockscreenRoot.selectedModuleKey === "status_pill"
+                            interactive: lockscreenRoot.studioMode === 0
+                            visible: Boolean(window.config.modules && window.config.modules.status_pill)
+                            onPositionDropped: function(nx, ny) { window.updateWidgetPosition("status_pill", nx, ny) }
+                            onScaleModified: function(s) { window.updateWidgetScale("status_pill", s) }
+                            onWidgetSelected: function(key) { lockscreenRoot.selectedModuleKey = key }
+
+                            readonly property var stStyle: (window.config && window.config.status_pill_style) ? window.config.status_pill_style : {}
+                            readonly property bool stNet: stStyle.show_network !== false
+                            readonly property bool stBat: stStyle.show_battery !== false
+                            readonly property bool stUp: Boolean(stStyle.show_uptime)
+
+                            Rectangle {
+                                width: Math.max(120, stPrevRow.implicitWidth + 24)
+                                height: 34; radius: 17
+                                color: lockscreenRoot.getWidgetBackground("status_pill") ? Theme.alpha(Theme.surface, 0.48) : "transparent"
+                                border.width: lockscreenRoot.getWidgetBackground("status_pill") ? 1 : 0
+                                border.color: Theme.alpha(Theme.accent, 0.32)
+
+                                Row {
+                                    id: stPrevRow
+                                    anchors.centerIn: parent; spacing: 12
+                                    Row {
+                                        visible: statusPillPreviewWidget.stNet; spacing: 5; anchors.verticalCenter: parent.verticalCenter
+                                        Image { anchors.verticalCenter: parent.verticalCenter; width: 13; height: 13; source: lockscreenRoot.wifiSvg; sourceSize: Qt.size(26, 26) }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Wi-Fi"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium }
+                                    }
+                                    Row {
+                                        visible: statusPillPreviewWidget.stBat; spacing: 5; anchors.verticalCenter: parent.verticalCenter
+                                        Image { anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; source: lockscreenRoot.batterySvg; sourceSize: Qt.size(28, 28) }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "86%"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium }
+                                    }
+                                    Text {
+                                        visible: statusPillPreviewWidget.stUp; anchors.verticalCenter: parent.verticalCenter
+                                        text: "Up 2h 14m"; color: Theme.alpha(Theme.foreground, 0.80); font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium
                                     }
                                 }
                             }
@@ -1958,6 +2203,8 @@ Item {
                                         { key: "system_stats", name: "Stats" },
                                         { key: "audio_visualizer", name: "Audio" },
                                         { key: "media_player", name: "Media" },
+                                        { key: "power_controls", name: "Power" },
+                                        { key: "status_pill", name: "Status" },
                                         { key: "quote", name: "Quote" },
                                         { key: "session_lock", name: "Lock" },
                                         { key: "backdrop", name: "Backdrop" }
@@ -2158,7 +2405,9 @@ Item {
                                             { key: "audio_visualizer", name: "Audio Visualizer Widget", desc: "Real-time symmetrical 16-bar CAVA audio spectrum with rounded bars", configObj: "modules", configProp: "audio_visualizer" },
                                             { key: "weather", name: "Weather Forecast Capsule", desc: "Live ambient temperature, weather conditions, and location", configObj: "modules", configProp: "weather_widget" },
                                             { key: "system_stats", name: "System Stats Graph", desc: "Instantaneous 1-second CPU, GPU, and RAM sparkline area graphs", configObj: "modules", configProp: "system_stats" },
-                                            { key: "media_player", name: "Media Player Card", desc: "Active MPRIS media playback pill (auto-hides when nothing is playing)", configObj: "modules", configProp: "media_player" },
+                                            { key: "media_player", name: "Media Player Controller", desc: "Interactive MPRIS controller with album art & Prev/Play/Next controls", configObj: "modules", configProp: "media_player" },
+                                            { key: "power_controls", name: "Quick Power Controls", desc: "Suspend, reboot & shutdown action pill with safety confirm", configObj: "modules", configProp: "power_controls" },
+                                            { key: "status_pill", name: "Power & Connectivity Pill", desc: "Compact Wi-Fi/Ethernet link, battery %, and session uptime badge", configObj: "modules", configProp: "status_pill" },
                                             { key: "quote", name: "Inspirational Quote / Motto", desc: "Custom status text or personal quote badge", configObj: "modules", configProp: "custom_quote" }
                                         ]
 

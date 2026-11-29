@@ -183,7 +183,9 @@ FloatingWindow {
                 avatar: { x: 0.50, y: 0.52, preset: "center" },
                 weather: { x: 0.80, y: 0.09, preset: "top-right" },
                 media_player: { x: 0.25, y: 0.88, preset: "bottom-left" },
-                system_stats: { x: 0.50, y: 0.88, preset: "bottom-center" }
+                system_stats: { x: 0.50, y: 0.88, preset: "bottom-center" },
+                power_controls: { x: 0.91, y: 0.07, preset: "top-right" },
+                status_pill: { x: 0.14, y: 0.92, preset: "bottom-left" }
             },
             clock: {
                 enabled: true,
@@ -198,6 +200,7 @@ FloatingWindow {
             },
             avatar: {
                 enabled: true,
+                theme: "celestial",
                 size: 116,
                 breathing_enabled: true,
                 orbit_satellites_enabled: true,
@@ -207,12 +210,31 @@ FloatingWindow {
             },
             modules: {
                 media_player: false,
+                media_always_show: false,
                 custom_quote: false,
                 quote_text: "Crafting the digital realm.",
                 system_stats: false,
                 weather_widget: true,
                 weather_city: "",
-                weather_country: ""
+                weather_country: "",
+                power_controls: false,
+                status_pill: false
+            },
+            media_player_style: {
+                layout: "controller",
+                show_album_art: true,
+                show_controls: true,
+                show_when_paused: true
+            },
+            power_controls_style: {
+                layout: "pill",
+                safety_confirm: true,
+                show_labels: false
+            },
+            status_pill_style: {
+                show_battery: true,
+                show_network: true,
+                show_uptime: false
             },
             stats: {
                 show_uptime: true,
