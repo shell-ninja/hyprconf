@@ -584,14 +584,32 @@ migrate_wallpaper_symlink() {
         if [[ -n "$real_target" && -f "$real_target" ]]; then
             ln -sfn "$real_target" "$dest"
         else
-            cp -L "$src" "$dest" 2>/dev/null || cp -a "$src" "$dest" 2>/dev/null || true
+            local raw_target wh_base
+            raw_target=$(readlink "$src" 2>/dev/null || true)
+            wh_base=$(basename "$raw_target")
+            if [[ -n "$wh_base" && -f "$user_state_dir/wallhaven/$wh_base" ]]; then
+                ln -sfn "$user_state_dir/wallhaven/$wh_base" "$dest"
+            else
+                cp -L "$src" "$dest" 2>/dev/null || cp -a "$src" "$dest" 2>/dev/null || true
+            fi
         fi
     elif [[ -f "$src" ]]; then
         cp -a "$src" "$dest"
     fi
 }
 
-mkdir -p "$user_state_dir/.cache"
+mkdir -p "$user_state_dir/.cache" "$user_state_dir/wallhaven"
+
+# Preserve downloaded Wallhaven wallpapers inside persistent ~/.local/share/hyprconf/wallhaven
+for legacy_wh in \
+    "$HOME/.hyprconf/hypr/Wallpaper/wallhaven" \
+    "$HOME/.config/hypr/Wallpaper/wallhaven" \
+    "$HOME/.backup_hyprconf-${USER}/.hyprconf/hypr/Wallpaper/wallhaven" \
+    "$wallpapers_backup/wallhaven"; do
+    if [[ -d "$legacy_wh" && ! -L "$legacy_wh" ]]; then
+        cp -rn "$legacy_wh/." "$user_state_dir/wallhaven/" 2>/dev/null || true
+    fi
+done
 
 has_migration_work=false
 for base_dir in "$HOME/.hyprconf" "$HOME/.config" "$HOME/.backup_hyprconf-${USER}" "$HOME/.backup_hyprconf-${USER}/.hyprconf"; do
@@ -1200,13 +1218,17 @@ if [[ -d "$wallpapers_backup" || -e "$hypr_cache_backup" ]]; then
     step_start "Restoring custom wallpapers & cache backup"
     if [[ -d "$wallpapers_backup" ]]; then
         target_wallpapers="$HOME/.hyprconf/hypr/Wallpaper"
-        mkdir -p "$target_wallpapers"
+        mkdir -p "$target_wallpapers" "$user_state_dir/wallhaven"
         restored_wallpapers=0
         skipped_wallpapers=0
 
         for wall_entry in "$wallpapers_backup"/*; do
             [[ -e "$wall_entry" ]] || continue
             wall_name=$(basename "$wall_entry")
+            if [[ "$wall_name" == "wallhaven" && -d "$wall_entry" ]]; then
+                cp -rn "$wall_entry/." "$user_state_dir/wallhaven/" 2>/dev/null || true
+                continue
+            fi
             if [[ ! -e "$target_wallpapers/$wall_name" && ! -L "$target_wallpapers/$wall_name" ]]; then
                 cp -a "$wall_entry" "$target_wallpapers/"
                 restored_wallpapers=$((restored_wallpapers + 1))
@@ -1223,6 +1245,12 @@ if [[ -d "$wallpapers_backup" || -e "$hypr_cache_backup" ]]; then
     fi
     step_done
 fi
+mkdir -p "$HOME/.hyprconf/hypr/Wallpaper" "$user_state_dir/wallhaven"
+if [[ -d "$HOME/.hyprconf/hypr/Wallpaper/wallhaven" && ! -L "$HOME/.hyprconf/hypr/Wallpaper/wallhaven" ]]; then
+    cp -rn "$HOME/.hyprconf/hypr/Wallpaper/wallhaven/." "$user_state_dir/wallhaven/" 2>/dev/null || true
+    rm -rf "$HOME/.hyprconf/hypr/Wallpaper/wallhaven"
+fi
+ln -sfn "$user_state_dir/wallhaven" "$HOME/.hyprconf/hypr/Wallpaper/wallhaven"
 rm -rf "$backup_dir"
 
 # ─── Apply User Selections & Defaults ────────────────────────────────────
@@ -1370,20 +1398,40 @@ generate_color_scheme() {
     fi
 }
 
-# Resolve wallpaper path (preserve existing or apply default)
+# Resolve wallpaper path (preserve existing / Wallhaven or apply default)
 wallpaper=""
-if [[ "$had_hypr_cache" == "true" || "$had_existing_wallpaper" == "true" ]]; then
+if [[ "$had_hypr_cache" == "true" || "$had_existing_wallpaper" == "true" || -f "$user_state_dir/wallpaper_config.json" ]]; then
     if [[ -e "$user_state_dir/.cache/current_wallpaper.png" ]]; then
         wallpaper="$(readlink -f "$user_state_dir/.cache/current_wallpaper.png" 2>/dev/null || echo "$user_state_dir/.cache/current_wallpaper.png")"
     fi
-    if [[ ( -z "$wallpaper" || ! -f "$wallpaper" ) && -f "$user_state_dir/.cache/.wallpaper" ]]; then
-        saved_name=$(cat "$user_state_dir/.cache/.wallpaper" 2>/dev/null | tr -d '[:space:]')
+    if [[ -z "$wallpaper" || ! -f "$wallpaper" ]]; then
+        saved_name=""
+        [[ -f "$user_state_dir/.cache/.wallpaper" ]] && saved_name=$(tr -d '[:space:]' < "$user_state_dir/.cache/.wallpaper" 2>/dev/null || true)
+        if [[ -z "$saved_name" && -L "$user_state_dir/.cache/current_wallpaper.png" ]]; then
+            raw_cur=$(readlink "$user_state_dir/.cache/current_wallpaper.png" 2>/dev/null || true)
+            raw_base=$(basename "$raw_cur")
+            saved_name="${raw_base%.*}"
+        fi
         if [[ -n "$saved_name" ]]; then
-            found_wall=$(find "$HOME/.hyprconf/hypr/Wallpaper" -maxdepth 1 -name "${saved_name}*" 2>/dev/null | head -n 1)
+            found_wall=$(find -L "$user_state_dir/wallhaven" "$HOME/.hyprconf/hypr/Wallpaper" "$HOME/.backup_hyprconf-${USER}/.hyprconf/hypr/Wallpaper" -type f -name "${saved_name}.*" 2>/dev/null | head -n 1 || true)
             if [[ -n "$found_wall" && -f "$found_wall" ]]; then
-                wallpaper="$found_wall"
+                if [[ "$saved_name" == wallhaven-* && "$(dirname "$found_wall")" != "$user_state_dir/wallhaven" ]]; then
+                    mkdir -p "$user_state_dir/wallhaven"
+                    cp -f "$found_wall" "$user_state_dir/wallhaven/$(basename "$found_wall")" 2>/dev/null || true
+                    wallpaper="$user_state_dir/wallhaven/$(basename "$found_wall")"
+                else
+                    wallpaper="$found_wall"
+                fi
                 ln -sfn "$wallpaper" "$user_state_dir/.cache/current_wallpaper.png"
             fi
+        fi
+    fi
+    # Fallback: restore missing Wallhaven wallpaper automatically via saved wallhaven_url / wallhaven_id
+    if [[ ( -z "$wallpaper" || ! -f "$wallpaper" ) && -f "$HOME/.hyprconf/hypr/scripts/py/wallhaven-bridge.py" ]]; then
+        wh_restored=$(python3 "$HOME/.hyprconf/hypr/scripts/py/wallhaven-bridge.py" restore --no-apply 2>/dev/null || true)
+        if [[ -n "$wh_restored" && -f "$wh_restored" ]]; then
+            wallpaper="$wh_restored"
+            ln -sfn "$wallpaper" "$user_state_dir/.cache/current_wallpaper.png"
         fi
     fi
     [[ -f "$wallpaper" ]] && log_msg "Preserved existing user wallpaper: $(basename "$wallpaper")"
@@ -1559,7 +1607,6 @@ printf "  ${cyan}╭────────────────────
 _ui_box_line "✓ HYPRCONF DEPLOYMENT COMPLETE" "${green}${bold}"
 _ui_box_line "$steps_summary" "${muted}"
 _ui_box_line "Log out & back in to launch Hyprland (Hyprconf)." "${white}"
-_ui_box_line "Press Super+S anytime for Settings & Fastfetch Studio." "${sky}"
 printf "  ${cyan}╰──────────────────────────────────────────────────────────────╯${end}\n\n"
 
 # === ___ Script Ends Here ___ === #

@@ -73,8 +73,18 @@ while [[ $# -gt 0 ]]; do
                     live_mode=1
                 fi
             fi
-            if [[ -z "$target_wallpaper" && -f "$cache_dir/current_wallpaper.png" ]]; then
-                target_wallpaper="$cache_dir/current_wallpaper.png"
+            if [[ -z "$target_wallpaper" ]]; then
+                resolved_cur="$(readlink -f "$cache_dir/current_wallpaper.png" 2>/dev/null || true)"
+                if [[ -n "$resolved_cur" && -f "$resolved_cur" ]]; then
+                    target_wallpaper="$resolved_cur"
+                else
+                    # Recover Wallhaven or persisted wallpaper if current_wallpaper.png symlink broke
+                    recovered_wall="$(python3 "$py_dir/wallhaven-bridge.py" restore --no-apply 2>/dev/null || true)"
+                    if [[ -n "$recovered_wall" && -f "$recovered_wall" ]]; then
+                        target_wallpaper="$recovered_wall"
+                        ln -sfn "$recovered_wall" "$cache_dir/current_wallpaper.png"
+                    fi
+                fi
             fi
             shift
             ;;
@@ -90,9 +100,13 @@ done
 # Expand tilde if present
 target_wallpaper="${target_wallpaper/#\~/$HOME}"
 
-# If target is a relative path or filename in wallpaper_dir, resolve it
-if [[ -n "$target_wallpaper" && ! -f "$target_wallpaper" && -f "$wallpaper_dir/$target_wallpaper" ]]; then
-    target_wallpaper="$wallpaper_dir/$target_wallpaper"
+# If target is a relative path or filename in wallpaper_dir or persistent wallhaven dir, resolve it
+if [[ -n "$target_wallpaper" && ! -f "$target_wallpaper" ]]; then
+    if [[ -f "$wallpaper_dir/$target_wallpaper" ]]; then
+        target_wallpaper="$wallpaper_dir/$target_wallpaper"
+    elif [[ -f "$HOME/.local/share/hyprconf/wallhaven/$target_wallpaper" ]]; then
+        target_wallpaper="$HOME/.local/share/hyprconf/wallhaven/$target_wallpaper"
+    fi
 fi
 
 # If no valid target specified, pick a random wallpaper
@@ -214,19 +228,36 @@ else
     pkill -u "${UID:-$(id -u)}" -x mpvpaper 2>/dev/null || true
     rm -f "$liveWallCache"
 
-    # Persist in config JSON
-    python3 -c "
-import json, os
-p = os.path.expanduser('~/.hyprconf/hypr/.cache/wallpaper_config.json')
+    # Persist mode + active wallpaper metadata so Wallhaven/custom selections survive reinstalls/updates
+    python3 - "$target_wallpaper" << 'PYEOF' 2>/dev/null || true
+import json, os, re, sys
+
+target = os.path.realpath(sys.argv[1]) if len(sys.argv) > 1 else ""
+bname = os.path.splitext(os.path.basename(target))[0] if target else ""
+state_p = os.path.expanduser("~/.local/share/hyprconf/wallpaper_config.json")
+cache_p = os.path.expanduser("~/.hyprconf/hypr/.cache/wallpaper_config.json")
+p = state_p if os.path.isdir(os.path.dirname(state_p)) else cache_p
 try:
-    d = json.load(open(p)) if os.path.exists(p) else {}
+    d = json.load(open(p, "r", encoding="utf-8")) if os.path.exists(p) else {}
 except Exception:
     d = {}
-d['mode'] = 'static'
-d['live_wallpaper'] = ''
-with open(p, 'w') as f:
+if not isinstance(d, dict):
+    d = {}
+d["mode"] = "static"
+d["live_wallpaper"] = ""
+if target:
+    d["last_wallpaper"] = target
+    d["last_wallpaper_name"] = bname
+    m = re.search(r"wallhaven-([a-z0-9]{5,10})", os.path.basename(target), re.IGNORECASE)
+    if m:
+        d["wallhaven_id"] = m.group(1).lower()
+    else:
+        d["wallhaven_id"] = ""
+        d["wallhaven_url"] = ""
+os.makedirs(os.path.dirname(p), exist_ok=True)
+with open(p, "w", encoding="utf-8") as f:
     json.dump(d, f, indent=2)
-" 2>/dev/null || true
+PYEOF
 
     start_daemon
 

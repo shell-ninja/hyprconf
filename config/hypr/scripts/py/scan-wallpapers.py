@@ -18,7 +18,8 @@ CACHE_DIR = HOME / ".hyprconf" / "hypr" / ".cache"
 CONFIG_FILE = CACHE_DIR / "wallpaper_config.json"
 DEFAULT_WALLPAPER_DIR = str(HOME / ".hyprconf" / "hypr" / "Wallpaper")
 DEFAULT_LIVE_DIR = str(HOME / ".hyprconf" / "hypr" / "Wallpaper" / "Live")
-DEFAULT_WALLHAVEN_DIR = str(HOME / ".hyprconf" / "hypr" / "Wallpaper" / "wallhaven")
+PERSISTENT_WALLHAVEN_DIR = str(HOME / ".local" / "share" / "hyprconf" / "wallhaven")
+DEFAULT_WALLHAVEN_DIR = PERSISTENT_WALLHAVEN_DIR if os.path.isdir(PERSISTENT_WALLHAVEN_DIR) else str(HOME / ".hyprconf" / "hypr" / "Wallpaper" / "wallhaven")
 THUMB_CACHE_DIR = HOME / ".cache" / "quickshell-wallpaper-panel" / "thumbnails"
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
@@ -210,6 +211,8 @@ def main():
 
     if args.dir:
         target = args.dir
+        if not os.path.isdir(target) and os.path.basename(os.path.normpath(target)) == "wallhaven" and os.path.isdir(DEFAULT_WALLHAVEN_DIR):
+            target = DEFAULT_WALLHAVEN_DIR
     else:
         if args.type in ("live", "video"):
             target = get_default_live_dir()
