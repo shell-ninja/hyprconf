@@ -811,7 +811,6 @@ def generate_kvantum_theme(colors):
         "{FG_FOCUS}": blend_hex(fg, acc, 0.20),
         "{FG_PRESS}": blend_hex(fg, prim, 0.32),
         "{FG_DISABLED}": f"{fg}78",
-        "{BASE_GLASS}": f"{surface}38",
         "{ALT_BASE_ALPHA}": f"{blend_hex(surface, acc, 0.18)}26",
         "{LINK}": blend_hex(acc, fg, 0.18),
         "{LINK_VISITED}": muted,
@@ -897,6 +896,135 @@ inactive_colors={row}
                     conf_file.write_text(cfg_txt, encoding="utf-8")
     except Exception as e:
         print(f"Warning: Failed writing qt6ct colors: {e}", file=sys.stderr)
+
+
+def _hex_to_kde_rgb(hex_str: str) -> str:
+    r, g, b = hex_to_rgb(hex_str)
+    return f"{r},{g},{b}"
+
+
+def _hex_to_kde_rgba(hex_str: str, alpha_255: int) -> str:
+    r, g, b = hex_to_rgb(hex_str)
+    a = max(0, min(255, int(alpha_255)))
+    return f"{r},{g},{b},{a}"
+
+
+def generate_kdeglobals_colors(colors):
+    """Write KDE KColorScheme groups into ~/.config/kdeglobals so Dolphin/KF6 views match wallpaper palette."""
+    import configparser
+
+    kdeglobals = Path(HOME) / ".config/kdeglobals"
+    bg = colors.get("background", "#11141c")
+    surface = colors.get("surface", "#1a1f29")
+    prim = colors.get("primary", "#00e5ff")
+    sec = colors.get("secondary", prim)
+    acc = colors.get("accent", prim)
+    fg = colors.get("foreground", "#e9f0f1")
+    on_prim = colors.get("on_primary", "#11141c")
+    muted = colors.get("muted", "#7f8c9a")
+    err = colors.get("error", "#f87171")
+    pos = colors.get("color2", "#34d399")
+
+    alt_tint = blend_hex(surface, acc, 0.20)
+    win_alt = blend_hex(bg, surface, 0.55)
+    hover_col = blend_hex(surface, acc, 0.50)
+
+    sections = {
+        "Colors:View": {
+            "BackgroundNormal": _hex_to_kde_rgb(bg),
+            "BackgroundAlternate": _hex_to_kde_rgba(alt_tint, 38),
+            "ForegroundNormal": _hex_to_kde_rgb(fg),
+            "ForegroundInactive": _hex_to_kde_rgb(muted),
+            "ForegroundActive": _hex_to_kde_rgb(acc),
+            "ForegroundLink": _hex_to_kde_rgb(prim),
+            "ForegroundVisited": _hex_to_kde_rgb(sec),
+            "ForegroundNegative": _hex_to_kde_rgb(err),
+            "ForegroundPositive": _hex_to_kde_rgb(pos),
+            "ForegroundNeutral": _hex_to_kde_rgb(sec),
+            "DecorationFocus": _hex_to_kde_rgb(acc),
+            "DecorationHover": _hex_to_kde_rgb(hover_col),
+        },
+        "Colors:Window": {
+            "BackgroundNormal": _hex_to_kde_rgb(bg),
+            "BackgroundAlternate": _hex_to_kde_rgb(win_alt),
+            "ForegroundNormal": _hex_to_kde_rgb(fg),
+            "ForegroundInactive": _hex_to_kde_rgb(muted),
+            "ForegroundActive": _hex_to_kde_rgb(acc),
+            "DecorationFocus": _hex_to_kde_rgb(acc),
+            "DecorationHover": _hex_to_kde_rgb(hover_col),
+        },
+        "Colors:Button": {
+            "BackgroundNormal": _hex_to_kde_rgb(surface),
+            "BackgroundAlternate": _hex_to_kde_rgb(alt_tint),
+            "ForegroundNormal": _hex_to_kde_rgb(fg),
+            "ForegroundInactive": _hex_to_kde_rgb(muted),
+            "ForegroundActive": _hex_to_kde_rgb(acc),
+            "DecorationFocus": _hex_to_kde_rgb(acc),
+            "DecorationHover": _hex_to_kde_rgb(hover_col),
+        },
+        "Colors:Selection": {
+            "BackgroundNormal": _hex_to_kde_rgb(acc),
+            "BackgroundAlternate": _hex_to_kde_rgb(prim),
+            "ForegroundNormal": _hex_to_kde_rgb(on_prim),
+            "ForegroundInactive": _hex_to_kde_rgb(on_prim),
+            "ForegroundActive": _hex_to_kde_rgb(on_prim),
+            "DecorationFocus": _hex_to_kde_rgb(acc),
+            "DecorationHover": _hex_to_kde_rgb(prim),
+        },
+        "Colors:Tooltip": {
+            "BackgroundNormal": _hex_to_kde_rgb(blend_hex(bg, "#06070a", 0.35)),
+            "BackgroundAlternate": _hex_to_kde_rgb(bg),
+            "ForegroundNormal": _hex_to_kde_rgb(fg),
+            "ForegroundInactive": _hex_to_kde_rgb(muted),
+            "DecorationFocus": _hex_to_kde_rgb(acc),
+            "DecorationHover": _hex_to_kde_rgb(hover_col),
+        },
+    }
+
+    try:
+        kdeglobals.parent.mkdir(parents=True, exist_ok=True)
+        cp = configparser.ConfigParser(interpolation=None)
+        cp.optionxform = str
+        if kdeglobals.is_file():
+            cp.read(kdeglobals, encoding="utf-8")
+        if not cp.has_section("General"):
+            cp.add_section("General")
+        cp.set("General", "ColorScheme", "Hyprconf")
+        for sec_name, kv in sections.items():
+            if not cp.has_section(sec_name):
+                cp.add_section(sec_name)
+            for k, v in kv.items():
+                cp.set(sec_name, k, v)
+        with kdeglobals.open("w", encoding="utf-8") as f:
+            cp.write(f, space_around_delimiters=False)
+
+        # Write standalone KColorScheme file so KColorSchemeManager in Dolphin/KDE apps
+        # selects "Hyprconf" instead of falling back to Breeze Dark (#1d1f22 / #3daee9).
+        cs_dir = Path(HOME) / ".local/share/color-schemes"
+        cs_dir.mkdir(parents=True, exist_ok=True)
+        cp_cs = configparser.ConfigParser(interpolation=None)
+        cp_cs.optionxform = str
+        cp_cs.add_section("General")
+        cp_cs.set("General", "ColorScheme", "Hyprconf")
+        cp_cs.set("General", "Name", "Hyprconf")
+        cp_cs.add_section("KDE")
+        cp_cs.set("KDE", "contrast", "4")
+        for sec_name, kv in sections.items():
+            cp_cs.add_section(sec_name)
+            for k, v in kv.items():
+                cp_cs.set(sec_name, k, v)
+        with (cs_dir / "Hyprconf.colors").open("w", encoding="utf-8") as f:
+            cp_cs.write(f, space_around_delimiters=False)
+
+        # Ensure Dolphin uses Hyprconf color scheme cleanly (dolphinrc may have headerless preamble)
+        if subprocess.run(["which", "kwriteconfig6"], capture_output=True).returncode == 0:
+            subprocess.run(
+                ["kwriteconfig6", "--file", "dolphinrc", "--group", "UiSettings", "--key", "ColorScheme", "Hyprconf"],
+                capture_output=True,
+                timeout=3,
+            )
+    except Exception as e:
+        print(f"Warning: Failed writing kdeglobals colors: {e}", file=sys.stderr)
 
 
 def get_gnome_accent_name(hex_color):
@@ -2441,8 +2569,9 @@ def sync_theme(wallpaper_path=None, variant=None):
     # Generate colors.sh for shell scripts and gum
     generate_shell_colors(colors)
 
-    # Sync qt6ct/qt5ct and Kvantum glass theme so Qt apps match wallpaper, opacity, and blur
+    # Sync qt6ct/qt5ct, kdeglobals, and Kvantum glass theme so Qt/KDE apps match wallpaper, opacity, and blur
     generate_qt6ct_colors(colors)
+    generate_kdeglobals_colors(colors)
     generate_kvantum_theme(colors)
 
     # Sync btop theme so terminal monitor matches system palette
@@ -2482,7 +2611,7 @@ def sync_theme(wallpaper_path=None, variant=None):
 
 
 def sync_kvantum_only():
-    """Regenerate only Kvantum theme (colors + live opacity/blur) and notify KDE/Qt apps."""
+    """Regenerate only Kvantum & kdeglobals colors (+ live opacity/blur) and notify KDE/Qt apps."""
     colors = None
     colors_file = QS_DIR / "colors.json"
     if colors_file.exists():
@@ -2492,6 +2621,8 @@ def sync_kvantum_only():
             colors = None
     if not colors:
         colors = get_fallback_colors()
+    generate_qt6ct_colors(colors)
+    generate_kdeglobals_colors(colors)
     generate_kvantum_theme(colors)
     notify_kde_reload()
 
