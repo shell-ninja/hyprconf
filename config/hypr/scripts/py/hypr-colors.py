@@ -710,13 +710,146 @@ crust     = "{colors.get('background', '#131c2a')}"
         print(f"Warning: Failed updating starship.toml: {e}", file=sys.stderr)
 
 
+def _read_hypr_visual_prefs():
+    """Read live opacity & blur settings from Hyprland configs.lua / decoration.lua."""
+    configs_lua = Path(HOME) / ".hyprconf/hypr/configs/configs.lua"
+    deco_lua = Path(HOME) / ".hyprconf/hypr/configs/decoration.lua"
+    opacity_act = 0.95
+    blur_size = 4
+    blur_enabled = True
+
+    if configs_lua.is_file():
+        try:
+            txt = configs_lua.read_text(encoding="utf-8", errors="ignore")
+            m_op = re.search(r"^\s*opacity_act\s*=\s*([0-9.]+)", txt, re.MULTILINE)
+            if m_op:
+                opacity_act = max(0.55, min(1.0, float(m_op.group(1))))
+            m_bs = re.search(r"^\s*blur_size\s*=\s*([0-9.]+)", txt, re.MULTILINE)
+            if m_bs:
+                blur_size = max(0, int(round(float(m_bs.group(1)))))
+        except Exception:
+            pass
+
+    if deco_lua.is_file():
+        try:
+            txt = deco_lua.read_text(encoding="utf-8", errors="ignore")
+            m_be = re.search(r"blur\s*=\s*\{[^}]*?enabled\s*=\s*(true|false)", txt, re.DOTALL)
+            if m_be:
+                blur_enabled = (m_be.group(1) == "true")
+        except Exception:
+            pass
+
+    if blur_size <= 0:
+        blur_enabled = False
+    return opacity_act, blur_enabled, blur_size
+
+
+def generate_kvantum_theme(colors):
+    """Generate dynamic Obsidian Glass Kvantum theme matching wallpaper palette, opacity, and blur."""
+    repo_kv_dir = Path("/main/Code/shell-ninja/hyprconf-qs/config/Kvantum/Hyprconf")
+    live_kv_dir = Path(HOME) / ".hyprconf/Kvantum/Hyprconf"
+    cfg_kv_dir = Path(HOME) / ".config/Kvantum/Hyprconf"
+
+    kv_tpl_path = live_kv_dir / "Hyprconf.kvconfig.tpl"
+    if not kv_tpl_path.is_file():
+        kv_tpl_path = repo_kv_dir / "Hyprconf.kvconfig.tpl"
+    svg_tpl_path = live_kv_dir / "Hyprconf.svg.tpl"
+    if not svg_tpl_path.is_file():
+        svg_tpl_path = repo_kv_dir / "Hyprconf.svg.tpl"
+
+    if not kv_tpl_path.is_file() or not svg_tpl_path.is_file():
+        return
+
+    bg = colors.get("background", "#11141c")
+    surface = colors.get("surface", "#1a1f29")
+    prim = colors.get("primary", "#00e5ff")
+    sec = colors.get("secondary", prim)
+    tert = colors.get("tertiary", sec)
+    acc = colors.get("accent", prim)
+    fg = colors.get("foreground", "#e9f0f1")
+    on_prim = colors.get("on_primary", "#11141c")
+    muted = colors.get("muted", "#7f8c9a")
+    err = colors.get("error", "#f87171")
+    c0 = colors.get("color0", surface)
+    c2 = colors.get("color2", sec)
+
+    bg_deep = blend_hex(bg, "#06070a", 0.35)
+    bg_win = bg
+    surf_raised = blend_hex(surface, c0, 0.55)
+    rim_subtle = blend_hex(surface, acc, 0.14)
+    rim_mid = blend_hex(muted, acc, 0.25)
+    rim_bright = blend_hex(muted, fg, 0.35)
+    fg_soft = blend_hex(fg, surface, 0.18)
+    hl_inactive = blend_hex(surface, acc, 0.48)
+
+    opacity_act, blur_enabled, blur_size = _read_hypr_visual_prefs()
+    win_alpha = round(max(0.72, min(0.88, opacity_act - 0.10)), 2)
+    menu_alpha = round(max(0.68, min(0.82, win_alpha - 0.06)), 2)
+    reduce_win_op = 0
+    reduce_menu_op = 8
+    popup_blur_r = max(3, min(10, int(round(blur_size * 1.5)))) if blur_enabled else 4
+
+    tokens = {
+        "{BG_DEEP}": bg_deep,
+        "{BG_WIN}": bg_win,
+        "{SURFACE}": surface,
+        "{SURFACE_BTN}": blend_hex(bg_win, surface, 0.65),
+        "{SURFACE_RAISED}": surf_raised,
+        "{RIM_SUBTLE}": rim_subtle,
+        "{RIM_MID}": rim_mid,
+        "{RIM_BRIGHT}": rim_bright,
+        "{PRIMARY}": prim,
+        "{SECONDARY}": sec,
+        "{TERTIARY}": tert,
+        "{SUCCESS}": c2,
+        "{ERROR}": err,
+        "{HIGHLIGHT}": acc,
+        "{HIGHLIGHT_INACTIVE}": hl_inactive,
+        "{ON_PRIMARY}": on_prim,
+        "{FG}": fg,
+        "{FG_SOFT}": fg_soft,
+        "{FG_FOCUS}": blend_hex(fg, acc, 0.20),
+        "{FG_PRESS}": blend_hex(fg, prim, 0.32),
+        "{FG_DISABLED}": f"{fg}78",
+        "{ALT_BASE_ALPHA}": f"{surface}88",
+        "{LINK}": blend_hex(acc, fg, 0.18),
+        "{LINK_VISITED}": muted,
+        "{TRANSLUCENT_WINDOWS}": "true",
+        "{BLURRING}": "true",
+        "{POPUP_BLURRING}": "true",
+        "{BLUR_TRANSLUCENT}": "true",
+        "{REDUCE_WIN_OPACITY}": str(reduce_win_op),
+        "{REDUCE_MENU_OPACITY}": str(reduce_menu_op),
+        "{MENU_BLUR_RADIUS}": str(popup_blur_r),
+        "{TOOLTIP_BLUR_RADIUS}": str(popup_blur_r),
+        "{WIN_FILL_OPACITY}": f"{win_alpha:.2f}",
+        "{MENU_FILL_OPACITY}": f"{menu_alpha:.2f}",
+    }
+
+    try:
+        kv_out = kv_tpl_path.read_text(encoding="utf-8")
+        svg_out = svg_tpl_path.read_text(encoding="utf-8")
+        for k, v in tokens.items():
+            kv_out = kv_out.replace(k, v)
+            svg_out = svg_out.replace(k, v)
+
+        main_cfg = "[General]\ntheme=Hyprconf\n\n[Icons]\ntheme=kora\n"
+        for target_dir, root_dir in (
+            (live_kv_dir, Path(HOME) / ".hyprconf/Kvantum"),
+            (cfg_kv_dir, Path(HOME) / ".config/Kvantum"),
+        ):
+            target_dir.mkdir(parents=True, exist_ok=True)
+            (target_dir / "Hyprconf.kvconfig").write_text(kv_out, encoding="utf-8")
+            (target_dir / "Hyprconf.svg").write_text(svg_out, encoding="utf-8")
+            (root_dir / "kvantum.kvconfig").write_text(main_cfg, encoding="utf-8")
+    except Exception as e:
+        print(f"Warning: Failed generating Kvantum theme: {e}", file=sys.stderr)
+
+
 def generate_qt6ct_colors(colors):
-    """Write qt6ct colors for Qt6 and Dolphin integration."""
+    """Write qt5ct/qt6ct colors for Qt apps and Dolphin integration."""
     src = Path(HOME) / ".hyprconf/qt6ct/colors/theme.conf"
     src_legacy = Path(HOME) / ".hyprconf/qt6ct/colors/noctalia.conf"
-    dst_dir = Path(HOME) / ".config/qt6ct/colors"
-    dst = dst_dir / "theme.conf"
-    dst_legacy = dst_dir / "noctalia.conf"
 
     bg = colors.get("background", "#161f27")
     fg = colors.get("foreground", "#f2f2f3")
@@ -735,9 +868,23 @@ inactive_colors={row}
         src.parent.mkdir(parents=True, exist_ok=True)
         src.write_text(content)
         src_legacy.unlink(missing_ok=True)
-        dst_dir.mkdir(parents=True, exist_ok=True)
-        dst.write_text(content)
-        dst_legacy.unlink(missing_ok=True)
+        for ver in ("qt6ct", "qt5ct"):
+            dst_dir = Path(HOME) / ".config" / ver / "colors"
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            dst = dst_dir / "theme.conf"
+            dst.write_text(content)
+            (dst_dir / "noctalia.conf").unlink(missing_ok=True)
+            conf_file = Path(HOME) / ".config" / ver / f"{ver}.conf"
+            if conf_file.is_file():
+                cfg_txt = conf_file.read_text(encoding="utf-8", errors="ignore")
+                if re.search(r"^color_scheme_path=\s*(?:$|.*(?:theme|noctalia)\.conf$)", cfg_txt, re.MULTILINE):
+                    cfg_txt = re.sub(
+                        r"^color_scheme_path=.*$",
+                        f"color_scheme_path={dst}",
+                        cfg_txt,
+                        flags=re.MULTILINE,
+                    )
+                    conf_file.write_text(cfg_txt, encoding="utf-8")
     except Exception as e:
         print(f"Warning: Failed writing qt6ct colors: {e}", file=sys.stderr)
 
@@ -2284,8 +2431,9 @@ def sync_theme(wallpaper_path=None, variant=None):
     # Generate colors.sh for shell scripts and gum
     generate_shell_colors(colors)
 
-    # Sync qt6ct color scheme so Dolphin picks up the new palette
+    # Sync qt6ct/qt5ct and Kvantum glass theme so Qt apps match wallpaper, opacity, and blur
     generate_qt6ct_colors(colors)
+    generate_kvantum_theme(colors)
 
     # Sync btop theme so terminal monitor matches system palette
     generate_btop_theme(colors)
@@ -2323,6 +2471,21 @@ def sync_theme(wallpaper_path=None, variant=None):
     print(f"Theme colors applied ({variant}): primary={colors.get('primary')} accent={colors.get('accent')} surface={colors.get('surface')}")
 
 
+def sync_kvantum_only():
+    """Regenerate only Kvantum theme (colors + live opacity/blur) and notify KDE/Qt apps."""
+    colors = None
+    colors_file = QS_DIR / "colors.json"
+    if colors_file.exists():
+        try:
+            colors = json.loads(colors_file.read_text())
+        except Exception:
+            colors = None
+    if not colors:
+        colors = get_fallback_colors()
+    generate_kvantum_theme(colors)
+    notify_kde_reload()
+
+
 def _parse_bool_flag(raw: str) -> bool:
     return raw.strip().lower() in ("1", "true", "on", "yes", "enable", "enabled")
 
@@ -2334,6 +2497,7 @@ def _parse_cli_args(args):
     all_variants = False
     dual_border = None
     sync_lua_only = False
+    sync_kvantum = False
 
     idx = 0
     while idx < len(args):
@@ -2347,6 +2511,9 @@ def _parse_cli_args(args):
             idx += 1
         elif arg == "--sync-lua":
             sync_lua_only = True
+            idx += 1
+        elif arg == "--sync-kvantum":
+            sync_kvantum = True
             idx += 1
         elif arg == "--dual-border" and idx + 1 < len(args):
             dual_border = _parse_bool_flag(args[idx + 1])
@@ -2369,11 +2536,11 @@ def _parse_cli_args(args):
         else:
             idx += 1
 
-    return wall, variant, palette_mode, all_variants, dual_border, sync_lua_only
+    return wall, variant, palette_mode, all_variants, dual_border, sync_lua_only, sync_kvantum
 
 
 def main():
-    wall, variant, palette_mode, all_variants, dual_border, sync_lua_only = _parse_cli_args(sys.argv[1:])
+    wall, variant, palette_mode, all_variants, dual_border, sync_lua_only, sync_kvantum = _parse_cli_args(sys.argv[1:])
 
     # Fast read-only preview mode skips system sync lock & compositor writes
     if palette_mode:
@@ -2399,12 +2566,16 @@ def main():
         sys.exit(0)
 
     try:
-        if dual_border is not None:
+        if sync_kvantum:
+            sync_kvantum_only()
+        elif dual_border is not None and not wall and not variant:
             _write_wallpaper_config({"dual_tone_border": dual_border})
-
-        if sync_lua_only or (dual_border is not None and not wall and not variant):
-            sync_hypr_border_only(dual_tone=dual_border if dual_border is not None else get_dual_tone_border())
+            sync_hypr_border_only(dual_tone=dual_border)
+        elif sync_lua_only:
+            sync_hypr_border_only(dual_tone=get_dual_tone_border())
         else:
+            if dual_border is not None:
+                _write_wallpaper_config({"dual_tone_border": dual_border})
             if not wall:
                 wall = resolve_current_wallpaper()
 

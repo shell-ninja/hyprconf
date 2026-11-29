@@ -421,7 +421,8 @@ do_update() {
     # Send completion notification
     if command -v notify-send &>/dev/null; then
         local icon="${ICON_FILE:-$FALLBACK_ICON}"
-        notify-send -a "Hyprconf Updater" -i "$icon" "Hyprconf Updated" "Successfully updated to version ${target_ver}." 2>/dev/null || true
+        notify-send -a "Hyprconf Updater" -i "$icon" "Hyprconf Updated (${target_ver})" \
+            "Open Settings -> Updates or Welcome App to inspect What's New & added keybinds." 2>/dev/null || true
     fi
 
     if command -v hyprctl &>/dev/null; then

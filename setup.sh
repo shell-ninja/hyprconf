@@ -1496,11 +1496,16 @@ for qtconf in "$HOME/.config/qt5ct/qt5ct.conf" "$HOME/.config/qt6ct/qt6ct.conf";
     fi
 done
 
-mkdir -p "$HOME/.config/Kvantum"
+mkdir -p "$HOME/.config/Kvantum/Hyprconf"
+if [[ -d "$HOME/.hyprconf/Kvantum/Hyprconf" ]]; then
+    cp -a "$HOME/.hyprconf/Kvantum/Hyprconf/." "$HOME/.config/Kvantum/Hyprconf/" 2>> "$log" || true
+fi
 if command -v crudini &> /dev/null; then
-    crudini --set ~/.config/Kvantum/kvantum.kvconfig General theme "Dracula" >> "$log" 2>&1 || true
+    crudini --set ~/.config/Kvantum/kvantum.kvconfig General theme "Hyprconf" >> "$log" 2>&1 || true
 elif [[ -n "$KWRITECONFIG" ]]; then
-    "$KWRITECONFIG" --file ~/.config/Kvantum/kvantum.kvconfig --group General --key theme "Dracula" >> "$log" 2>&1 || true
+    "$KWRITECONFIG" --file ~/.config/Kvantum/kvantum.kvconfig --group General --key theme "Hyprconf" >> "$log" 2>&1 || true
+else
+    printf "[General]\ntheme=Hyprconf\n\n[Icons]\ntheme=kora\n" > "$HOME/.config/Kvantum/kvantum.kvconfig"
 fi
 
 kdeglobals="$HOME/.config/kdeglobals"

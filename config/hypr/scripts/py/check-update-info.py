@@ -101,48 +101,68 @@ def fetch_remote_info(local_ver: str) -> dict:
     except Exception:
         pass
 
-    # 4. Fetch release highlights from whatsnew.json (remote raw fallback to local)
+    # 4. Fetch release highlights from whatsnew.json
+    #    - When a newer remote version is available: prefer remote whatsnew.json
+    #    - When already up-to-date (local >= remote): prefer local whatsnew.json matching installed version
     features = []
+    added_keybinds = []
     title = f"What's New in {remote_ver or local_ver}"
     subtitle = "Performance enhancements, updated obsidian aesthetics, and system refinements."
     keybinds_notice = ""
 
-    try:
-        req = urllib.request.Request(
-            f"{RAW_BASE}/config/quickshell/welcome/whatsnew.json",
-            headers={"User-Agent": "hyprconf-updater"}
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            d = json.loads(resp.read().decode("utf-8"))
-            versions = d.get("versions", [])
-            if versions:
-                v0 = versions[0]
-                title = v0.get("title", title)
-                subtitle = v0.get("subtitle", subtitle)
-                features = v0.get("features", [])
-                keybinds_notice = v0.get("keybindsNotice", "")
-    except Exception:
-        pass
-
-    if not features:
-        local_whatsnew = HOME / ".hyprconf" / "quickshell" / "welcome" / "whatsnew.json"
-        if not local_whatsnew.is_file():
-            local_whatsnew = Path("/main/Code/shell-ninja/hyprconf-qs/config/quickshell/welcome/whatsnew.json")
-        if local_whatsnew.is_file():
-            try:
-                d = json.loads(local_whatsnew.read_text(encoding="utf-8"))
-                versions = d.get("versions", [])
-                if versions:
-                    v0 = versions[0]
-                    title = v0.get("title", title)
-                    subtitle = v0.get("subtitle", subtitle)
-                    features = v0.get("features", [])
-                    keybinds_notice = v0.get("keybindsNotice", "")
-            except Exception:
-                pass
+    def _apply_whatsnew_doc(doc, match_version=None):
+        nonlocal title, subtitle, features, keybinds_notice, added_keybinds
+        versions = doc.get("versions", [])
+        if not versions:
+            return False
+        picked = versions[0]
+        if match_version:
+            norm_target = match_version.lstrip("qs-").lstrip("v").strip()
+            for entry in versions:
+                ev = str(entry.get("version", "")).lstrip("qs-").lstrip("v").strip()
+                if ev == norm_target:
+                    picked = entry
+                    break
+        title = picked.get("title", title)
+        subtitle = picked.get("subtitle", subtitle)
+        features = picked.get("features", [])
+        keybinds_notice = picked.get("keybindsNotice", "")
+        added_keybinds = picked.get("addedKeybinds", [])
+        return bool(features or added_keybinds)
 
     final_remote = remote_ver or local_ver
     has_update = parse_semver(final_remote) > parse_semver(local_ver)
+
+    def _load_local():
+        for cand in (
+            HOME / ".hyprconf" / "quickshell" / "welcome" / "whatsnew.json",
+            Path("/main/Code/shell-ninja/hyprconf-qs/config/quickshell/welcome/whatsnew.json"),
+        ):
+            if cand.is_file():
+                try:
+                    if _apply_whatsnew_doc(json.loads(cand.read_text(encoding="utf-8")), local_ver):
+                        return True
+                except Exception:
+                    pass
+        return False
+
+    def _load_remote():
+        try:
+            req = urllib.request.Request(
+                f"{RAW_BASE}/config/quickshell/welcome/whatsnew.json",
+                headers={"User-Agent": "hyprconf-updater"}
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return _apply_whatsnew_doc(json.loads(resp.read().decode("utf-8")), final_remote)
+        except Exception:
+            return False
+
+    if has_update:
+        if not _load_remote():
+            _load_local()
+    else:
+        if not _load_local():
+            _load_remote()
 
     return {
         "status": "ok" if remote_ver else "fallback",
@@ -154,6 +174,7 @@ def fetch_remote_info(local_ver: str) -> dict:
         "title": title,
         "subtitle": subtitle,
         "keybinds_notice": keybinds_notice,
+        "added_keybinds": added_keybinds,
         "features": features
     }
 

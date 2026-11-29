@@ -15,14 +15,15 @@ Item {
     property string lastCheckedStr: "Just now"
     property var updateInfo: ({
         "status": "idle",
-        "local": "v1.0.2",
-        "remote": "v1.0.2",
+        "local": "v1.0.3",
+        "remote": "v1.0.3",
         "has_update": false,
-        "release_name": "v1.0.2",
+        "release_name": "v1.0.3",
         "published_at": "",
         "title": "What's New in Hyprconf",
         "subtitle": "Performance enhancements, updated obsidian aesthetics, and system refinements.",
         "keybinds_notice": "",
+        "added_keybinds": [],
         "features": []
     })
     property string errorMessage: ""
@@ -674,35 +675,112 @@ Item {
                                     color: Theme.alpha(Theme.foreground, 0.75)
                                     wrapMode: Text.WordWrap
                                 }
+
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+                                    visible: root.updateInfo.added_keybinds && root.updateInfo.added_keybinds.length > 0
+
+                                    Repeater {
+                                        model: root.updateInfo.added_keybinds || []
+
+                                        Rectangle {
+                                            required property var modelData
+                                            height: 22
+                                            implicitWidth: updKbChipRow.implicitWidth + 12
+                                            radius: 6
+                                            color: Theme.alpha(Theme.surface, 0.70)
+                                            border.width: 1
+                                            border.color: Theme.alpha(Theme.accent, 0.30)
+
+                                            RowLayout {
+                                                id: updKbChipRow
+                                                anchors.centerIn: parent
+                                                spacing: 6
+
+                                                Text {
+                                                    text: modelData.keys || ""
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                    font.family: "JetBrains Mono, monospace"
+                                                    color: Theme.accent
+                                                }
+
+                                                Text {
+                                                    text: modelData.action || ""
+                                                    font.pixelSize: 9
+                                                    font.family: "Outfit"
+                                                    color: Theme.alpha(Theme.foreground, 0.80)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
-                            Rectangle {
-                                implicitWidth: openKbText.implicitWidth + 18
-                                height: 28
-                                radius: 7
-                                color: openKbMa.containsMouse ? Theme.alpha(Theme.accent, 0.30) : Theme.alpha(Theme.accent, 0.16)
-                                border.width: 1
-                                border.color: Theme.alpha(Theme.accent, 0.40)
+                            ColumnLayout {
+                                spacing: 6
 
-                                Text {
-                                    id: openKbText
-                                    anchors.centerIn: parent
-                                    text: "Open Keybinds"
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                    font.family: "Outfit"
-                                    color: Theme.accent
+                                Rectangle {
+                                    implicitWidth: Math.max(openKbText.implicitWidth, openWnText.implicitWidth) + 20
+                                    height: 28
+                                    radius: 7
+                                    color: openKbMa.containsMouse ? Theme.alpha(Theme.accent, 0.30) : Theme.alpha(Theme.accent, 0.16)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.40)
+
+                                    Text {
+                                        id: openKbText
+                                        anchors.centerIn: parent
+                                        text: "Open Keybinds"
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        font.family: "Outfit"
+                                        color: Theme.accent
+                                    }
+
+                                    MouseArea {
+                                        id: openKbMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (typeof window !== "undefined") {
+                                                window.activeRootNav = 0
+                                                window.activeSection = 6
+                                            }
+                                        }
+                                    }
                                 }
 
-                                MouseArea {
-                                    id: openKbMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (typeof window !== "undefined") {
-                                            window.activeRootNav = 0
-                                            window.activeSection = 6
+                                Rectangle {
+                                    implicitWidth: Math.max(openKbText.implicitWidth, openWnText.implicitWidth) + 20
+                                    height: 28
+                                    radius: 7
+                                    color: openWnMa.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.50)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.foreground, 0.14)
+
+                                    Text {
+                                        id: openWnText
+                                        anchors.centerIn: parent
+                                        text: "What's New Guide"
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        font.family: "Outfit"
+                                        color: Theme.foreground
+                                    }
+
+                                    MouseArea {
+                                        id: openWnMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Quickshell.execDetached([
+                                                root.homeDir + "/.hyprconf/hypr/scripts/sh/qs-welcome.sh",
+                                                "--whats-new"
+                                            ])
                                         }
                                     }
                                 }

@@ -1599,6 +1599,19 @@ def _apply_appearance(pending, result):
         except Exception:
             pass
 
+    if "blur" in pending or "opacity" in pending:
+        try:
+            hypr_colors_py = Path(__file__).resolve().parent / "hypr-colors.py"
+            if hypr_colors_py.is_file():
+                subprocess.run(
+                    [sys.executable, str(hypr_colors_py), "--sync-kvantum"],
+                    capture_output=True,
+                    timeout=5,
+                )
+                result.ok("Kvantum obsidian glass synced")
+        except Exception:
+            pass
+
     if "shadow" in pending:
         try:
             shadow_val = max(0, int(round(float(pending["shadow"]))))

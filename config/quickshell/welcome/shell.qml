@@ -21,9 +21,13 @@ FloatingWindow {
         return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
     }
 
-    property string versionTag: "qs-v1.0.2"
+    property string versionTag: "v1.0.3"
     property var whatsNewVersions: []
     property int selectedWhatsNewIdx: 0
+    property bool openedAfterUpdate: Quickshell.env("QS_WELCOME_UPDATE_NOTICE") === "1"
+    property bool promptOnUpdate: true
+    property string lastSeenVersion: ""
+    property bool stateLoaded: false
     readonly property string whatsNewPath: {
         var u = Qt.resolvedUrl("whatsnew.json").toString()
         if (u.indexOf("file://") === 0) return decodeURIComponent(u.slice(7))
@@ -102,6 +106,7 @@ FloatingWindow {
         id: kbBanner
         property string headline: "Manual Keybind Update Required"
         property string bodyText: "Your ~/.local/share/hyprconf/keybinds.lua is preserved across updates. Copy new version binds from ~/.hyprconf/hypr/configs/keybinds-updated.lua into your keybinds.lua manually to enable new features."
+        property var addedKeybinds: []
 
         Layout.fillWidth: true
         implicitHeight: bannerRow.implicitHeight + 16
@@ -136,7 +141,7 @@ FloatingWindow {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: 4
 
                 Text {
                     text: kbBanner.headline
@@ -153,6 +158,46 @@ FloatingWindow {
                     font.family: "Inter"
                     color: Theme.alpha(Theme.foreground, 0.72)
                     wrapMode: Text.WordWrap
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    visible: kbBanner.addedKeybinds && kbBanner.addedKeybinds.length > 0
+
+                    Repeater {
+                        model: kbBanner.addedKeybinds || []
+
+                        Rectangle {
+                            required property var modelData
+                            height: 20
+                            implicitWidth: kbChipRow.implicitWidth + 12
+                            radius: 6
+                            color: Theme.alpha(Theme.surface, 0.75)
+                            border.color: Theme.alpha(Theme.accent, 0.32)
+                            border.width: 1
+
+                            RowLayout {
+                                id: kbChipRow
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                Text {
+                                    text: modelData.keys || ""
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.family: "JetBrains Mono, monospace"
+                                    color: Theme.accent
+                                }
+
+                                Text {
+                                    text: modelData.action || ""
+                                    font.pixelSize: 9
+                                    color: Theme.alpha(Theme.foreground, 0.78)
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -194,7 +239,10 @@ FloatingWindow {
     readonly property string faceAvatarPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face"
 
     // ── STATE VARIABLES ──────────────────────────────────────────────────────
-    property int activePage: 0 // 0: Overview, 1: What's New, 2: Shortcuts, 3: Apps, 4: Finish
+    property int activePage: {
+        var envPage = parseInt(Quickshell.env("QS_WELCOME_PAGE") || "0", 10)
+        return (isNaN(envPage) || envPage < 0 || envPage > 4) ? 0 : envPage
+    } // 0: Overview, 1: What's New, 2: Shortcuts, 3: Apps, 4: Finish
     property bool showOnStartup: true
     property string shortcutSearch: ""
 
@@ -440,9 +488,32 @@ FloatingWindow {
     }
 
     // ── STATE PERSISTENCE (welcome-app.json) ──────────────────────────────────
+    function saveWelcomeState(markSeen) {
+        var ver = markSeen ? window.versionTag : window.lastSeenVersion
+        if (markSeen) window.lastSeenVersion = window.versionTag
+        stateWriter.command = [
+            "python3", "-c",
+            "import json, os, sys\n" +
+            "show_s = sys.argv[1] == '1'\n" +
+            "prompt_u = sys.argv[2] == '1'\n" +
+            "ver = sys.argv[3].strip()\n" +
+            "val = {'show_on_startup': show_s, 'prompt_on_update': prompt_u}\n" +
+            "if ver: val['last_seen_version'] = ver\n" +
+            "paths = [os.path.expanduser('~/.local/share/hyprconf/welcome-app.json'), os.path.expanduser('~/.hyprconf/hypr/welcome-app.json')]\n" +
+            "for p in paths:\n" +
+            "    os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
+            "    with open(p, 'w', encoding='utf-8') as f: json.dump(val, f, indent=2)\n",
+            window.showOnStartup ? "1" : "0",
+            window.promptOnUpdate ? "1" : "0",
+            ver || ""
+        ]
+        stateWriter.running = false
+        stateWriter.running = true
+    }
+
     Process {
         id: stateReader
-        command: ["python3", "-c", "import json, os; p1=os.path.expanduser('~/.local/share/hyprconf/welcome-app.json'); p2=os.path.expanduser('~/.hyprconf/hypr/welcome-app.json'); p=p1 if os.path.exists(p1) else (p2 if os.path.exists(p2) else None); print(open(p).read() if p else '{\"show_on_startup\": true}')"]
+        command: ["python3", "-c", "import json, os; vp=[os.path.expanduser('~/.hyprconf/.version'), os.path.expanduser('~/.local/share/hyprconf/.version')]; iv=next((open(f).read().strip() for f in vp if os.path.isfile(f)), ''); p1=os.path.expanduser('~/.local/share/hyprconf/welcome-app.json'); p2=os.path.expanduser('~/.hyprconf/hypr/welcome-app.json'); p=p1 if os.path.exists(p1) else (p2 if os.path.exists(p2) else None); d=json.loads(open(p).read()) if p else {}; d.setdefault('show_on_startup', True); d.setdefault('prompt_on_update', True); d['installed_version']=iv; print(json.dumps(d))"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -450,6 +521,15 @@ FloatingWindow {
                 try {
                     var data = JSON.parse(text.trim())
                     window.showOnStartup = (data.show_on_startup !== false)
+                    window.promptOnUpdate = (data.prompt_on_update !== false)
+                    window.lastSeenVersion = String(data.last_seen_version || "")
+                    if (data.installed_version && String(data.installed_version).trim().length > 0) {
+                        window.versionTag = String(data.installed_version).trim()
+                    }
+                    window.stateLoaded = true
+                    if (window.versionTag && window.lastSeenVersion !== window.versionTag) {
+                        window.saveWelcomeState(true)
+                    }
                 } catch(e) {}
             }
         }
@@ -461,14 +541,12 @@ FloatingWindow {
 
     function toggleStartupState(enabled) {
         window.showOnStartup = enabled
-        stateWriter.command = [
-            "python3", "-c",
-            "import json, os; val={'show_on_startup': " + (enabled ? "True" : "False") + "}; " +
-            "paths = [os.path.expanduser('~/.local/share/hyprconf/welcome-app.json'), os.path.expanduser('~/.hyprconf/hypr/welcome-app.json')]; " +
-            "[os.makedirs(os.path.dirname(p), exist_ok=True) or open(p, 'w').write(json.dumps(val, indent=2)) for p in paths]"
-        ]
-        stateWriter.running = false
-        stateWriter.running = true
+        window.saveWelcomeState(true)
+    }
+
+    function togglePromptOnUpdate(enabled) {
+        window.promptOnUpdate = enabled
+        window.saveWelcomeState(true)
     }
 
     // ── DISPATCH HELPER ──────────────────────────────────────────────────────
@@ -1817,6 +1895,24 @@ FloatingWindow {
                                         color: Theme.accent
                                     }
                                 }
+                                Rectangle {
+                                    visible: window.openedAfterUpdate
+                                    height: 18
+                                    implicitWidth: updAutoPill.implicitWidth + 10
+                                    radius: 9
+                                    color: Theme.alpha("#22c55e", 0.16)
+                                    border.color: Theme.alpha("#22c55e", 0.40)
+                                    border.width: 1
+                                    Text {
+                                        id: updAutoPill
+                                        anchors.centerIn: parent
+                                        text: "UPDATED • SHOWN ONCE"
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                        font.letterSpacing: 0.4
+                                        color: "#22c55e"
+                                    }
+                                }
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -1964,6 +2060,7 @@ FloatingWindow {
                         headline: "Keybinds Updated in " + (whatsNewPage.activeRelease.version || window.versionTag)
                         bodyText: whatsNewPage.activeRelease.keybindsNotice
                             || "Manually copy newly added shortcuts from ~/.hyprconf/hypr/configs/keybinds-updated.lua into ~/.local/share/hyprconf/keybinds.lua to enable them."
+                        addedKeybinds: whatsNewPage.activeRelease.addedKeybinds || []
                     }
                 }
 
@@ -2605,6 +2702,67 @@ FloatingWindow {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: window.toggleStartupState(!window.showOnStartup)
+                                }
+                            }
+                        }
+                    }
+
+                    // Show What's New after version update toggle card
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        width: 480
+                        height: 60
+                        radius: 12
+                        clip: true
+                        color: Theme.glassCard
+                        border.color: Theme.alpha(Theme.foreground, 0.11)
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 18
+                            anchors.rightMargin: 18
+                            spacing: 14
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                Text {
+                                    text: "Show What's New After Updates"
+                                    font.pixelSize: 13
+                                    font.bold: true
+                                    color: Theme.foreground
+                                }
+                                Text {
+                                    text: "Open release notes & added keybinds once after a new version (even if startup launch is off)"
+                                    font.pixelSize: 10
+                                    color: Theme.muted
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            Rectangle {
+                                width: 44
+                                height: 24
+                                radius: 12
+                                color: window.promptOnUpdate ? Theme.accent : Theme.alpha(Theme.foreground, 0.20)
+
+                                Rectangle {
+                                    width: 18
+                                    height: 18
+                                    radius: 9
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: window.promptOnUpdate ? parent.width - width - 3 : 3
+                                    color: window.promptOnUpdate ? Theme.background : Theme.foreground
+                                    Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: window.togglePromptOnUpdate(!window.promptOnUpdate)
                                 }
                             }
                         }
