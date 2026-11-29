@@ -29,3 +29,4 @@ SystemIdleSection 1.0 SystemIdleSection.qml
 SystemAppsSection 1.0 SystemAppsSection.qml
 ControlCenterSection 1.0 ControlCenterSection.qml
 CanvasPresetsModal 1.0 CanvasPresetsModal.qml
+FastfetchSection 1.0 FastfetchSection.qml

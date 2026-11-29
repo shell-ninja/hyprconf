@@ -65,6 +65,11 @@ if pgrep -f "qs -c settings" >/dev/null 2>&1; then
             focus_settings
             exit 0
             ;;
+        --fastfetch|-f)
+            qs ipc -c settings call settings openFastfetch 2>/dev/null
+            focus_settings
+            exit 0
+            ;;
         *)
             # No specific section requested (e.g. SUPER+S toggle)
             active_title=$(hyprctl activewindow -j 2>/dev/null | grep -o '"title": *"[^"]*"' | head -1 | cut -d'"' -f4)

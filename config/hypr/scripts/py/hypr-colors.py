@@ -1680,16 +1680,25 @@ def generate_fastfetch_presets(colors):
     ]
 }}"""
 
+    locks_file = Path(HOME) / ".local/share/hyprconf/fastfetch_locks.json"
+    locked_presets = set()
+    if locks_file.exists():
+        try:
+            ldata = json.loads(locks_file.read_text(encoding="utf-8"))
+            locked_presets = {str(x) for x in ldata.get("locked", []) if x}
+        except Exception:
+            pass
+
     target_dirs = [Path(HOME) / ".local/share/fastfetch/presets"]
-    dev_presets = Path("/main/Code/shell-ninja/hyprconf-qs/local/share/fastfetch/presets")
-    if dev_presets.is_dir():
-        target_dirs.append(dev_presets)
 
     for pdir in target_dirs:
         try:
             pdir.mkdir(parents=True, exist_ok=True)
             for fname, content in presets.items():
+                stem = fname[:-6] if fname.endswith(".jsonc") else fname
                 target = pdir / fname
+                if stem in locked_presets and target.exists():
+                    continue
                 target.write_text(content)
             print(f"Fastfetch presets updated: {pdir}")
         except Exception as e:
@@ -1912,6 +1921,7 @@ PluginsSection 1.0 PluginsSection.qml
 SystemIdleSection 1.0 SystemIdleSection.qml
 SystemAppsSection 1.0 SystemAppsSection.qml
 CanvasPresetsModal 1.0 CanvasPresetsModal.qml
+FastfetchSection 1.0 FastfetchSection.qml
 """,
             "dock": """singleton Theme 1.0 Theme.qml
 DockLayer 1.0 DockLayer.qml
