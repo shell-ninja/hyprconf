@@ -1346,22 +1346,26 @@ PanelWindow {
             root.closeIsland()
         }
         function power() {
-            root.expanded = true
-            if (expandedContent) expandedContent.currentView = 1
-            shapeContainer.forceActiveFocus()
+            openPower()
         }
         function openPower() {
-            root.expanded = true
+            root.isClosingWallpaper = false
+            root.closingView = 0
+            hoverIntentTimer.stop()
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
             if (expandedContent) expandedContent.currentView = 1
+            root.expanded = true
             shapeContainer.forceActiveFocus()
         }
         function togglePower() {
             if (root.expanded && expandedContent && expandedContent.currentView === 1) {
+                hoverIntentTimer.stop()
+                closeTimer.stop()
+                root.ipcKeepExpanded = false
                 root.expanded = false
             } else {
-                root.expanded = true
-                if (expandedContent) expandedContent.currentView = 1
-                shapeContainer.forceActiveFocus()
+                openPower()
             }
         }
         function toggleDnd() {

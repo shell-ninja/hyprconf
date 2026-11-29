@@ -179,10 +179,11 @@ fi
 dispatch_island_view() {
     local toggle_method="$1"
     local open_method="${2:-$1}"
-    if pgrep -u "$uid" -f "qs -c island" >/dev/null 2>&1; then
-        qs ipc -c island call island "$toggle_method" && exit 0
+    if pgrep -u "$uid" -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' >/dev/null 2>&1; then
+        qs ipc -c island call island "$toggle_method" >/dev/null 2>&1 && exit 0
+        wait_for_island_ipc "$open_method" && exit 0
     else
-        qs -c island -d >/dev/null 2>&1 || true
+        nohup qs -c island -d </dev/null >/dev/null 2>&1 &
         wait_for_island_ipc "$open_method" && exit 0
     fi
     exit 1

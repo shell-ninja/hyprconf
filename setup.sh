@@ -413,7 +413,7 @@ fi
 
 [[ -e "$hypr_cache" ]] && cp -r "$hypr_cache" "$backup_dir/" 2>> "$log" || true
 
-# Helper to find existing palette files
+# Helper to find existing palette files (prefers newest non-broken regular file)
 find_first_existing_file() {
     for p in "$@"; do
         if [[ -f "$p" && ! -L "$p" ]]; then
@@ -430,13 +430,25 @@ find_first_existing_file() {
     return 1
 }
 
+find_newest_existing_file() {
+    local best=""
+    for p in "$@"; do
+        [[ -f "$p" ]] || continue
+        if [[ -z "$best" || "$p" -nt "$best" ]]; then
+            best="$p"
+        fi
+    done
+    [[ -n "$best" ]] && echo "$best"
+}
+
 colors_backup="$backup_dir/existing_colors"
 mkdir -p "$colors_backup"
 
-existing_colors_json=$(find_first_existing_file "$user_state_dir/colors.json" "$HOME/.hyprconf/quickshell/colors.json" "$HOME/.config/quickshell/colors.json" || true)
+# Prefer the live generated colors.json over $user_state_dir/colors.json (older installs didn't sync user_state_dir)
+existing_colors_json=$(find_newest_existing_file "$HOME/.hyprconf/quickshell/colors.json" "$HOME/.config/quickshell/colors.json" "$user_state_dir/colors.json" || true)
 existing_theme_lua=$(find_first_existing_file "$HOME/.hyprconf/hypr/theme.lua" "$HOME/.config/hypr/theme.lua" || true)
 existing_colors_sh=$(find_first_existing_file "$HOME/.hyprconf/hypr/scripts/sh/colors.sh" "$HOME/.config/hypr/scripts/sh/colors.sh" || true)
-existing_kitty_colors=$(find_first_existing_file "$HOME/.config/kitty/colors-kitty.conf" "$HOME/.hyprconf/kitty/colors-kitty.conf" || true)
+existing_kitty_colors=$(find_first_existing_file "$HOME/.hyprconf/kitty/themes/theme.conf" "$HOME/.config/kitty/themes/theme.conf" "$HOME/.config/kitty/colors-kitty.conf" "$HOME/.hyprconf/kitty/colors-kitty.conf" || true)
 existing_qt6ct_colors=$(find_first_existing_file "$HOME/.config/qt6ct/colors/theme.conf" || true)
 existing_btop_theme=$(find_first_existing_file "$HOME/.config/btop/themes/theme.theme" "$HOME/.hyprconf/btop/themes/theme.theme" || true)
 
@@ -512,7 +524,10 @@ done
 if [[ "$has_config_backup_work" == "true" ]]; then
     step_start "Backing up existing configurations"
 
-    [[ -n "$existing_colors_json" ]] && cp "$existing_colors_json" "$colors_backup/colors.json" 2>> "$log" && cp "$existing_colors_json" "$user_state_dir/colors.json" 2>> "$log"
+    if [[ -n "$existing_colors_json" ]]; then
+        cp -f "$existing_colors_json" "$colors_backup/colors.json" 2>> "$log" || true
+        [[ "$existing_colors_json" != "$user_state_dir/colors.json" ]] && cp -f "$existing_colors_json" "$user_state_dir/colors.json" 2>> "$log" || true
+    fi
     [[ -n "$existing_theme_lua" ]] && cp "$existing_theme_lua" "$colors_backup/theme.lua" 2>> "$log"
     [[ -n "$existing_colors_sh" ]] && cp "$existing_colors_sh" "$colors_backup/colors.sh" 2>> "$log"
     [[ -n "$existing_kitty_colors" ]] && cp "$existing_kitty_colors" "$colors_backup/colors-kitty.conf" 2>> "$log"
@@ -738,7 +753,8 @@ if [[ "$had_hypr_cache" == "true" || "$had_existing_wallpaper" == "true" ]]; the
         [[ -f "$colors_backup/theme.lua" ]] && cp -f "$colors_backup/theme.lua" "$HOME/.hyprconf/hypr/theme.lua"
         [[ -f "$colors_backup/colors.sh" ]] && cp -f "$colors_backup/colors.sh" "$HOME/.hyprconf/hypr/scripts/sh/colors.sh"
         if [[ -f "$colors_backup/colors-kitty.conf" ]]; then
-            mkdir -p "$HOME/.config/kitty" "$HOME/.hyprconf/kitty"
+            mkdir -p "$HOME/.config/kitty/themes" "$HOME/.hyprconf/kitty/themes"
+            cp -f "$colors_backup/colors-kitty.conf" "$HOME/.hyprconf/kitty/themes/theme.conf"
             cp -f "$colors_backup/colors-kitty.conf" "$HOME/.config/kitty/colors-kitty.conf"
             cp -f "$colors_backup/colors-kitty.conf" "$HOME/.hyprconf/kitty/colors-kitty.conf"
         fi
@@ -941,6 +957,24 @@ if [[ ! -f "$user_state_dir/keybinds.lua" ]]; then
     fi
 fi
 ln -sfn "$user_state_dir/keybinds.lua" "$HOME/.hyprconf/hypr/configs/keybinds.lua"
+# Auto-migrate obsolete SUPER + X power-menu bindings from pre-Quickshell installs (Noctalia)
+if [[ -f "$user_state_dir/keybinds.lua" ]] && grep -qE 'panel-toggle[[:space:]]+session' "$user_state_dir/keybinds.lua" 2>/dev/null; then
+    python3 - "$user_state_dir/keybinds.lua" >> "$log" 2>&1 << 'PY' || true
+import re, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+txt = p.read_text(encoding="utf-8")
+if 'local qsPower' not in txt:
+    txt = re.sub(r'(local\s+sh_dir\s*=[^\n]+\n)', r'\1local qsPower = sh_dir .. "/qs-power.sh"\n', txt, count=1)
+new_txt = re.sub(
+    r'hl\.bind\([^,\n]*\+\s*X"[^,\n]*,\s*hl\.dsp\.exec_cmd\([^\n]*panel-toggle\s+session[^\n]*\)\)',
+    'hl.bind(mainMod .. " + X", hl.dsp.exec_cmd(qsPower))',
+    txt,
+)
+if new_txt != txt:
+    p.write_text(new_txt, encoding="utf-8")
+PY
+fi
 ln -sfn "$user_state_dir/welcome-app.json" "$HOME/.hyprconf/hypr/welcome-app.json"
 
 mkdir -p "$user_state_dir/.cache"
@@ -1473,8 +1507,30 @@ for d in "$HOME/.hyprconf/gtk-3.0" "$HOME/.hyprconf/gtk-4.0" "$HOME/.config/gtk-
 done
 step_done
 
-if [[ "$had_hypr_cache" != "true" && "$had_existing_wallpaper" != "true" ]]; then
-    step_start "Generating dynamic color palette"
+# Preserve color_variant from backed-up colors.json when wallpaper_config.json does not specify one
+if [[ -f "$HOME/.hyprconf/quickshell/colors.json" && -f "$user_state_dir/wallpaper_config.json" ]]; then
+    python3 - "$HOME/.hyprconf/quickshell/colors.json" "$user_state_dir/wallpaper_config.json" >> "$log" 2>&1 << 'PY' || true
+import json, sys
+from pathlib import Path
+cj, wc = Path(sys.argv[1]), Path(sys.argv[2])
+try:
+    cdata = json.loads(cj.read_text(encoding="utf-8"))
+    wdata = json.loads(wc.read_text(encoding="utf-8"))
+    v = cdata.get("variant")
+    if v and not wdata.get("color_variant"):
+        wdata["color_variant"] = str(v).lower()
+        wc.write_text(json.dumps(wdata, indent=2) + "\n", encoding="utf-8")
+except Exception:
+    pass
+PY
+fi
+
+if [[ -f "$wallpaper" ]]; then
+    if [[ "$had_hypr_cache" == "true" || "$had_existing_wallpaper" == "true" ]]; then
+        step_start "Re-synchronizing dynamic color palette"
+    else
+        step_start "Generating dynamic color palette"
+    fi
     generate_color_scheme
     step_done
 fi
