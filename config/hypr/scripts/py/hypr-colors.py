@@ -811,7 +811,8 @@ def generate_kvantum_theme(colors):
         "{FG_FOCUS}": blend_hex(fg, acc, 0.20),
         "{FG_PRESS}": blend_hex(fg, prim, 0.32),
         "{FG_DISABLED}": f"{fg}78",
-        "{ALT_BASE_ALPHA}": f"{surface}88",
+        "{BASE_GLASS}": f"{surface}38",
+        "{ALT_BASE_ALPHA}": f"{blend_hex(surface, acc, 0.18)}26",
         "{LINK}": blend_hex(acc, fg, 0.18),
         "{LINK_VISITED}": muted,
         "{TRANSLUCENT_WINDOWS}": "true",
@@ -877,13 +878,22 @@ inactive_colors={row}
             conf_file = Path(HOME) / ".config" / ver / f"{ver}.conf"
             if conf_file.is_file():
                 cfg_txt = conf_file.read_text(encoding="utf-8", errors="ignore")
-                if re.search(r"^color_scheme_path=\s*(?:$|.*(?:theme|noctalia)\.conf$)", cfg_txt, re.MULTILINE):
+                uses_kvantum = bool(re.search(r"^style=kvantum", cfg_txt, re.MULTILINE | re.IGNORECASE))
+                changed = False
+                if uses_kvantum:
+                    # Let Kvantum's translucent [GeneralColors] palette drive Qt views without opaque qt6ct override
+                    if re.search(r"^custom_palette=true$", cfg_txt, re.MULTILINE):
+                        cfg_txt = re.sub(r"^custom_palette=true$", "custom_palette=false", cfg_txt, flags=re.MULTILINE)
+                        changed = True
+                elif re.search(r"^color_scheme_path=\s*(?:$|.*(?:theme|noctalia)\.conf$)", cfg_txt, re.MULTILINE):
                     cfg_txt = re.sub(
                         r"^color_scheme_path=.*$",
                         f"color_scheme_path={dst}",
                         cfg_txt,
                         flags=re.MULTILINE,
                     )
+                    changed = True
+                if changed:
                     conf_file.write_text(cfg_txt, encoding="utf-8")
     except Exception as e:
         print(f"Warning: Failed writing qt6ct colors: {e}", file=sys.stderr)
