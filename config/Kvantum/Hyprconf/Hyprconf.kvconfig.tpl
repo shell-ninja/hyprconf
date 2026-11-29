@@ -77,7 +77,7 @@ tooltip_blur_radius={TOOLTIP_BLUR_RADIUS}
 
 [GeneralColors]
 window.color={BG_WIN}
-base.color={BASE_GLASS}
+base.color={SURFACE}
 alt.base.color={ALT_BASE_ALPHA}
 button.color={SURFACE_BTN}
 light.color={BG_DEEP}

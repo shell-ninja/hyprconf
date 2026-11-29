@@ -1496,6 +1496,7 @@ for qtconf in "$HOME/.config/qt5ct/qt5ct.conf" "$HOME/.config/qt6ct/qt6ct.conf";
     fi
 done
 
+rm -rf "$HOME/.hyprconf/Kvantum/Dracula" "$HOME/.config/Kvantum/Dracula"
 mkdir -p "$HOME/.config/Kvantum/Hyprconf"
 if [[ -d "$HOME/.hyprconf/Kvantum/Hyprconf" ]]; then
     cp -a "$HOME/.hyprconf/Kvantum/Hyprconf/." "$HOME/.config/Kvantum/Hyprconf/" 2>> "$log" || true
@@ -1506,6 +1507,9 @@ elif [[ -n "$KWRITECONFIG" ]]; then
     "$KWRITECONFIG" --file ~/.config/Kvantum/kvantum.kvconfig --group General --key theme "Hyprconf" >> "$log" 2>&1 || true
 else
     printf "[General]\ntheme=Hyprconf\n\n[Icons]\ntheme=kora\n" > "$HOME/.config/Kvantum/kvantum.kvconfig"
+fi
+if [[ -f "$HOME/.hyprconf/hypr/scripts/py/hypr-colors.py" ]]; then
+    python3 "$HOME/.hyprconf/hypr/scripts/py/hypr-colors.py" --sync-kvantum >> "$log" 2>&1 || true
 fi
 
 kdeglobals="$HOME/.config/kdeglobals"
