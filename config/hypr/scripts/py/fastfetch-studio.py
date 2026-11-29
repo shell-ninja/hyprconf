@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HOME = Path(os.environ.get("HOME", str(Path.home())))
@@ -590,15 +591,28 @@ def ansi_to_html(raw: str, default_fg: str = "#e5e7eb") -> str:
     return f'<span style="color:{default_fg}; white-space:pre;">{"".join(parts)}</span>'
 
 
-def cmd_preview(name: str):
+def cmd_preview(name: str, draft_raw: str = None, ascii_override_name: str = None, ascii_override_text: str = None):
     ensure_dirs()
     pname = safe_name(name)
     preset_path = PRESETS_DIR / f"{pname}.jsonc"
-    if not preset_path.exists():
+    if draft_raw is None and not preset_path.exists():
         print(json.dumps({"ok": False, "error": f"Preset not found: {pname}"}))
         return
 
-    _, parsed, valid, err = parse_jsonc_file(preset_path)
+    raw_text = draft_raw if draft_raw is not None else preset_path.read_text(encoding="utf-8", errors="replace")
+    try:
+        parsed = json.loads(strip_jsonc(raw_text))
+        valid, err = True, ""
+    except Exception as e:
+        print(json.dumps({
+            "ok": True,
+            "name": pname,
+            "valid": False,
+            "error": f"JSONC syntax error: {e}",
+            "keep_previous": True,
+        }))
+        return
+
     logo_mode, logo_label, logo_type = classify_logo(parsed)
 
     image_url = ""
@@ -617,8 +631,12 @@ def cmd_preview(name: str):
         p = Path(src)
         if not p.exists():
             p = ASCII_DIR / Path(src).name
-        if p.exists():
+        ascii_raw = None
+        if ascii_override_name and ascii_override_text is not None and p.name == ascii_override_name:
+            ascii_raw = ascii_override_text
+        elif p.exists():
             ascii_raw = p.read_text(encoding="utf-8", errors="replace")
+        if ascii_raw is not None:
             c1 = ""
             colors_map = logo_cfg.get("color", {})
             if isinstance(colors_map, dict) and "1" in colors_map:
@@ -628,10 +646,18 @@ def cmd_preview(name: str):
                     c1 = f"#{int(m2.group(1)):02x}{int(m2.group(2)):02x}{int(m2.group(3)):02x}"
             ascii_html = ansi_to_html(ascii_raw, default_fg=c1 or "#a5b4fc")
 
-    # Render modules cleanly via fastfetch --logo-type none
+    tmp_path = None
     try:
+        run_cfg = preset_path
+        if draft_raw is not None:
+            tf = tempfile.NamedTemporaryFile("w", suffix=".jsonc", delete=False, encoding="utf-8")
+            tf.write(raw_text)
+            tf.close()
+            tmp_path = Path(tf.name)
+            run_cfg = tmp_path
+
         out = subprocess.check_output(
-            ["fastfetch", "--config", str(preset_path), "--logo-type", "none"],
+            ["fastfetch", "--config", str(run_cfg), "--logo-type", "none"],
             text=True,
             stderr=subprocess.STDOUT,
             timeout=5,
@@ -640,12 +666,17 @@ def cmd_preview(name: str):
         modules_html = "<br/>".join(lines)
     except Exception as e:
         modules_html = f'<span style="color:#ef4444">Fastfetch preview failed: {html.escape(str(e))}</span>'
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
 
     print(json.dumps({
         "ok": True,
         "name": pname,
         "valid": valid,
         "error": err,
+        "keep_previous": False,
+        "parsed": parsed,
         "logo_mode": logo_mode,
         "logo_label": logo_label,
         "logo_type": logo_type,
@@ -687,6 +718,20 @@ if __name__ == "__main__":
     elif cmd == "delete-ascii" and len(args) > 1:
         cmd_delete_ascii(args[1])
     elif cmd == "preview" and len(args) > 1:
-        cmd_preview(args[1])
+        draft_arg = None
+        asc_name_arg = None
+        asc_text_arg = None
+        idx = 2
+        while idx < len(args):
+            if args[idx] == "--content" and idx + 1 < len(args):
+                draft_arg = args[idx + 1]
+                idx += 2
+            elif args[idx] == "--ascii" and idx + 2 < len(args):
+                asc_name_arg = args[idx + 1]
+                asc_text_arg = args[idx + 2]
+                idx += 3
+            else:
+                idx += 1
+        cmd_preview(args[1], draft_arg, asc_name_arg, asc_text_arg)
     else:
         print(json.dumps({"ok": False, "error": f"Unknown command: {' '.join(args)}"}))

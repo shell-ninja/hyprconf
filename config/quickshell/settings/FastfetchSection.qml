@@ -151,8 +151,14 @@ Item {
     Process {
         id: previewProc
         property string targetName: ""
-        command: ["python3", ffRoot.backendScript, "preview", targetName]
         running: false
+        onExited: {
+            ffRoot.isPreviewLoading = false
+            if (ffRoot._previewPending) {
+                ffRoot._previewPending = false
+                ffRoot.refreshPreview()
+            }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 ffRoot.isPreviewLoading = false
@@ -160,14 +166,34 @@ Item {
                 try {
                     var d = JSON.parse(text.trim())
                     if (d.ok) {
-                        ffRoot.previewLogoMode = d.logo_mode || "distro"
-                        ffRoot.previewImageUrl = d.image_url || ""
-                        ffRoot.previewAsciiHtml = d.ascii_html || ""
-                        ffRoot.previewModulesHtml = d.modules_html || ""
+                        ffRoot.presetValid = (d.valid !== false)
+                        ffRoot.jsonError = d.error || ""
+                        if (!d.keep_previous) {
+                            if (ffRoot.editorTab === 1 && d.parsed) {
+                                ffRoot.parsedObj = d.parsed
+                            }
+                            ffRoot.previewLogoMode = d.logo_mode || "distro"
+                            ffRoot.previewImageUrl = d.image_url || ""
+                            ffRoot.previewAsciiHtml = d.ascii_html || ""
+                            ffRoot.previewModulesHtml = d.modules_html || ""
+                        }
                     }
                 } catch(e) {}
             }
         }
+    }
+
+    property bool _previewPending: false
+
+    Timer {
+        id: previewDebounceTimer
+        interval: 150
+        repeat: false
+        onTriggered: ffRoot.refreshPreview()
+    }
+
+    function scheduleDraftPreview() {
+        previewDebounceTimer.restart()
     }
 
     Process {
@@ -299,9 +325,23 @@ Item {
     }
 
     function refreshPreview() {
-        if (!ffRoot.selectedPresetName || previewProc.running) return
+        if (!ffRoot.selectedPresetName) return
+        if (previewProc.running) {
+            ffRoot._previewPending = true
+            return
+        }
         ffRoot.isPreviewLoading = true
-        previewProc.targetName = ffRoot.selectedPresetName
+        var args = ["python3", ffRoot.backendScript, "preview", ffRoot.selectedPresetName]
+        if (ffRoot.rawJsoncText && ffRoot.rawJsoncText.length > 0) {
+            args.push("--content")
+            args.push(ffRoot.rawJsoncText)
+        }
+        if (ffRoot.selectedAsciiName && ffRoot.asciiDirty) {
+            args.push("--ascii")
+            args.push(ffRoot.selectedAsciiName)
+            args.push(ffRoot.asciiEditorText)
+        }
+        previewProc.command = args
         previewProc.running = true
     }
 
@@ -348,6 +388,7 @@ Item {
         ffRoot.presetValid = true
         ffRoot.jsonError = ""
         ffRoot.isDirty = true
+        ffRoot.scheduleDraftPreview()
     }
 
     function getLogoMode() {
@@ -1147,8 +1188,13 @@ Item {
                         MouseArea {
                             id: kMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                var cfgPath = ffRoot.homeDir + "/.local/share/fastfetch/presets/" + ffRoot.selectedPresetName + ".jsonc"
-                                Quickshell.execDetached(["kitty", "--hold", "fastfetch", "--config", cfgPath])
+                                if (ffRoot.isDirty && ffRoot.rawJsoncText) {
+                                    var py = "import subprocess, sys; p='/tmp/ff_kitty_preview.jsonc'; open(p,'w',encoding='utf-8').write(sys.argv[1]); subprocess.Popen(['kitty','--hold','fastfetch','--config',p])"
+                                    Quickshell.execDetached(["python3", "-c", py, ffRoot.rawJsoncText])
+                                } else {
+                                    var cfgPath = ffRoot.homeDir + "/.local/share/fastfetch/presets/" + ffRoot.selectedPresetName + ".jsonc"
+                                    Quickshell.execDetached(["kitty", "--hold", "fastfetch", "--config", cfgPath])
+                                }
                             }
                         }
                     }
@@ -1682,6 +1728,7 @@ Item {
                                 if (!ffRoot._syncingText) {
                                     ffRoot.rawJsoncText = text
                                     ffRoot.isDirty = true
+                                    ffRoot.scheduleDraftPreview()
                                 }
                             }
                         }
@@ -1735,6 +1782,7 @@ Item {
                                     if (!ffRoot._syncingAscii) {
                                         ffRoot.asciiEditorText = text
                                         ffRoot.asciiDirty = true
+                                        ffRoot.scheduleDraftPreview()
                                     }
                                 }
                             }
