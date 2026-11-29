@@ -75,6 +75,8 @@ Item {
     // Studio View Modes: 0 = Canvas Editor, 1 = Clean Live Preview, 2 = Widget Controls & Backgrounds
     property int studioMode: 0
     property string selectedModuleKey: "user_avatar"
+    property bool showGrid: true
+    property bool previewDim: false
 
     // Settings category tab when in studioMode === 2
     property int controlCategoryTab: 0
@@ -251,129 +253,10 @@ Item {
 
                 Item { Layout.fillWidth: true }
 
-                // Quick Action Buttons Cluster
+                // Clean Top Studio Action Cluster
                 Row {
                     spacing: 6
                     Layout.alignment: Qt.AlignVCenter
-
-                    // Align Center X
-                    Rectangle {
-                        height: 30
-                        radius: 15
-                        implicitWidth: alignCenterRow.implicitWidth + 18
-                        visible: lockscreenRoot.studioMode === 0
-                        color: alignCenterMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.45)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.25)
-
-                        Row {
-                            id: alignCenterRow
-                            anchors.centerIn: parent
-                            spacing: 5
-                            Image {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 12; height: 12
-                                source: lockscreenRoot.alignSvg
-                                sourceSize: Qt.size(24, 24)
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Center X"
-                                color: Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        MouseArea {
-                            id: alignCenterMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: lockscreenRoot.alignSelectedToCenter()
-                        }
-                    }
-
-                    // Stack with Avatar
-                    Rectangle {
-                        height: 30
-                        radius: 15
-                        implicitWidth: stackAvatarRow.implicitWidth + 18
-                        visible: lockscreenRoot.studioMode === 0
-                        color: stackAvatarMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.45)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.25)
-
-                        Row {
-                            id: stackAvatarRow
-                            anchors.centerIn: parent
-                            spacing: 5
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "⇄"
-                                color: Theme.accent
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.weight: Font.Bold
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Stack Auth"
-                                color: Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        MouseArea {
-                            id: stackAvatarMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: lockscreenRoot.alignAuthStackWithAvatar()
-                        }
-                    }
-
-                    // Reset Positions
-                    Rectangle {
-                        height: 30
-                        radius: 15
-                        implicitWidth: resetLayoutRow.implicitWidth + 16
-                        visible: lockscreenRoot.studioMode === 0
-                        color: resetLayoutMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.45)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.25)
-
-                        Row {
-                            id: resetLayoutRow
-                            anchors.centerIn: parent
-                            spacing: 5
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "↺"
-                                color: Theme.accent
-                                font.pixelSize: 12
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Reset"
-                                color: Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        MouseArea {
-                            id: resetLayoutMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: lockscreenRoot.resetLayoutToDefaults()
-                        }
-                    }
 
                     // Presets Export / Import Button
                     Rectangle {
@@ -404,12 +287,50 @@ Item {
                         }
                     }
 
+                    // Reset Positions
+                    Rectangle {
+                        height: 30
+                        radius: 15
+                        implicitWidth: resetLayoutRow.implicitWidth + 16
+                        visible: lockscreenRoot.studioMode === 0
+                        color: resetLayoutMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.48)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.accent, 0.22)
+
+                        Row {
+                            id: resetLayoutRow
+                            anchors.centerIn: parent
+                            spacing: 5
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "↺"
+                                color: Theme.accent
+                                font.pixelSize: 12
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Reset"
+                                color: Theme.foreground
+                                font.family: "Outfit"
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                            }
+                        }
+
+                        MouseArea {
+                            id: resetLayoutMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: lockscreenRoot.resetLayoutToDefaults()
+                        }
+                    }
+
                     // Clean Vertical Separator
                     Rectangle {
                         width: 1
                         height: 18
                         color: Theme.alpha(Theme.foreground, 0.15)
-                        visible: lockscreenRoot.studioMode === 0
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -418,10 +339,10 @@ Item {
                         height: 30
                         radius: 15
                         implicitWidth: saveLockRow.implicitWidth + 20
-                        color: window.isDirty ? (saveLockMouse.containsMouse ? Theme.primary : Theme.accent) : Theme.alpha(Theme.surface, 0.50)
+                        color: window.isDirty ? (saveLockMouse.containsMouse ? Theme.primary : Theme.accent) : Theme.alpha(Theme.surface, 0.55)
                         border.width: 1
                         border.color: window.isDirty ? Theme.accent : Theme.alpha(Theme.accent, 0.25)
-                        opacity: window.isDirty ? 1.0 : 0.85
+                        opacity: window.isDirty ? 1.0 : 0.90
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         Row {
@@ -454,14 +375,14 @@ Item {
                         }
                     }
 
-                    // Test Live Lockscreen Action Button
+                    // Test Live Lockscreen Action Button (subtle secondary glass pill)
                     Rectangle {
                         height: 30
                         radius: 15
                         implicitWidth: testLockRow.implicitWidth + 18
-                        color: testLockMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.accent, 0.18)
+                        color: testLockMouse.containsMouse ? Theme.alpha(Theme.accent, 0.24) : Theme.alpha(Theme.background, 0.50)
                         border.width: 1
-                        border.color: Theme.accent
+                        border.color: testLockMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.16)
 
                         Row {
                             id: testLockRow
@@ -475,11 +396,11 @@ Item {
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "Lock Screen"
+                                text: "Test Lock"
                                 color: Theme.foreground
                                 font.family: "Outfit"
                                 font.pixelSize: 11
-                                font.weight: Font.DemiBold
+                                font.weight: Font.Medium
                             }
                         }
 
@@ -510,109 +431,283 @@ Item {
                 spacing: 12
                 visible: lockscreenRoot.studioMode === 0 || lockscreenRoot.studioMode === 1
 
-                Item {
+                Rectangle {
                     id: canvasViewport
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    clip: true
-
-                // 16:9 Landscape Screen Container (Strictly preserves 16:9 aspect ratio)
-                Rectangle {
-                    id: canvasContainer
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: lockscreenRoot.studioMode === 0
-                        ? Math.max(8, Math.round((canvasViewport.height - ribbonContainer.height - 24 - height) / 2))
-                        : Math.max(8, Math.round((canvasViewport.height - height) / 2))
-                    width: lockscreenRoot.studioMode === 0
-                        ? Math.min(canvasViewport.width - 32, (canvasViewport.height - 76) * 16.0 / 9.0)
-                        : Math.min(canvasViewport.width - 32, (canvasViewport.height - 32) * 16.0 / 9.0)
-                    height: width * 9.0 / 16.0
                     radius: 16
-                    color: "#0a0a0f"
-                    border.width: 1.5
-                    border.color: Theme.alpha(Theme.accent, 0.30)
-                    clip: false
+                    color: Theme.alpha(Theme.surface, 0.28)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.accent, 0.18)
 
-                    // Exactly maps 1920x1080 display space to preview dimensions!
-                    readonly property real canvasScale: width / 1920.0
-
-                    // Top center optical ambient sensor dot
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.topMargin: 2
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 5; height: 5; radius: 2.5
-                        color: Theme.alpha(Theme.accent, 0.40)
-                        z: 20
-                    }
-
-                    // Inner clipped container for Wallpaper and Vignette so bezel stays neat
-                    Item {
+                    ColumnLayout {
                         anchors.fill: parent
-                        clip: true
+                        anchors.margins: 12
+                        spacing: 10
 
-                        // Wallpaper with MultiEffect blur & dimming
-                        Image {
-                            id: previewWallpaper
-                            anchors.fill: parent
-                            source: window.wallpaperPath
-                            fillMode: Image.PreserveAspectCrop
-                            smooth: true
+                        // Stage Micro-HUD (Coordinates, Quick Alignments & Preview Contrast Aids)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            visible: lockscreenRoot.studioMode === 0
 
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                readonly property real blurVal: (window.config.backdrop && window.config.backdrop.blur !== undefined) ? window.config.backdrop.blur : 0.0
-                                readonly property real dimVal: (window.config.backdrop && window.config.backdrop.dimming !== undefined) ? window.config.backdrop.dimming : 0.0
+                            Rectangle {
+                                height: 26
+                                radius: 13
+                                implicitWidth: lockTelemetryRow.implicitWidth + 16
+                                color: Theme.alpha(Theme.background, 0.60)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.20)
 
-                                blurEnabled: blurVal > 0.001
-                                blur: blurVal
-                                blurMax: 32
-                                brightness: -dimVal
-                                saturation: 0.0
-                                contrast: 0.0
+                                Row {
+                                    id: lockTelemetryRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Image {
+                                        width: 12; height: 12
+                                        source: lockscreenRoot.moveSvg
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        readonly property var posObj: (window.config && window.config.positions && window.config.positions[lockscreenRoot.selectedModuleKey])
+                                            ? window.config.positions[lockscreenRoot.selectedModuleKey] : null
+                                        text: posObj
+                                            ? (lockscreenRoot.selectedModuleKey.replace("_", " ").toUpperCase() + "   •   X " + Math.round((posObj.x || 0.5) * 100) + "%   Y " + Math.round((posObj.y || 0.5) * 100) + "%")
+                                            : "BACKDROP OPTICS"
+                                        color: Theme.alpha(Theme.foreground, 0.88)
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 10
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            // Center X
+                            Rectangle {
+                                height: 26
+                                radius: 13
+                                implicitWidth: alignCenterRow.implicitWidth + 14
+                                color: alignCenterMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.background, 0.50)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.22)
+
+                                Row {
+                                    id: alignCenterRow
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Image {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 11; height: 11
+                                        source: lockscreenRoot.alignSvg
+                                        sourceSize: Qt.size(22, 22)
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Center X"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 10
+                                        font.weight: Font.Medium
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: alignCenterMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: lockscreenRoot.alignSelectedToCenter()
+                                }
+                            }
+
+                            // Stack Auth
+                            Rectangle {
+                                height: 26
+                                radius: 13
+                                implicitWidth: stackAvatarRow.implicitWidth + 14
+                                color: stackAvatarMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.background, 0.50)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.22)
+
+                                Row {
+                                    id: stackAvatarRow
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "⇄"
+                                        color: Theme.accent
+                                        font.family: "Outfit"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Bold
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Stack Auth"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 10
+                                        font.weight: Font.Medium
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: stackAvatarMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: lockscreenRoot.alignAuthStackWithAvatar()
+                                }
+                            }
+
+                            // Grid Aid
+                            Rectangle {
+                                height: 26
+                                radius: 13
+                                implicitWidth: lockGridTxt.implicitWidth + 14
+                                color: lockscreenRoot.showGrid ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.background, 0.50)
+                                border.width: 1
+                                border.color: lockscreenRoot.showGrid ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+
+                                Text {
+                                    id: lockGridTxt
+                                    anchors.centerIn: parent
+                                    text: "Grid"
+                                    color: lockscreenRoot.showGrid ? Theme.accent : Theme.alpha(Theme.foreground, 0.72)
+                                    font.family: "Outfit"
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: lockscreenRoot.showGrid = !lockscreenRoot.showGrid
+                                }
+                            }
+
+                            // Contrast Dim Aid
+                            Rectangle {
+                                height: 26
+                                radius: 13
+                                implicitWidth: lockDimTxt.implicitWidth + 14
+                                color: lockscreenRoot.previewDim ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.background, 0.50)
+                                border.width: 1
+                                border.color: lockscreenRoot.previewDim ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+
+                                Text {
+                                    id: lockDimTxt
+                                    anchors.centerIn: parent
+                                    text: "Contrast Dim"
+                                    color: lockscreenRoot.previewDim ? Theme.accent : Theme.alpha(Theme.foreground, 0.72)
+                                    font.family: "Outfit"
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: lockscreenRoot.previewDim = !lockscreenRoot.previewDim
+                                }
                             }
                         }
 
-                        // Vignette Overlay (only visible when vignette > 0)
-                        Rectangle {
-                            id: lockVignetteOverlay
-                            anchors.fill: parent
-                            readonly property real vigVal: (window.config.backdrop && window.config.backdrop.vignette !== undefined) ? window.config.backdrop.vignette : 0.0
-                            visible: vigVal > 0.001
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, lockVignetteOverlay.vigVal * 0.40) }
-                                GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.0) }
-                                GradientStop { position: 0.6; color: Qt.rgba(0, 0, 0, 0.0) }
-                                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, lockVignetteOverlay.vigVal * 0.60) }
-                            }
-                        }
-                    }
+                        // Centered 16:9 Stage Wrapper
+                        Item {
+                            id: stageBox
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
 
-                    // Center Magnetic Alignment Guides (Clean, Minimal, Non-Obtrusive)
-                    Item {
-                        anchors.fill: parent
-                        visible: lockscreenRoot.studioMode === 0
-                        z: 10
-                        opacity: 0.18
+                            // 16:9 Landscape Screen Container (Strictly preserves 16:9 aspect ratio)
+                            Rectangle {
+                                id: canvasContainer
+                                anchors.centerIn: parent
+                                width: Math.min(parent.width, parent.height * 16.0 / 9.0)
+                                height: width * 9.0 / 16.0
+                                radius: 14
+                                color: "#0a0a0f"
+                                border.width: 1.5
+                                border.color: Theme.alpha(Theme.accent, 0.35)
+                                clip: false
 
-                        // Subtle Vertical Center Axis
-                        Rectangle {
-                            x: Math.round(parent.width / 2)
-                            width: 1
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            color: Theme.accent
-                        }
+                                // Exactly maps 1920x1080 display space to preview dimensions!
+                                readonly property real canvasScale: width / 1920.0
 
-                        // Subtle Horizontal Center Axis
-                        Rectangle {
-                            y: Math.round(parent.height / 2)
-                            height: 1
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            color: Theme.accent
-                        }
-                    }
+                                // Top center optical ambient sensor dot
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.topMargin: 2
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 5; height: 5; radius: 2.5
+                                    color: Theme.alpha(Theme.accent, 0.45)
+                                    z: 20
+                                }
+
+                                // Inner clipped container for Wallpaper and Vignette so bezel stays neat
+                                Item {
+                                    anchors.fill: parent
+                                    clip: true
+
+                                    // Wallpaper with MultiEffect blur & dimming
+                                    Image {
+                                        id: previewWallpaper
+                                        anchors.fill: parent
+                                        source: window.wallpaperPath
+                                        fillMode: Image.PreserveAspectCrop
+                                        smooth: true
+
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            readonly property real blurVal: (window.config.backdrop && window.config.backdrop.blur !== undefined) ? window.config.backdrop.blur : 0.0
+                                            readonly property real dimVal: (window.config.backdrop && window.config.backdrop.dimming !== undefined) ? window.config.backdrop.dimming : 0.0
+
+                                            blurEnabled: blurVal > 0.001
+                                            blur: blurVal
+                                            blurMax: 32
+                                            brightness: -dimVal
+                                            saturation: 0.0
+                                            contrast: 0.0
+                                        }
+                                    }
+
+                                    // Non-destructive Contrast Aid Scrim during Canvas editing
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        color: Qt.rgba(0.03, 0.04, 0.06, (lockscreenRoot.studioMode === 0 && lockscreenRoot.previewDim) ? 0.42 : 0.0)
+                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                    }
+
+                                    // Vignette Overlay (only visible when vignette > 0)
+                                    Rectangle {
+                                        id: lockVignetteOverlay
+                                        anchors.fill: parent
+                                        readonly property real vigVal: (window.config.backdrop && window.config.backdrop.vignette !== undefined) ? window.config.backdrop.vignette : 0.0
+                                        visible: vigVal > 0.001
+                                        gradient: Gradient {
+                                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, lockVignetteOverlay.vigVal * 0.40) }
+                                            GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.0) }
+                                            GradientStop { position: 0.6; color: Qt.rgba(0, 0, 0, 0.0) }
+                                            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, lockVignetteOverlay.vigVal * 0.60) }
+                                        }
+                                    }
+                                }
+
+                                // Center & Rule-of-Thirds Alignment Guides
+                                Item {
+                                    anchors.fill: parent
+                                    visible: lockscreenRoot.studioMode === 0
+                                    z: 10
+                                    opacity: lockscreenRoot.showGrid ? 0.22 : 0.0
+                                    Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                                    Rectangle { x: Math.round(parent.width / 2); width: 1; anchors.top: parent.top; anchors.bottom: parent.bottom; color: Theme.accent }
+                                    Rectangle { y: Math.round(parent.height / 2); height: 1; anchors.left: parent.left; anchors.right: parent.right; color: Theme.accent }
+                                    Rectangle { x: Math.round(parent.width / 3); width: 1; anchors.top: parent.top; anchors.bottom: parent.bottom; color: Theme.alpha(Theme.foreground, 0.35) }
+                                    Rectangle { x: Math.round(parent.width * 2 / 3); width: 1; anchors.top: parent.top; anchors.bottom: parent.bottom; color: Theme.alpha(Theme.foreground, 0.35) }
+                                }
 
                     // ── FREEFORM INTERACTIVE CANVAS ──────────────────────────
                     Item {
@@ -1829,280 +1924,100 @@ Item {
                             }
                         }
                     }
+                            }
+                        }
+
+                        // ── FITTED QUICK MODULE STUDIO DOCK (Zero Clipping) ─────
+                        Rectangle {
+                            id: ribbonContainer
+                            Layout.fillWidth: true
+                            implicitHeight: ribbonFlow.implicitHeight + 12
+                            radius: 14
+                            color: Theme.alpha(Theme.background, 0.68)
+                            border.width: 1
+                            border.color: Theme.alpha(Theme.accent, 0.22)
+                            visible: lockscreenRoot.studioMode === 0
+
+                            Flow {
+                                id: ribbonFlow
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 4
+
+                                Repeater {
+                                    id: ribbonRepeater
+                                    model: [
+                                        { key: "clock", name: "Clock" },
+                                        { key: "user_avatar", name: "Avatar" },
+                                        { key: "username", name: "User" },
+                                        { key: "input_field", name: "Password" },
+                                        { key: "weather", name: "Weather" },
+                                        { key: "system_stats", name: "Stats" },
+                                        { key: "audio_visualizer", name: "Audio" },
+                                        { key: "media_player", name: "Media" },
+                                        { key: "quote", name: "Quote" },
+                                        { key: "session_lock", name: "Lock" },
+                                        { key: "backdrop", name: "Backdrop" }
+                                    ]
+
+                                    Rectangle {
+                                        id: chipRect
+                                        height: 26
+                                        radius: 13
+                                        implicitWidth: ribBtnRow.implicitWidth + 14
+                                        readonly property bool isSelected: lockscreenRoot.selectedModuleKey === modelData.key
+                                        readonly property bool isModEnabled: modelData.key === "backdrop" ? true : (modelData.key === "clock" ? (window.config && window.config.clock ? window.config.clock.enabled !== false : true) : (window.config && window.config.modules ? window.config.modules[modelData.key] !== false : true))
+                                        color: isSelected ? Theme.alpha(Theme.accent, 0.22) : (ribMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
+                                        border.width: 1
+                                        border.color: isSelected ? Theme.accent : (ribMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : "transparent")
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                        Row {
+                                            id: ribBtnRow
+                                            anchors.centerIn: parent
+                                            spacing: 5
+                                            Rectangle {
+                                                width: 5; height: 5; radius: 2.5
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: chipRect.isModEnabled ? Theme.accent : Theme.alpha(Theme.foreground, 0.22)
+                                            }
+                                            Text {
+                                                text: modelData.name
+                                                color: chipRect.isSelected ? Theme.foreground : (chipRect.isModEnabled ? Theme.alpha(Theme.foreground, 0.80) : Theme.alpha(Theme.foreground, 0.42))
+                                                font.family: "Outfit"
+                                                font.pixelSize: 10
+                                                font.weight: chipRect.isSelected ? Font.DemiBold : Font.Normal
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: ribMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: lockscreenRoot.selectedModuleKey = modelData.key
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
-                // ── FLOATING QUICK LAYERS RIBBON ─────────────────────────────
-                Rectangle {
-                    id: ribbonContainer
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 10
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    height: 38
-
-                    readonly property real availableWidth: canvasViewport.width - 24
-                    readonly property real neededWidth: ribbonRow.implicitWidth + 20
-                    readonly property bool isOverflowing: neededWidth > availableWidth
-
-                    width: Math.max(120, Math.min(availableWidth, neededWidth))
-                    radius: 19
-                    color: Theme.alpha(Theme.surface, 0.88)
-                    border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.22)
+                // ── STUDIO INSPECTOR PANEL (Docked Right) ───────────────────
+                LockscreenInspector {
+                    id: studioInspector
+                    Layout.preferredWidth: collapsed ? 44 : 364
+                    Layout.fillHeight: true
                     visible: lockscreenRoot.studioMode === 0
-                    z: 50
-                    clip: true
-
-                    NumberAnimation {
-                        id: ribbonScrollAnim
-                        target: ribbonFlickable
-                        property: "contentX"
-                        duration: 200
-                        easing.type: Easing.OutCubic
-                    }
-
-                    function scrollBy(amount) {
-                        var maxScroll = Math.max(0, ribbonFlickable.contentWidth - ribbonFlickable.width);
-                        var targetX = Math.max(0, Math.min(maxScroll, ribbonFlickable.contentX + amount));
-                        ribbonScrollAnim.stop();
-                        ribbonScrollAnim.to = targetX;
-                        ribbonScrollAnim.start();
-                    }
-
-                    function ensureVisible(key) {
-                        if (!isOverflowing) return;
-                        var keys = ["clock", "user_avatar", "username", "input_field", "weather", "system_stats", "audio_visualizer", "quote", "session_lock", "backdrop"];
-                        var idx = keys.indexOf(key);
-                        if (idx >= 0 && idx < ribbonRepeater.count) {
-                            var item = ribbonRepeater.itemAt(idx);
-                            if (item) {
-                                var itemLeft = item.x;
-                                var itemRight = item.x + item.width;
-                                if (itemLeft < ribbonFlickable.contentX) {
-                                    ribbonScrollAnim.stop();
-                                    ribbonScrollAnim.to = Math.max(0, itemLeft - 8);
-                                    ribbonScrollAnim.start();
-                                } else if (itemRight > ribbonFlickable.contentX + ribbonFlickable.width) {
-                                    var maxScroll = Math.max(0, ribbonFlickable.contentWidth - ribbonFlickable.width);
-                                    ribbonScrollAnim.stop();
-                                    ribbonScrollAnim.to = Math.min(maxScroll, itemRight - ribbonFlickable.width + 8);
-                                    ribbonScrollAnim.start();
-                                }
-                            }
-                        }
-                    }
-
-                    Connections {
-                        target: lockscreenRoot
-                        function onSelectedModuleKeyChanged() {
-                            ribbonContainer.ensureVisible(lockscreenRoot.selectedModuleKey);
-                        }
-                    }
-
-                    // Left Scroll Chevron Button
-                    Rectangle {
-                        id: btnRibbonLeft
-                        anchors.left: parent.left
-                        anchors.leftMargin: 6
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: ribbonContainer.isOverflowing ? 26 : 0
-                        height: 26
-                        radius: 13
-                        visible: ribbonContainer.isOverflowing
-                        color: leftRibMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : "transparent"
-                        opacity: ribbonFlickable.contentX > 2 ? 1.0 : 0.25
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
-                        z: 15
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14
-                            height: 14
-                            source: lockscreenRoot.chevronLeftSvg
-                            sourceSize: Qt.size(24, 24)
-                        }
-
-                        MouseArea {
-                            id: leftRibMouse
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            enabled: ribbonFlickable.contentX > 2
-                            onClicked: ribbonContainer.scrollBy(-160)
-                        }
-                    }
-
-                    // Left Edge Gradient Fade
-                    Rectangle {
-                        anchors.left: btnRibbonLeft.right
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        anchors.topMargin: 2
-                        anchors.bottomMargin: 2
-                        width: 16
-                        visible: ribbonContainer.isOverflowing && ribbonFlickable.contentX > 2
-                        z: 12
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: Theme.alpha(Theme.surface, 0.95) }
-                            GradientStop { position: 1.0; color: "transparent" }
-                        }
-                    }
-
-                    // Main Scrollable / Flickable Area
-                    Flickable {
-                        id: ribbonFlickable
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        anchors.left: ribbonContainer.isOverflowing ? btnRibbonLeft.right : parent.left
-                        anchors.right: ribbonContainer.isOverflowing ? btnRibbonRight.left : parent.right
-                        anchors.leftMargin: ribbonContainer.isOverflowing ? 2 : 12
-                        anchors.rightMargin: ribbonContainer.isOverflowing ? 2 : 12
-                        contentWidth: ribbonRow.implicitWidth
-                        contentHeight: height
-                        flickableDirection: Flickable.HorizontalFlick
-                        boundsBehavior: Flickable.DragOverBounds
-                        pressDelay: 80
-                        clip: true
-
-                        onWidthChanged: {
-                            if (contentX > contentWidth - width) {
-                                contentX = Math.max(0, contentWidth - width);
-                            }
-                        }
-
-                        WheelHandler {
-                            target: ribbonFlickable
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                            onWheel: function(event) {
-                                var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
-                                ribbonFlickable.contentX = Math.max(0, Math.min(ribbonFlickable.contentWidth - ribbonFlickable.width, ribbonFlickable.contentX - delta));
-                            }
-                        }
-
-                        Row {
-                            id: ribbonRow
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
-
-                            Repeater {
-                                id: ribbonRepeater
-                                model: [
-                                    { key: "clock", name: "Clock" },
-                                    { key: "user_avatar", name: "Avatar" },
-                                    { key: "username", name: "User" },
-                                    { key: "input_field", name: "Password" },
-                                    { key: "weather", name: "Weather" },
-                                    { key: "system_stats", name: "Stats" },
-                                    { key: "audio_visualizer", name: "Visualizer" },
-                                    { key: "quote", name: "Quote" },
-                                    { key: "session_lock", name: "Lock" },
-                                    { key: "backdrop", name: "Backdrop" }
-                                ]
-
-                                Rectangle {
-                                    id: chipRect
-                                    height: 28
-                                    radius: 14
-                                    implicitWidth: ribBtnRow.implicitWidth + 18
-                                    readonly property bool isSelected: lockscreenRoot.selectedModuleKey === modelData.key
-                                    color: isSelected ? Theme.alpha(Theme.accent, 0.22) : (ribMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-                                    border.width: 1
-                                    border.color: isSelected ? Theme.accent : (ribMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : "transparent")
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                                    Row {
-                                        id: ribBtnRow
-                                        anchors.centerIn: parent
-                                        spacing: 6
-                                        Image {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 13
-                                            height: 13
-                                            source: lockscreenRoot.getElementSvg(modelData.key, chipRect.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.65))
-                                            sourceSize: Qt.size(26, 26)
-                                        }
-                                        Text {
-                                            text: modelData.name
-                                            color: chipRect.isSelected ? Theme.foreground : Theme.alpha(Theme.foreground, 0.70)
-                                            font.family: "Outfit"
-                                            font.pixelSize: 11
-                                            font.weight: chipRect.isSelected ? Font.DemiBold : Font.Normal
-                                            anchors.verticalCenter: parent.verticalCenter
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: ribMouse
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        preventStealing: false
-                                        onClicked: lockscreenRoot.selectedModuleKey = modelData.key
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Right Edge Gradient Fade
-                    Rectangle {
-                        anchors.right: btnRibbonRight.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        anchors.topMargin: 2
-                        anchors.bottomMargin: 2
-                        width: 16
-                        visible: ribbonContainer.isOverflowing && (ribbonFlickable.contentX < ribbonFlickable.contentWidth - ribbonFlickable.width - 2)
-                        z: 12
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 1.0; color: Theme.alpha(Theme.surface, 0.95) }
-                        }
-                    }
-
-                    // Right Scroll Chevron Button
-                    Rectangle {
-                        id: btnRibbonRight
-                        anchors.right: parent.right
-                        anchors.rightMargin: 6
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: ribbonContainer.isOverflowing ? 26 : 0
-                        height: 26
-                        radius: 13
-                        visible: ribbonContainer.isOverflowing
-                        color: rightRibMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : "transparent"
-                        opacity: ribbonFlickable.contentX < (ribbonFlickable.contentWidth - ribbonFlickable.width - 2) ? 1.0 : 0.25
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
-                        z: 15
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 14
-                            height: 14
-                            source: lockscreenRoot.chevronRightSvg
-                            sourceSize: Qt.size(24, 24)
-                        }
-
-                        MouseArea {
-                            id: rightRibMouse
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            enabled: ribbonFlickable.contentX < (ribbonFlickable.contentWidth - ribbonFlickable.width - 2)
-                            onClicked: ribbonContainer.scrollBy(160)
-                        }
-                    }
+                    selectedModuleKey: lockscreenRoot.selectedModuleKey
+                    onModuleSelected: function(k) { lockscreenRoot.selectedModuleKey = k }
+                    onConfigModified: window.markDirty()
                 }
-            }
-
-            // ── ADOBE-STYLE INSPECTOR PANEL (Docked Right) ───────────────────
-            LockscreenInspector {
-                id: studioInspector
-                Layout.preferredWidth: collapsed ? 44 : 330
-                Layout.fillHeight: true
-                visible: lockscreenRoot.studioMode === 0
-                selectedModuleKey: lockscreenRoot.selectedModuleKey
-                onModuleSelected: function(k) { lockscreenRoot.selectedModuleKey = k }
-                onConfigModified: window.markDirty()
-            }
         }
 
             // ─────────────────────────────────────────────────────────────────

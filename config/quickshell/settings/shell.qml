@@ -5747,7 +5747,9 @@ FloatingWindow {
                 Loader {
                     id: islandSectionLoader
                     anchors.fill: parent
-                    active: window.activeRootNav === 1 || (islandSectionLoader.status === Loader.Ready)
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 1 || _latched
                     visible: window.activeRootNav === 1
                     source: "IslandSection.qml"
                 }
@@ -5758,7 +5760,9 @@ FloatingWindow {
                 Loader {
                     id: widgetsSectionLoader
                     anchors.fill: parent
-                    active: window.activeRootNav === 2 || (widgetsSectionLoader.status === Loader.Ready)
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 2 || _latched
                     visible: window.activeRootNav === 2
                     source: "WidgetsSection.qml"
                 }
@@ -5769,7 +5773,9 @@ FloatingWindow {
                 Loader {
                     id: weatherSectionLoader
                     anchors.fill: parent
-                    active: window.activeRootNav === 3 || (weatherSectionLoader.status === Loader.Ready)
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 3 || _latched
                     visible: window.activeRootNav === 3
                     source: "WeatherSection.qml"
                 }
@@ -5780,7 +5786,9 @@ FloatingWindow {
                 Loader {
                     id: lockscreenSectionLoader
                     anchors.fill: parent
-                    active: window.activeRootNav === 4 || (lockscreenSectionLoader.status === Loader.Ready)
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 4 || _latched
                     visible: window.activeRootNav === 4
                     source: "LockscreenSection.qml"
                 }
@@ -5791,7 +5799,9 @@ FloatingWindow {
                 Loader {
                     id: dockSectionLoader
                     anchors.fill: parent
-                    active: window.activeRootNav === 5 || (dockSectionLoader.status === Loader.Ready)
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 5 || _latched
                     visible: window.activeRootNav === 5
                     source: "DockSection.qml"
                 }
@@ -5802,7 +5812,9 @@ FloatingWindow {
                 Loader {
                     id: barSectionLoader
                     anchors.fill: parent
-                    active: window.activeRootNav === 6 || (barSectionLoader.status === Loader.Ready)
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 6 || _latched
                     visible: window.activeRootNav === 6
                     source: "BarSection.qml"
                 }

@@ -59,6 +59,8 @@ Item {
     property string selectedWidgetId: "clock"
     property int activeTab: 0 // 0: Library, 1: Properties, 2: Global
     property bool isDirty: false
+    property bool showGrid: true
+    property bool previewDim: false
 
     // Load widgets.json
     Process {
@@ -146,13 +148,13 @@ Item {
         jsonReader.running = false
         jsonReader.running = true
         root.isDirty = false
-        if (typeof window !== "undefined" && window && window.activeRootNav === 3) {
+        if (typeof window !== "undefined" && window && window.activeRootNav === 2) {
             window.isDirty = false
         }
     }
 
     onIsDirtyChanged: {
-        if (typeof window !== "undefined" && window && window.activeRootNav === 3) {
+        if (typeof window !== "undefined" && window && window.activeRootNav === 2) {
             window.isDirty = root.isDirty
         }
     }
@@ -204,54 +206,131 @@ Item {
         autoSaveTimer.restart()
     }
 
-    RowLayout {
+    ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 16
+        anchors.margins: 14
+        spacing: 12
 
         // ═════════════════════════════════════════════════════════════════════
-        // LEFT COLUMN: Interactive WYSIWYG Desktop Canvas
+        // TOP STUDIO COMMAND BAR (Unified Futuristic Header)
         // ═════════════════════════════════════════════════════════════════════
-        Item {
+        Rectangle {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            height: 44
+            radius: 14
+            color: Theme.alpha(Theme.surface, 0.65)
+            border.width: 1
+            border.color: Theme.alpha(Theme.accent, 0.22)
 
-            ColumnLayout {
+            RowLayout {
                 anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 10
                 spacing: 10
 
-                // Canvas Header
-                RowLayout {
-                    Layout.fillWidth: true
+                // Layer Status & Title
+                Row {
+                    spacing: 8
+                    Layout.alignment: Qt.AlignVCenter
+
+                    Rectangle {
+                        width: 8; height: 8; radius: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: (root.widgetsConfig && root.widgetsConfig.enabled !== false) ? Theme.accent : Theme.alpha(Theme.foreground, 0.30)
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Desktop Widgets Studio"
+                        color: Theme.foreground
+                        font.family: "Outfit"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+                }
+
+                // Inline Master Enable Capsule
+                Rectangle {
+                    height: 28
+                    radius: 14
+                    implicitWidth: masterInlineRow.implicitWidth + 16
+                    color: Theme.alpha(Theme.background, 0.55)
+                    border.width: 1
+                    border.color: (root.widgetsConfig && root.widgetsConfig.enabled !== false) ? Theme.alpha(Theme.accent, 0.40) : Theme.alpha(Theme.foreground, 0.14)
 
                     Row {
+                        id: masterInlineRow
+                        anchors.centerIn: parent
                         spacing: 8
-                        Layout.alignment: Qt.AlignVCenter
-
-                        Image {
-                            width: 16; height: 16
-                            source: root.moveSvg
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
 
                         Text {
-                            text: "DESKTOP CANVAS (DRAG & RESIZE)"
-                            color: Theme.alpha(Theme.foreground, 0.85)
-                            font.family: "Outfit"
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.8
                             anchors.verticalCenter: parent.verticalCenter
+                            text: (root.widgetsConfig && root.widgetsConfig.enabled !== false) ? "Layer Active" : "Layer Paused"
+                            color: (root.widgetsConfig && root.widgetsConfig.enabled !== false) ? Theme.accent : Theme.alpha(Theme.foreground, 0.60)
+                            font.family: "Outfit"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
+
+                        CapsuleSwitch {
+                            id: swHeaderWidgets
+                            anchors.verticalCenter: parent.verticalCenter
+                            checked: Boolean(root.widgetsConfig && root.widgetsConfig.enabled !== false)
+                            onToggled: {
+                                var copy = JSON.parse(JSON.stringify(root.widgetsConfig))
+                                copy.enabled = swHeaderWidgets.checked
+                                root.widgetsConfig = copy
+                                root.isDirty = false
+                                root.saveWidgetsConfig()
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                // Quick Stage Actions Cluster
+                Row {
+                    spacing: 6
+                    Layout.alignment: Qt.AlignVCenter
+
+                    // Center X Selected Widget
+                    Rectangle {
+                        height: 30
+                        radius: 15
+                        implicitWidth: wCenterTxt.implicitWidth + 18
+                        color: wCenterMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.48)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.accent, 0.24)
+
+                        Text {
+                            id: wCenterTxt
+                            anchors.centerIn: parent
+                            text: "Center X"
+                            color: Theme.foreground
+                            font.family: "Outfit"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
+
+                        MouseArea {
+                            id: wCenterMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                var w = (root.widgetsConfig && root.widgetsConfig.widgets && root.widgetsConfig.widgets[root.selectedWidgetId])
+                                    ? root.widgetsConfig.widgets[root.selectedWidgetId] : null
+                                if (w) root.updateWidgetPosition(root.selectedWidgetId, 0.50, w.y)
+                            }
                         }
                     }
 
-                    Item { Layout.fillWidth: true }
-
-                    // Presets Export / Import Button
+                    // Presets Button
                     Rectangle {
-                        width: widgetsPresetTxt.implicitWidth + 18
-                        height: 24
-                        radius: 12
+                        height: 30
+                        radius: 15
+                        implicitWidth: widgetsPresetTxt.implicitWidth + 18
                         color: widgetsPresetMouse.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.background, 0.50)
                         border.width: 1
                         border.color: widgetsPresetMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
@@ -260,9 +339,9 @@ Item {
                             id: widgetsPresetTxt
                             anchors.centerIn: parent
                             text: "Presets"
-                            color: widgetsPresetMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.85)
+                            color: widgetsPresetMouse.containsMouse ? Theme.accent : Theme.foreground
                             font.family: "Outfit"
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.weight: Font.Medium
                         }
 
@@ -275,22 +354,22 @@ Item {
                         }
                     }
 
-                    // Reset Positions Button
+                    // Reset Layout Button
                     Rectangle {
-                        width: resetBtnText.implicitWidth + 16
-                        height: 24
-                        radius: 12
-                        color: resetMouse.containsMouse ? Theme.alpha(Theme.surface, 0.95) : Theme.alpha(Theme.surface, 0.60)
+                        height: 30
+                        radius: 15
+                        implicitWidth: resetBtnText.implicitWidth + 18
+                        color: resetMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.48)
                         border.width: 1
-                        border.color: Theme.alpha(Theme.foreground, 0.12)
+                        border.color: Theme.alpha(Theme.accent, 0.24)
 
                         Text {
                             id: resetBtnText
                             anchors.centerIn: parent
-                            text: "Reset Layout"
-                            color: Theme.alpha(Theme.foreground, 0.80)
+                            text: "Reset"
+                            color: Theme.foreground
                             font.family: "Outfit"
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.weight: Font.Medium
                         }
 
@@ -312,54 +391,216 @@ Item {
                             }
                         }
                     }
-                }
-
-                // 16:9 Desktop Preview Area Container
-                Item {
-                    id: canvasWrapper
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
 
                     Rectangle {
-                        id: previewContainer
-                        anchors.centerIn: parent
-                        width: Math.min(parent.width, parent.height * 16.0 / 9.0)
-                        height: width * 9.0 / 16.0
-                        radius: 16
-                        color: Theme.alpha(Theme.surface, 0.55)
+                        width: 1; height: 18
+                        color: Theme.alpha(Theme.foreground, 0.15)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    // Sync / Apply Pill in Header
+                    Rectangle {
+                        height: 30
+                        radius: 15
+                        implicitWidth: saveWidgetsHeaderRow.implicitWidth + 18
+                        color: root.isDirty ? Theme.accent : Theme.alpha(Theme.surface, 0.55)
                         border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.30)
-                        clip: true
+                        border.color: root.isDirty ? Theme.accent : Theme.alpha(Theme.accent, 0.26)
+                        Behavior on color { ColorAnimation { duration: 140 } }
 
-                        // Scaled Real Wallpaper
-                        Image {
-                            id: previewWallpaper
-                            anchors.fill: parent
-                            source: window.wallpaperPath
-                            fillMode: Image.PreserveAspectCrop
-                            smooth: true
-                        }
+                        Row {
+                            id: saveWidgetsHeaderRow
+                            anchors.centerIn: parent
+                            spacing: 6
 
-                        // Subtle Grid Overlay (Crosshairs & Alignment Guides)
-                        Item {
-                            anchors.fill: parent
-                            opacity: 0.18
-
-                            // Center Vertical Line
-                            Rectangle {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                width: 1
-                                height: parent.height
-                                color: Theme.accent
-                            }
-                            // Center Horizontal Line
-                            Rectangle {
+                            Image {
                                 anchors.verticalCenter: parent.verticalCenter
-                                height: 1
-                                width: parent.width
-                                color: Theme.accent
+                                width: 12; height: 12
+                                source: root.checkSvg
+                                visible: !root.isDirty
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.isDirty ? "Apply & Save" : "Synced"
+                                color: root.isDirty ? Theme.on_primary : Theme.foreground
+                                font.family: "Outfit"
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
                             }
                         }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: root.isDirty ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: {
+                                if (root.isDirty) root.saveWidgetsConfig()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ═════════════════════════════════════════════════════════════════════
+        // MAIN STUDIO BODY: Framed Canvas Stage (Left) + Inspector (Right)
+        // ═════════════════════════════════════════════════════════════════════
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 14
+
+            // LEFT: Obsidian Framed 16:9 Stage + Quick Dock Bar
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 16
+                color: Theme.alpha(Theme.surface, 0.28)
+                border.width: 1
+                border.color: Theme.alpha(Theme.accent, 0.18)
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 10
+
+                    // Stage Micro-HUD (Aspect Label, Telemetry, Preview Aids)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Rectangle {
+                            height: 24
+                            radius: 12
+                            implicitWidth: stageMetaRow.implicitWidth + 16
+                            color: Theme.alpha(Theme.background, 0.60)
+                            border.width: 1
+                            border.color: Theme.alpha(Theme.accent, 0.20)
+
+                            Row {
+                                id: stageMetaRow
+                                anchors.centerIn: parent
+                                spacing: 6
+                                Image {
+                                    width: 12; height: 12
+                                    source: root.moveSvg
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    readonly property var selCfg: (root.widgetsConfig && root.widgetsConfig.widgets && root.widgetsConfig.widgets[root.selectedWidgetId])
+                                        ? root.widgetsConfig.widgets[root.selectedWidgetId] : null
+                                    text: selCfg
+                                        ? (selCfg.title + "   •   X " + Math.round(selCfg.x * 100) + "%   Y " + Math.round(selCfg.y * 100) + "%   •   " + Number(selCfg.scale || 1.0).toFixed(2) + "×")
+                                        : "Drag to reposition  •  Corner handle to scale"
+                                    color: Theme.alpha(Theme.foreground, 0.85)
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 10
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        // Grid Guide Aid Chip
+                        Rectangle {
+                            height: 24
+                            radius: 12
+                            implicitWidth: gridChipTxt.implicitWidth + 16
+                            color: root.showGrid ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.background, 0.50)
+                            border.width: 1
+                            border.color: root.showGrid ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+
+                            Text {
+                                id: gridChipTxt
+                                anchors.centerIn: parent
+                                text: "Grid"
+                                color: root.showGrid ? Theme.accent : Theme.alpha(Theme.foreground, 0.70)
+                                font.family: "Outfit"
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.showGrid = !root.showGrid
+                            }
+                        }
+
+                        // Preview Dimmer Aid Chip (for bright wallpapers)
+                        Rectangle {
+                            height: 24
+                            radius: 12
+                            implicitWidth: dimChipTxt.implicitWidth + 16
+                            color: root.previewDim ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.background, 0.50)
+                            border.width: 1
+                            border.color: root.previewDim ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+
+                            Text {
+                                id: dimChipTxt
+                                anchors.centerIn: parent
+                                text: "Contrast Dim"
+                                color: root.previewDim ? Theme.accent : Theme.alpha(Theme.foreground, 0.70)
+                                font.family: "Outfit"
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.previewDim = !root.previewDim
+                            }
+                        }
+                    }
+
+                    // 16:9 Desktop Preview Area Container
+                    Item {
+                        id: canvasWrapper
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        Rectangle {
+                            id: previewContainer
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width, parent.height * 16.0 / 9.0)
+                            height: width * 9.0 / 16.0
+                            radius: 14
+                            color: Theme.alpha(Theme.background, 0.85)
+                            border.width: 1.5
+                            border.color: Theme.alpha(Theme.accent, 0.35)
+                            clip: true
+
+                            // Scaled Real Wallpaper
+                            Image {
+                                id: previewWallpaper
+                                anchors.fill: parent
+                                source: window.wallpaperPath
+                                fillMode: Image.PreserveAspectCrop
+                                smooth: true
+                            }
+
+                            // Non-destructive Contrast Aid Scrim (only when Contrast Dim toggled)
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Qt.rgba(0.03, 0.04, 0.06, root.previewDim ? 0.42 : 0.0)
+                                Behavior on color { ColorAnimation { duration: 160 } }
+                            }
+
+                            // Alignment Crosshairs & Rule-of-Thirds Guides
+                            Item {
+                                anchors.fill: parent
+                                opacity: root.showGrid ? 0.22 : 0.0
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 1; height: parent.height; color: Theme.accent }
+                                Rectangle { anchors.verticalCenter: parent.verticalCenter; height: 1; width: parent.width; color: Theme.accent }
+                                Rectangle { x: parent.width / 3; width: 1; height: parent.height; color: Theme.alpha(Theme.foreground, 0.35) }
+                                Rectangle { x: parent.width * 2 / 3; width: 1; height: parent.height; color: Theme.alpha(Theme.foreground, 0.35) }
+                                Rectangle { y: parent.height / 3; height: 1; width: parent.width; color: Theme.alpha(Theme.foreground, 0.35) }
+                                Rectangle { y: parent.height * 2 / 3; height: 1; width: parent.width; color: Theme.alpha(Theme.foreground, 0.35) }
+                            }
 
                         // Freeform Interactive Canvas Area
                         Item {
@@ -488,16 +729,86 @@ Item {
                             }
                         }
                     }
+                    }
+
+                    // Bottom Quick Widget Selector Dock (1-click jump & status dots)
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        height: 36
+                        radius: 18
+                        implicitWidth: quickWidgetDockRow.implicitWidth + 16
+                        color: Theme.alpha(Theme.background, 0.72)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.accent, 0.22)
+
+                        Row {
+                            id: quickWidgetDockRow
+                            anchors.centerIn: parent
+                            spacing: 4
+
+                            Repeater {
+                                model: [
+                                    { id: "clock", name: "Clock" },
+                                    { id: "visualizer", name: "Visualizer" },
+                                    { id: "system_monitor", name: "Monitor" },
+                                    { id: "audio_player", name: "Player" },
+                                    { id: "weather", name: "Weather" }
+                                ]
+
+                                Rectangle {
+                                    height: 26
+                                    radius: 13
+                                    implicitWidth: qwdRow.implicitWidth + 16
+                                    readonly property bool isSel: root.selectedWidgetId === modelData.id
+                                    readonly property bool isOn: Boolean(root.widgetsConfig && root.widgetsConfig.widgets && root.widgetsConfig.widgets[modelData.id] && root.widgetsConfig.widgets[modelData.id].enabled !== false)
+                                    color: isSel ? Theme.alpha(Theme.accent, 0.22) : (qwdMouse.containsMouse ? Theme.alpha(Theme.surface, 0.75) : "transparent")
+                                    border.width: 1
+                                    border.color: isSel ? Theme.accent : "transparent"
+
+                                    Row {
+                                        id: qwdRow
+                                        anchors.centerIn: parent
+                                        spacing: 6
+
+                                        Rectangle {
+                                            width: 6; height: 6; radius: 3
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: parent.parent.isOn ? Theme.accent : Theme.alpha(Theme.foreground, 0.25)
+                                        }
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: modelData.name
+                                            color: parent.parent.isSel ? Theme.foreground : Theme.alpha(Theme.foreground, 0.72)
+                                            font.family: "Outfit"
+                                            font.pixelSize: 11
+                                            font.weight: parent.parent.isSel ? Font.DemiBold : Font.Normal
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: qwdMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.selectedWidgetId = modelData.id
+                                            root.activeTab = 1
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        }
 
-        // ═════════════════════════════════════════════════════════════════════
-        // RIGHT COLUMN: Widget Library & Customizer Inspector
-        // ═════════════════════════════════════════════════════════════════════
-        Item {
-            Layout.preferredWidth: 420
-            Layout.fillHeight: true
+            // ═════════════════════════════════════════════════════════════════════
+            // RIGHT COLUMN: Widget Library & Customizer Inspector
+            // ═════════════════════════════════════════════════════════════════════
+            Item {
+                Layout.preferredWidth: 386
+                Layout.fillHeight: true
 
             ColumnLayout {
                 anchors.fill: parent
@@ -1726,54 +2037,9 @@ Item {
                         }
                     }
                 }
-
-                // ═════════════════════════════════════════════════════════════
-                // BOTTOM BAR: Apply & Save Action Button
-                // ═════════════════════════════════════════════════════════════
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 44
-                    radius: 22
-                    color: root.isDirty ? Theme.accent : Theme.alpha(Theme.surface, 0.70)
-                    border.width: 1
-                    border.color: root.isDirty ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
-
-                    Behavior on color { ColorAnimation { duration: 160 } }
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 8
-
-                        Image {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 16; height: 16
-                            source: root.checkSvg
-                            visible: root.isDirty
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.isDirty ? "Apply & Save to Desktop" : "Desktop Widgets Synced"
-                            color: root.isDirty ? Theme.on_primary : Theme.alpha(Theme.foreground, 0.55)
-                            font.family: "Outfit"
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.5
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: root.isDirty ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
-                            if (root.isDirty) {
-                                root.saveWidgetsConfig()
-                            }
-                        }
-                    }
-                }
             }
         }
+    }
     }
 
     CanvasPresetsModal {

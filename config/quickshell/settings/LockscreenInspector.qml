@@ -13,7 +13,7 @@ Item {
     signal moduleSelected(string key)
     signal configModified()
 
-    implicitWidth: collapsed ? 44 : 340
+    implicitWidth: collapsed ? 44 : 364
     implicitHeight: 600
 
     Behavior on implicitWidth { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -568,8 +568,8 @@ Item {
             // ── MODULE QUICK ACTIONS (Visible, Background, Center X) ─────────
             Rectangle {
                 Layout.fillWidth: true
-                height: 36
-                radius: 10
+                height: 40
+                radius: 12
                 color: Theme.alpha(Theme.surface, 0.45)
                 border.width: 1
                 border.color: Theme.alpha(Theme.accent, 0.16)
@@ -583,7 +583,7 @@ Item {
 
                     // Visibility toggle
                     Row {
-                        spacing: 6
+                        spacing: 8
                         Layout.alignment: Qt.AlignVCenter
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -595,7 +595,6 @@ Item {
                         }
                         CapsuleSwitch {
                             anchors.verticalCenter: parent.verticalCenter
-                            scale: 0.82
                             checked: inspectorRoot.getModuleEnabled(inspectorRoot.selectedModuleKey)
                             onToggled: inspectorRoot.setModuleEnabled(inspectorRoot.selectedModuleKey, checked)
                         }
@@ -605,13 +604,13 @@ Item {
 
                     // Card Background toggle
                     Rectangle {
-                        height: 24
-                        radius: 12
-                        implicitWidth: bgRow.implicitWidth + 14
+                        height: 26
+                        radius: 13
+                        implicitWidth: bgRow.implicitWidth + 16
                         readonly property bool bgOn: inspectorRoot.getWidgetBackground(inspectorRoot.selectedModuleKey)
-                        color: bgOn ? Theme.alpha(Theme.accent, 0.30) : Theme.alpha(Theme.surface, 0.60)
+                        color: bgOn ? Theme.alpha(Theme.accent, 0.24) : Theme.alpha(Theme.background, 0.55)
                         border.width: 1
-                        border.color: bgOn ? Theme.accent : Theme.alpha(Theme.accent, 0.20)
+                        border.color: bgOn ? Theme.accent : Theme.alpha(Theme.foreground, 0.16)
 
                         Row {
                             id: bgRow
@@ -621,12 +620,13 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 11
                                 height: 11
-                                source: inspectorRoot.cardBgSvg(parent.parent.bgOn ? Theme.accent : Theme.alpha(Theme.foreground, 0.60))
+                                source: inspectorRoot.cardBgSvg(parent.parent.bgOn ? Theme.accent : Theme.alpha(Theme.foreground, 0.65))
                                 sourceSize: Qt.size(22, 22)
                             }
                             Text {
-                                text: "Glass BG"
-                                color: parent.parent.bgOn ? Theme.accent : Theme.alpha(Theme.foreground, 0.70)
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Glass"
+                                color: parent.parent.bgOn ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                 font.family: "Outfit"
                                 font.pixelSize: 10
                                 font.weight: Font.DemiBold
@@ -645,11 +645,12 @@ Item {
 
                     // Center X button
                     Rectangle {
-                        height: 24
-                        radius: 12
-                        implicitWidth: centerXRow.implicitWidth + 14
-                        color: cXMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.60)
-                        border.width: 1; border.color: Theme.alpha(Theme.accent, 0.25)
+                        height: 26
+                        radius: 13
+                        implicitWidth: centerXRow.implicitWidth + 16
+                        color: cXMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.background, 0.55)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.accent, 0.25)
 
                         Row {
                             id: centerXRow
@@ -662,7 +663,14 @@ Item {
                                 source: inspectorRoot.crosshairSvg(Theme.accent)
                                 sourceSize: Qt.size(22, 22)
                             }
-                            Text { text: "Center"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 10 }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Center"
+                                color: Theme.foreground
+                                font.family: "Outfit"
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                            }
                         }
 
                         MouseArea {
