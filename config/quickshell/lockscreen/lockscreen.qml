@@ -384,6 +384,7 @@ Scope {
     readonly property real islandCurrentHeight: islandCollapsedHeight + (screenH - islandCollapsedHeight) * islandProgress
     readonly property real islandCurrentY: islandTopMargin * (1.0 - islandProgress)
     readonly property real islandCurrentRadius: islandRadius * (1.0 - islandProgress)
+    readonly property real portalRimStrength: Math.sin(Math.max(0.0, Math.min(1.0, islandProgress)) * Math.PI)
 
     // Active Media Player Helpers
     readonly property var activePlayer: {
@@ -657,10 +658,10 @@ Scope {
 
     ParallelAnimation {
         id: unlockHaloAnim
-        NumberAnimation { target: root; property: "unlockRingScale"; from: 0.85; to: 1.55; duration: 150; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "unlockRingScale"; from: 0.85; to: 1.95; duration: 320; easing.type: Easing.OutCubic }
         SequentialAnimation {
-            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.90; duration: 40; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.0; duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.95; duration: 60; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.0; duration: 260; easing.type: Easing.OutCubic }
         }
     }
 
@@ -685,7 +686,7 @@ Scope {
         NumberAnimation { target: root; property: "avatarRippleOpacity"; from: 0.75; to: 0.0; duration: 380; easing.type: Easing.OutQuad }
     }
 
-    // ── EXPANSION FROM DYNAMIC ISLAND ON ENTRANCE ─────────────────────────────
+    // ── FUTURISTIC APERTURE EXPANSION ON LOCK ─────────────────────────────────
     SequentialAnimation {
         id: islandEntranceAnim
         running: true
@@ -695,8 +696,8 @@ Scope {
                 property: "islandEntranceProgress"
                 from: 0.0
                 to: 1.0
-                duration: 210
-                easing.type: Easing.OutCubic
+                duration: 460
+                easing.type: Easing.OutExpo
             }
         }
         ScriptAction {
@@ -741,7 +742,7 @@ Scope {
         }
     }
 
-    // ── SHRINKING TO DYNAMIC ISLAND ON UNLOCK ────────────────────────────────
+    // ── KINETIC PORTAL COLLAPSE BACK TO DYNAMIC ISLAND ON UNLOCK ─────────────
     SequentialAnimation {
         id: unlockShrinkAnim
 
@@ -751,8 +752,8 @@ Scope {
                 property: "unlockShrinkProgress"
                 from: 0.0
                 to: 1.0
-                duration: 140
-                easing.type: Easing.InOutCubic
+                duration: 340
+                easing.type: Easing.InOutQuart
             }
         }
 
@@ -849,8 +850,36 @@ Scope {
                         anchors.fill: parent
                         radius: root.islandCurrentRadius
                         color: Theme.alpha(Theme.surface, 0.96)
-                        opacity: Math.max(0.0, 1.0 - root.islandProgress * 3.0)
+                        opacity: Math.max(0.0, 1.0 - root.islandProgress * 2.6)
                         antialiasing: true
+                    }
+
+                    // Futuristic Luminous Aperture Rim + Optical Horizon Sweep during morph
+                    Rectangle {
+                        z: 20
+                        anchors.fill: parent
+                        radius: root.islandCurrentRadius
+                        color: "transparent"
+                        border.width: root.portalRimStrength > 0.02 ? 1.8 : 0
+                        border.color: Theme.alpha(Theme.accent, 0.72 * root.portalRimStrength)
+                        visible: root.portalRimStrength > 0.02
+                        antialiasing: true
+
+                        // Subtle horizontal optical scanner line gliding along the leading aperture edge
+                        Rectangle {
+                            width: parent.width
+                            height: 2
+                            y: Math.round((parent.height - height) * (root.unlocked ? (1.0 - root.unlockShrinkProgress) : root.islandEntranceProgress))
+                            visible: root.portalRimStrength > 0.05
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: "transparent" }
+                                GradientStop { position: 0.25; color: Theme.alpha(Theme.accent, 0.55 * root.portalRimStrength) }
+                                GradientStop { position: 0.50; color: Theme.alpha(Theme.primary, 0.90 * root.portalRimStrength) }
+                                GradientStop { position: 0.75; color: Theme.alpha(Theme.accent, 0.55 * root.portalRimStrength) }
+                                GradientStop { position: 1.0; color: "transparent" }
+                            }
+                        }
                     }
 
                     // Content viewport anchored to full screen coordinate space
@@ -925,20 +954,20 @@ Scope {
                 Item {
                     id: modulesContainer
                     anchors.fill: parent
-                    opacity: (1.0 - root.uiHideProgress) * (root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 2.5) : Math.max(0.0, (root.islandEntranceProgress - 0.15) / 0.85))
+                    opacity: (1.0 - root.uiHideProgress) * (root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 2.1) : Math.max(0.0, (root.islandEntranceProgress - 0.12) / 0.88))
                     visible: opacity > 0.01
 
                     transform: [
                         Translate {
                             y: root.unlocked
-                                ? (-root.unlockShrinkProgress * 120)
-                                : ((1.0 - root.islandEntranceProgress) * -40)
+                                ? (-root.unlockShrinkProgress * 140)
+                                : ((1.0 - root.islandEntranceProgress) * -28)
                         },
                         Scale {
                             origin.x: ((typeof surface !== "undefined" && surface && surface.width > 0) ? surface.width : 1920) / 2
                             origin.y: root.islandCollapsedHeight / 2 + root.islandTopMargin
-                            xScale: root.unlocked ? Math.max(0.60, 1.0 - root.unlockShrinkProgress * 0.40) : (0.92 + root.islandEntranceProgress * 0.08)
-                            yScale: root.unlocked ? Math.max(0.60, 1.0 - root.unlockShrinkProgress * 0.40) : (0.92 + root.islandEntranceProgress * 0.08)
+                            xScale: root.unlocked ? Math.max(0.58, 1.0 - root.unlockShrinkProgress * 0.42) : (0.90 + root.islandEntranceProgress * 0.10)
+                            yScale: root.unlocked ? Math.max(0.58, 1.0 - root.unlockShrinkProgress * 0.42) : (0.90 + root.islandEntranceProgress * 0.10)
                         }
                     ]
 
@@ -3077,7 +3106,7 @@ Scope {
                 } // close islandMorphCard
 
                 Timer {
-                    interval: 260
+                    interval: 500
                     running: !root.unlocked
                     repeat: false
                     onTriggered: {
