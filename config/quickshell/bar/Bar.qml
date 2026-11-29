@@ -61,6 +61,79 @@ PanelWindow {
     property var endWidgets: ["pkg_update", "quick_toggles", "system_info", "volume"]
     property var widgetSettings: ({})
 
+    // Laptop battery auto-detection (one-shot at startup + reactive mock watcher)
+    property bool hasLaptopBattery: false
+    property bool hasMockBattery: false
+
+    FileView {
+        id: barMockBatView1
+        path: bar.homeDir + "/.local/share/hyprconf/.cache/mock_battery.json"
+        watchChanges: true
+        onLoaded: {
+            try {
+                var txt = text().trim()
+                if (txt) {
+                    var d = JSON.parse(txt)
+                    if (d && d.has_battery !== undefined) bar.hasMockBattery = Boolean(d.has_battery)
+                } else {
+                    bar.hasMockBattery = false
+                }
+            } catch(e) {}
+        }
+        onLoadFailed: bar.hasMockBattery = false
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: barMockBatView2
+        path: bar.homeDir + "/.hyprconf/hypr/.cache/mock_battery.json"
+        watchChanges: true
+        onLoaded: {
+            if (barMockBatView1.loaded) return
+            try {
+                var txt = text().trim()
+                if (txt) {
+                    var d = JSON.parse(txt)
+                    if (d && d.has_battery !== undefined) bar.hasMockBattery = Boolean(d.has_battery)
+                } else {
+                    bar.hasMockBattery = false
+                }
+            } catch(e) {}
+        }
+        onLoadFailed: { if (!barMockBatView1.loaded) bar.hasMockBattery = false }
+        onFileChanged: reload()
+    }
+
+    Process {
+        id: barLaptopDetectProc
+        command: ["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/island-battery.py"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    if (text && text.trim().length > 0) {
+                        var d = JSON.parse(text.trim())
+                        bar.hasLaptopBattery = Boolean(d.has_battery || d.is_laptop)
+                    }
+                } catch(e) {}
+            }
+        }
+    }
+
+    readonly property var effectiveEndWidgets: {
+        var list = (bar.endWidgets && Array.isArray(bar.endWidgets)) ? bar.endWidgets.slice(0) : []
+        var hasExplicit = (bar.startWidgets && bar.startWidgets.indexOf("battery") !== -1) ||
+                          (bar.centerWidgets && bar.centerWidgets.indexOf("battery") !== -1) ||
+                          (list.indexOf("battery") !== -1)
+        var disabledByUser = Boolean(bar.widgetSettings && bar.widgetSettings.battery && bar.widgetSettings.battery.enabled === false)
+        if (!hasExplicit && !disabledByUser && (bar.hasLaptopBattery || bar.hasMockBattery)) {
+            var pIdx = list.indexOf("power")
+            if (pIdx !== -1) list.splice(pIdx, 0, "battery")
+            else list.push("battery")
+        }
+        return list
+    }
+
     // ── Triggers (registered dynamically by BarWidgetLoader instances) ──
     property var launcherTrigger: null
     property var trayTrigger: null
@@ -1266,7 +1339,7 @@ PanelWindow {
             spacing: bar.widgetSpacing
 
             Repeater {
-                model: bar.endWidgets
+                model: bar.effectiveEndWidgets
                 delegate: BarWidgetLoader {
                     widgetId: modelData
                     zone: "end"

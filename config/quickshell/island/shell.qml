@@ -1926,7 +1926,7 @@ PanelWindow {
     property string netUpString: "0B"
 
     readonly property bool hasBattery: Boolean(collapsedBar && collapsedBar.hasBattery)
-    readonly property int batteryPct: collapsedBar ? collapsedBar.batteryPct : -1
+    readonly property real batteryPct: collapsedBar ? collapsedBar.batteryPct : -1
     readonly property string batteryStatus: collapsedBar ? collapsedBar.batteryStatus : "Discharging"
     readonly property bool isScreenRecording: Boolean(collapsedBar && collapsedBar.isScreenRecording)
     readonly property bool isMicActive: Boolean(collapsedBar && collapsedBar.isMicActive)

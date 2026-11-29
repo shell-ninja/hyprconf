@@ -15,7 +15,8 @@ Pill {
     readonly property bool showOnDesktop: settings.show_on_desktop !== false
 
     property bool hasBattery: false
-    property int batteryPct: -1
+    property bool batHasSysfs: false
+    property real batteryPct: -1
     property string batteryStatus: "Discharging"
     property bool isCharging: {
         var s = (batteryStatus || "").toLowerCase().trim()
@@ -23,6 +24,12 @@ Pill {
     }
 
     readonly property bool isCritical: !isCharging && batteryPct < 15 && batteryPct >= 0
+    readonly property string formattedPct: {
+        if (rootPill.batteryPct < 0) return "0%"
+        if (rootPill.batteryPct >= 99.95) return "100%"
+        if (rootPill.batteryPct <= 0.05) return "0%"
+        return (Math.round(rootPill.batteryPct * 10) / 10).toFixed(1) + "%"
+    }
 
     readonly property color stageColor: {
         if (!rootPill.hasBattery) return Theme.accent
@@ -38,17 +45,27 @@ Pill {
     implicitWidth: widgetActive ? (rowContent.implicitWidth + hPad * 2) : 0
 
     readonly property string homeDir: Quickshell.env("HOME") || ("/home/" + (Quickshell.env("USER") || ""))
-    property string sysfsBatDir: ""
     property bool batDetectedDone: false
     property bool hasMockBattery: false
 
-    function applyBatteryObj(d) {
+    function applyBatteryObj(d, fromMock) {
         if (!d || d.has_battery === undefined) return false
-        rootPill.hasMockBattery = true
+        if (fromMock) rootPill.hasMockBattery = true
         rootPill.hasBattery = Boolean(d.has_battery)
-        rootPill.batteryPct = (d.percent !== undefined) ? d.percent : -1
+        if (d.has_sysfs !== undefined) rootPill.batHasSysfs = Boolean(d.has_sysfs)
+        var pctVal = parseFloat(d.percent)
+        rootPill.batteryPct = (!isNaN(pctVal) && pctVal >= 0) ? Math.max(0, Math.min(100, pctVal)) : -1
         rootPill.batteryStatus = d.status || "Discharging"
         return true
+    }
+
+    function clearMockBatteryState() {
+        if (rootPill.hasMockBattery) {
+            rootPill.hasMockBattery = false
+            rootPill.hasBattery = false
+            rootPill.batteryPct = -1
+            if (!batDetectProc.running) batDetectProc.running = true
+        }
     }
 
     FileView {
@@ -56,8 +73,12 @@ Pill {
         path: rootPill.homeDir + "/.local/share/hyprconf/.cache/mock_battery.json"
         watchChanges: true
         onLoaded: {
-            try { if (text().trim()) rootPill.applyBatteryObj(JSON.parse(text().trim())) } catch(e) {}
+            try {
+                if (text().trim()) rootPill.applyBatteryObj(JSON.parse(text().trim()), true)
+                else rootPill.clearMockBatteryState()
+            } catch(e) {}
         }
+        onLoadFailed: rootPill.clearMockBatteryState()
         onFileChanged: reload()
     }
 
@@ -66,59 +87,81 @@ Pill {
         path: rootPill.homeDir + "/.hyprconf/hypr/.cache/mock_battery.json"
         watchChanges: true
         onLoaded: {
-            try { if (!mockBatView1.loaded && text().trim()) rootPill.applyBatteryObj(JSON.parse(text().trim())) } catch(e) {}
+            try {
+                if (!mockBatView1.loaded && text().trim()) rootPill.applyBatteryObj(JSON.parse(text().trim()), true)
+                else if (!mockBatView1.loaded) rootPill.clearMockBatteryState()
+            } catch(e) {}
+        }
+        onLoadFailed: {
+            if (!mockBatView1.loaded) rootPill.clearMockBatteryState()
         }
         onFileChanged: reload()
     }
 
-    // One-shot startup detection of sysfs battery (0 overhead on desktops afterwards)
+    // One-shot startup detection (sysfs + UPower + DMI laptop chassis, 0 overhead on desktops afterwards)
     Process {
         id: batDetectProc
-        command: ["sh", "-c", "for d in /sys/class/power_supply/*; do [ -r \"$d/type\" ] && grep -qi '^battery$' \"$d/type\" 2>/dev/null && [ -r \"$d/capacity\" ] && echo \"$d\" && break; done"]
+        command: ["python3", rootPill.homeDir + "/.hyprconf/hypr/scripts/py/island-battery.py"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                var dir = (text || "").trim()
-                rootPill.sysfsBatDir = dir
                 rootPill.batDetectedDone = true
-                if (dir.length > 0) {
-                    batCapView.reload()
-                    batStatView.reload()
+                if (rootPill.hasMockBattery) return
+                try {
+                    if (text && text.trim().length > 0) {
+                        rootPill.applyBatteryObj(JSON.parse(text.trim()), false)
+                    }
+                } catch(e) {}
+            }
+        }
+    }
+
+    // Fast sysfs precision energy/charge polling (~1ms, only on laptops with sysfs)
+    Process {
+        id: batSysfsProc
+        command: [
+            "sh", "-c",
+            "awk '" +
+            "BEGIN{en=0;ef=0;cn=0;cf=0;cs=0;nc=0;st=\"\";chg=0; " +
+            "for(i=1;i<ARGC;i++){d=ARGV[i]; " +
+            "if((getline t<(d\"/type\"))<=0){continue} close(d\"/type\"); if(tolower(t)!=\"battery\")continue; " +
+            "sc=\"\"; if((getline sc<(d\"/scope\"))>0){close(d\"/scope\")} if(tolower(sc)==\"device\")continue; " +
+            "s=\"\"; if((getline s<(d\"/status\"))>0){close(d\"/status\"); if(st==\"\")st=s; if(tolower(s)~/charging/ && tolower(s)!~/dis|not/){st=s;chg=1}} " +
+            "v1=\"\";v2=\"\"; if((getline v1<(d\"/energy_now\"))>0){close(d\"/energy_now\"); if((getline v2<(d\"/energy_full\"))<=0 || v2+0<=0){close(d\"/energy_full\"); if((getline v2<(d\"/energy_full_design\"))>0)close(d\"/energy_full_design\")} else {close(d\"/energy_full\")} if(v2+0>0){en+=v1+0;ef+=v2+0}} " +
+            "c1=\"\";c2=\"\"; if((getline c1<(d\"/charge_now\"))>0){close(d\"/charge_now\"); if((getline c2<(d\"/charge_full\"))<=0 || c2+0<=0){close(d\"/charge_full\"); if((getline c2<(d\"/charge_full_design\"))>0)close(d\"/charge_full_design\")} else {close(d\"/charge_full\")} if(c2+0>0){cn+=c1+0;cf+=c2+0}} " +
+            "cp=\"\"; if((getline cp<(d\"/capacity\"))>0){close(d\"/capacity\"); cs+=cp+0; nc++} " +
+            "} " +
+            "pct=-1; if(ef>0)pct=(en/ef)*100; else if(cf>0)pct=(cn/cf)*100; else if(nc>0)pct=cs/nc; " +
+            "if(pct>100)pct=100; if(pct<0 && nc==0){printf \"-1|None|0\\n\"} else {if(pct<0)pct=0; if(st==\"\")st=\"Discharging\"; printf \"%.2f|%s|%d\\n\",pct,st,chg} " +
+            "exit}' /sys/class/power_supply/*"
+        ]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (rootPill.hasMockBattery) return
+                var parts = (text || "").trim().split("|")
+                if (parts.length >= 3) {
+                    var pct = parseFloat(parts[0])
+                    if (!isNaN(pct) && pct >= 0) {
+                        rootPill.hasBattery = true
+                        rootPill.batteryPct = Math.max(0, Math.min(100, pct))
+                        rootPill.batteryStatus = parts[1] || "Discharging"
+                    }
                 }
             }
         }
     }
 
-    FileView {
-        id: batCapView
-        path: rootPill.sysfsBatDir.length > 0 ? (rootPill.sysfsBatDir + "/capacity") : ""
-        onLoaded: {
-            if (rootPill.hasMockBattery) return
-            var pct = parseInt(text().trim(), 10)
-            if (!isNaN(pct)) {
-                rootPill.hasBattery = true
-                rootPill.batteryPct = Math.max(0, Math.min(100, pct))
-            }
-        }
-    }
-
-    FileView {
-        id: batStatView
-        path: rootPill.sysfsBatDir.length > 0 ? (rootPill.sysfsBatDir + "/status") : ""
-        onLoaded: {
-            if (rootPill.hasMockBattery) return
-            var st = text().trim()
-            if (st.length > 0) rootPill.batteryStatus = st
-        }
-    }
-
     Timer {
-        interval: 15000
-        running: rootPill.batDetectedDone && rootPill.sysfsBatDir.length > 0 && !rootPill.hasMockBattery
+        interval: 10000
+        running: rootPill.batDetectedDone && rootPill.hasBattery && !rootPill.hasMockBattery
         repeat: true
         onTriggered: {
-            batCapView.reload()
-            batStatView.reload()
+            if (rootPill.batHasSysfs && !batSysfsProc.running) {
+                batSysfsProc.running = true
+            } else if (!rootPill.batHasSysfs && !batDetectProc.running) {
+                batDetectProc.running = true
+            }
         }
     }
 
@@ -192,7 +235,7 @@ Pill {
         // Percentage / Status Text
         Text {
             visible: rootPill.hasBattery ? rootPill.showPercent : true
-            text: rootPill.hasBattery ? ((rootPill.batteryPct >= 0 ? rootPill.batteryPct : 0) + "%") : "AC"
+            text: rootPill.hasBattery ? rootPill.formattedPct : "AC"
             color: rootPill.hovered ? Theme.accent : rootPill.stageColor
             font.family: "Outfit"
             font.pixelSize: 11

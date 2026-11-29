@@ -2891,7 +2891,8 @@ Scope {
                         readonly property bool stUp: Boolean(stStyle.show_uptime)
                         readonly property bool stShowBg: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.status_pill !== false : true)
                         readonly property var sd: root.sysStatsData
-                        readonly property int batPct: (sd && sd.battery_pct !== undefined) ? sd.battery_pct : -1
+                        readonly property real batPct: (sd && sd.battery_pct !== undefined) ? sd.battery_pct : -1
+                        readonly property string batPctText: (batPct >= 99.95 ? "100" : (batPct <= 0.05 ? "0" : (Math.round(batPct * 10) / 10).toFixed(1))) + "%"
                         readonly property bool isOnline: Boolean(sd && sd.net_online)
                         readonly property string netKind: (sd && sd.net_type) ? sd.net_type : "offline"
 
@@ -2950,7 +2951,7 @@ Scope {
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: statusPillModule.batPct + "%" + (statusPillModule.sd && statusPillModule.sd.battery_status === "Charging" ? "+" : "")
+                                    text: statusPillModule.batPctText + (statusPillModule.sd && statusPillModule.sd.battery_status === "Charging" ? "+" : "")
                                     color: Theme.foreground
                                     font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium
                                 }

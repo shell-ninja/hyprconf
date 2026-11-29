@@ -171,22 +171,73 @@ def get_system_stats():
                     except Exception:
                         pass
 
-    # 6. Battery & Charging Status (Optional for laptops)
+    # 6. Battery & Charging Status (High-precision weighted energy/charge calculation for laptops)
     battery_pct = -1
     battery_status = "Unknown"
-    for bat_dir in ["/sys/class/power_supply/BAT0", "/sys/class/power_supply/BAT1"]:
-        cap_path = os.path.join(bat_dir, "capacity")
-        stat_path = os.path.join(bat_dir, "status")
-        if os.path.exists(cap_path):
+    e_now_sum = 0.0
+    e_full_sum = 0.0
+    c_now_sum = 0.0
+    c_full_sum = 0.0
+    cap_vals = []
+    bat_statuses = []
+    for bat_dir in sorted(glob.glob("/sys/class/power_supply/*")):
+        try:
+            with open(os.path.join(bat_dir, "type"), "r") as tf:
+                if tf.read().strip().lower() != "battery":
+                    continue
+        except Exception:
+            continue
+        scope_path = os.path.join(bat_dir, "scope")
+        if os.path.exists(scope_path):
             try:
-                with open(cap_path, "r") as f:
-                    battery_pct = int(f.read().strip())
-                if os.path.exists(stat_path):
-                    with open(stat_path, "r") as sf:
-                        battery_status = sf.read().strip()
-                break
+                if open(scope_path).read().strip().lower() == "device":
+                    continue
             except Exception:
                 pass
+        st_path = os.path.join(bat_dir, "status")
+        if os.path.exists(st_path):
+            try:
+                bat_statuses.append(open(st_path).read().strip())
+            except Exception:
+                pass
+        try:
+            en = float(open(os.path.join(bat_dir, "energy_now")).read().strip())
+            ef_p = os.path.join(bat_dir, "energy_full")
+            if not os.path.exists(ef_p):
+                ef_p = os.path.join(bat_dir, "energy_full_design")
+            ef = float(open(ef_p).read().strip())
+            if ef > 0:
+                e_now_sum += max(0.0, en)
+                e_full_sum += ef
+        except Exception:
+            pass
+        try:
+            cn = float(open(os.path.join(bat_dir, "charge_now")).read().strip())
+            cf_p = os.path.join(bat_dir, "charge_full")
+            if not os.path.exists(cf_p):
+                cf_p = os.path.join(bat_dir, "charge_full_design")
+            cf = float(open(cf_p).read().strip())
+            if cf > 0:
+                c_now_sum += max(0.0, cn)
+                c_full_sum += cf
+        except Exception:
+            pass
+        cap_p = os.path.join(bat_dir, "capacity")
+        if os.path.exists(cap_p):
+            try:
+                cap_vals.append(max(0.0, min(100.0, float(open(cap_p).read().strip()))))
+            except Exception:
+                pass
+
+    if e_full_sum > 0:
+        battery_pct = round(max(0.0, min(100.0, (e_now_sum / e_full_sum) * 100.0)), 1)
+    elif c_full_sum > 0:
+        battery_pct = round(max(0.0, min(100.0, (c_now_sum / c_full_sum) * 100.0)), 1)
+    elif cap_vals:
+        battery_pct = round(sum(cap_vals) / len(cap_vals), 1)
+
+    if bat_statuses:
+        battery_status = next((s for s in bat_statuses if "charging" in s.lower() and "dis" not in s.lower() and "not" not in s.lower()), bat_statuses[0])
 
     # 7. Network Interface Status (sysfs only, zero subprocesses)
     net_online = False
