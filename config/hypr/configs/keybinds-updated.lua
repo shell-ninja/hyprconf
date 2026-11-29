@@ -10,38 +10,36 @@
 -- Previous baseline versions are preserved further down in this file for reference.
 -- ==============================================================================
 
-local mainMod         = "SUPER"
-local ctrl            = "CTRL"
-local alt             = "ALT"
-local shift           = "SHIFT"
+local mainMod           = "SUPER"
+local ctrl              = "CTRL"
+local alt               = "ALT"
+local shift             = "SHIFT"
 
-local scripts_dir     = os.getenv("HOME") .. "/.hyprconf/hypr/scripts"
-local sh_dir          = scripts_dir .. "/sh"
-local py_dir          = scripts_dir .. "/py"
+local scripts_dir       = os.getenv("HOME") .. "/.hyprconf/hypr/scripts"
+local sh_dir            = scripts_dir .. "/sh"
+local py_dir            = scripts_dir .. "/py"
 
 -- Paths to scripts
-local terminal        = "kitty"
-local file_man        = "dolphin || thunar"
-local term_file_man   = "yazi"
-local wallpaper       = sh_dir .. "/Wallpaper.sh"
-local help            = sh_dir .. "/keybinds.sh"
-local volumeCTRL      = sh_dir .. "/volumecontrol.sh"
-local brightnessCTRL  = sh_dir .. "/brightness.sh"
-local qsLauncher      = sh_dir .. "/qs-launcher.sh"
-local qsLauncherTheme = sh_dir .. "/qs-launcher-theme.sh"
-local qsIsland        = sh_dir .. "/qs-island.sh"
-local qsWallpaper     = sh_dir .. "/qs-wallpaper.sh"
-local qsPower         = sh_dir .. "/qs-power.sh"
-local qsScreenshot    = sh_dir .. "/qs-screenshot.sh"
-local qsClipboard     = sh_dir .. "/qs-clipboard.sh"
-local qsQuickPaste    = sh_dir .. "/qs-quickpaste.sh"
-local qsEmoji         = sh_dir .. "/qs-emoji.sh"
-local qsKeybinds      = sh_dir .. "/qs-keybinds.sh"
-local qsReload        = sh_dir .. "/qs-reload.sh"
-local qsBar           = sh_dir .. "/qs-bar.sh"
+local terminal          = "kitty"
+local file_man          = "dolphin || thunar"
+local term_file_man     = "yazi"
+local volumeCTRL        = sh_dir .. "/volumecontrol.sh"
+local brightnessCTRL    = sh_dir .. "/brightness.sh"
+local qsLauncher        = sh_dir .. "/qs-launcher.sh"
+local qsLauncherTheme   = sh_dir .. "/qs-launcher-theme.sh"
+local qsIsland          = sh_dir .. "/qs-island.sh"
+local qsWallpaper       = sh_dir .. "/qs-wallpaper.sh"
+local qsPower           = sh_dir .. "/qs-power.sh"
+local qsScreenshot      = sh_dir .. "/qs-screenshot.sh"
+local qsClipboard       = sh_dir .. "/qs-clipboard.sh"
+local qsQuickPaste      = sh_dir .. "/qs-quickpaste.sh"
+local qsEmoji           = sh_dir .. "/qs-emoji.sh"
+local qsKeybinds        = sh_dir .. "/qs-keybinds.sh"
+local qsReload          = sh_dir .. "/qs-reload.sh"
+local qsBar             = sh_dir .. "/qs-bar.sh"
 local qsMediaDownloader = sh_dir .. "/qs-media-downloader.sh"
-local qsSwitcher      = sh_dir .. "/qs-switcher.sh"
-local inputMethodCTRL = sh_dir .. "/input-method.sh"
+local qsSwitcher        = sh_dir .. "/qs-switcher.sh"
+local inputMethodCTRL   = sh_dir .. "/input-method.sh"
 
 -- ==============================================================================
 -- ── qs-v1.0.3 — NEW & UPDATED KEYBINDS (COPY TO YOUR keybinds.lua) ────────────
@@ -69,8 +67,10 @@ hl.bind(alt .. " + SHIFT + Tab", function()
 end)
 
 -- Universal Alt release handlers cover keydown before submap transition
-hl.bind("code:64", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
-hl.bind("code:108", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+hl.bind("code:64", alttab_commit_and_reset,
+    { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+hl.bind("code:108", alttab_commit_and_reset,
+    { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
 
 hl.define_submap("alttab", function()
     hl.bind("Tab", hl.dsp.exec_cmd(qsSwitcher .. " --next"), { ignore_mods = true })
@@ -85,8 +85,10 @@ hl.define_submap("alttab", function()
         hl.dispatch(hl.dsp.submap("reset"))
     end
 
-    hl.bind("code:64", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
-    hl.bind("code:108", alttab_commit_and_reset, { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+    hl.bind("code:64", alttab_commit_and_reset,
+        { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+    hl.bind("code:108", alttab_commit_and_reset,
+        { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
     hl.bind("Escape", cancel_and_reset, { ignore_mods = true })
     hl.bind("Return", alttab_commit_and_reset, { ignore_mods = true })
 end)
@@ -124,21 +126,6 @@ hl.bind(mainMod .. " + ALT + M", hl.dsp.exec_cmd(sh_dir .. "/system-mode.sh --cy
 
 -- 3D Card Tilt (hyprtilt)
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("hyprctl hyprtilt toggle"))
--- Optional Lua plugin toggle callbacks:
--- hl.bind(mainMod .. " + T", function()
---     if hl.plugin and hl.plugin.hyprtilt and hl.plugin.hyprtilt.toggle then
---         local enabled = hl.plugin.hyprtilt.toggle()
---         local msg = enabled and "3D Perspective Tilt: ON" or "3D Perspective Tilt: OFF"
---         hl.exec_cmd("notify-send -t 1500 'hyprtilt' '" .. msg .. "' -i preferences-desktop-theme")
---     end
--- end)
--- hl.bind(mainMod .. " + ALT + T", function()
---     if hl.plugin and hl.plugin.hyprtilt and hl.plugin.hyprtilt.toggle then
---         local enabled = hl.plugin.hyprtilt.toggle()
---         local msg = enabled and "3D Perspective Tilt: ON" or "3D Perspective Tilt: OFF"
---         hl.exec_cmd("notify-send -t 1500 'hyprtilt' '" .. msg .. "' -i preferences-desktop-theme")
---     end
--- end)
 
 -- ==============================================================================
 -- ── qs-v1.0.1 — PREVIOUS VERSION ADDED & UPDATED KEYBINDS ─────────────────────

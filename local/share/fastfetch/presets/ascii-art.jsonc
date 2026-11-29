@@ -3,11 +3,11 @@
     "logo": {
         "source": "~/.local/share/fastfetch/ascii/cat.txt",
         "padding": { "top": 1, "right": 6 },
-        "color": { "1": "38;2;112;142;184" }
+        "color": { "1": "38;2;65;149;251" }
     },
     "display": {
         "separator": " •  ",
-        "color": { "separator": "38;2;106;120;138" }
+        "color": { "separator": "38;2;100;120;144" }
     },
     "modules": [
         "break",
@@ -15,18 +15,18 @@
         {
             "type": "title",
             "color": {
-                "user": "38;2;112;142;184",
-                "at": "38;2;106;120;138",
-                "host": "38;2;91;181;185"
+                "user": "38;2;65;149;251",
+                "at": "38;2;100;120;144",
+                "host": "38;2;175;247;59"
             }
         },
         "break",
-        { "type": "os", "key": "distribution   ", "keyColor": "38;2;112;142;184" },
-        { "type": "kernel", "key": "linux kernel   ", "keyColor": "38;2;112;142;184" },
-        { "type": "packages", "format": "{} (pacman)", "key": "packages       ", "keyColor": "38;2;112;142;184" },
-        { "type": "shell", "key": "unix shell     ", "keyColor": "38;2;112;142;184" },
-        { "type": "terminal", "key": "terminal       ", "keyColor": "38;2;112;142;184" },
-        { "type": "wm", "format": "{} ({3})", "key": "window manager ", "keyColor": "38;2;112;142;184" },
+        { "type": "os", "key": "distribution   ", "keyColor": "38;2;65;149;251" },
+        { "type": "kernel", "key": "linux kernel   ", "keyColor": "38;2;65;149;251" },
+        { "type": "packages", "format": "{} (pacman)", "key": "packages       ", "keyColor": "38;2;65;149;251" },
+        { "type": "shell", "key": "unix shell     ", "keyColor": "38;2;65;149;251" },
+        { "type": "terminal", "key": "terminal       ", "keyColor": "38;2;65;149;251" },
+        { "type": "wm", "format": "{} ({3})", "key": "window manager ", "keyColor": "38;2;65;149;251" },
         "break",
         { "type": "colors", "symbol": "circle" }
     ]
