@@ -74,34 +74,38 @@ export GUM_SPIN_TITLE_FOREGROUND="#f8f8fc"
 
 if command -v gum &> /dev/null; then
 display_text() {
+    local ver_tag="v1.0.3"
+    [[ -f "$dir/.version" ]] && ver_tag="$(tr -d '[:space:]' < "$dir/.version")"
     gum style \
         --border rounded \
         --border-foreground "#00e5ff" \
         --foreground "#00e5ff" \
         --align center \
-        --width 60 \
+        --width 64 \
         --margin "1" \
-        --padding "1" \
-'
+        --padding "1 2" \
+"
    __ __                            ___
   / // /_ _____  ___________  ___  / _/
  / _  / // / _ \/ __/ __/ _ \/ _ \/ _/ 
 /_//_/\_, / .__/_/  \__/\___/_//_/_/   
-     /___/_/                                
-'
+     /___/_/   OBSIDIAN SHELL • ${ver_tag}
+"
 }
 else
 display_text() {
-    printf "${cyan}"
-    cat << "EOF"
-   __ __                            ___
-  / // /_ _____  ___________  ___  / _/
- / _  / // / _ \/ __/ __/ _ \/ _ \/ _/ 
-/_//_/\_, / .__/_/  \__/\___/_//_/_/   
-     /___/_/                              
-
-EOF
-    printf "${end}"
+    local ver_tag="v1.0.3"
+    [[ -f "$dir/.version" ]] && ver_tag="$(tr -d '[:space:]' < "$dir/.version")"
+    printf "\n"
+    printf "  ${cyan}╭──────────────────────────────────────────────────────────────╮${end}\n"
+    printf "  ${cyan}│${end}                                                              ${cyan}│${end}\n"
+    printf "  ${cyan}│${end}     ${sky}__ __                            ___${end}                     ${cyan}│${end}\n"
+    printf "  ${cyan}│${end}    ${sky}/ // /_ _____  ___________  ___  / _/${end}                     ${cyan}│${end}\n"
+    printf "  ${cyan}│${end}   ${sky}/ _  / // / _ \/ __/ __/ _ \/ _ \/ _/${end}                      ${cyan}│${end}\n"
+    printf "  ${cyan}│${end}  ${sky}/_//_/\\_, / .__/_/  \\__/\\___/_//_/_/${end}                       ${cyan}│${end}\n"
+    printf "  ${cyan}│${end}       ${sky}/___/_/${end}                                                ${cyan}│${end}\n"
+    printf "  ${cyan}│${end}    ${white}${bold}HYPRCONF STUDIO${end}  ${muted}•  Pure Quickshell Wayland  •  %s${end}    ${cyan}│${end}\n" "$ver_tag"
+    printf "  ${cyan}╰──────────────────────────────────────────────────────────────╯${end}\n\n"
 }
 fi
 
@@ -123,6 +127,7 @@ log_msg() {
 step_num=0
 current_step_label=""
 step_active=false
+step_started_at=0
 
 is_interactive_tty() {
     [[ -t 1 && -z "${HYPRCONF_TUI:-}" && "$non_interactive" != "true" ]]
@@ -133,11 +138,12 @@ step_start() {
     step_num=$((step_num + 1))
     current_step_label="$label"
     step_active=true
-    log_msg "[ $step_num ] - $label..."
+    step_started_at=$(date +%s)
+    log_msg "[$(printf '%02d' "$step_num")] $label..."
     if is_interactive_tty; then
-        printf "${cyan}[ %d ]${end} - ${white}%s...${end}" "$step_num" "$label"
+        printf "  ${cyan}◈ [%02d]${end} ${sky}▸${end} ${white}%s${end} ${muted}...${end}" "$step_num" "$label"
     else
-        printf "[ %d ] - %s...\n" "$step_num" "$label"
+        printf "  ◈ [%02d] ▸ %s...\n" "$step_num" "$label"
     fi
 }
 
@@ -145,11 +151,14 @@ step_done() {
     local mark="${1:-✓}"
     [[ "$step_active" == "true" ]] || return 0
     step_active=false
-    log_msg "[ $step_num ] - $current_step_label... [ $mark ]"
+    local elapsed=$(( $(date +%s) - step_started_at ))
+    local dur_tag=""
+    [[ $elapsed -ge 1 ]] && dur_tag=" (${elapsed}s)"
+    log_msg "[$(printf '%02d' "$step_num")] $current_step_label [DONE$dur_tag]"
     if is_interactive_tty; then
-        printf "\r\033[K${cyan}[ %d ]${end} - %s... ${green}[ %s ]${end}\n" "$step_num" "$current_step_label" "$mark"
+        printf "\r\033[K  ${green}%s [%02d]${end} ${muted}│${end} ${white}%s${end} ${green}[ DONE%s ]${end}\n" "$mark" "$step_num" "$current_step_label" "$dur_tag"
     else
-        printf "[ %d ] - %s... [ %s ]\n" "$step_num" "$current_step_label" "$mark"
+        printf "  %s [%02d] │ %s [ DONE%s ]\n" "$mark" "$step_num" "$current_step_label" "$dur_tag"
     fi
 }
 
@@ -157,11 +166,11 @@ step_fail() {
     local mark="${1:-✗}"
     [[ "$step_active" == "true" ]] || return 0
     step_active=false
-    log_msg "[ $step_num ] - $current_step_label... [ $mark ]"
+    log_msg "[$(printf '%02d' "$step_num")] $current_step_label [FAILED]"
     if is_interactive_tty; then
-        printf "\r\033[K${cyan}[ %d ]${end} - %s... ${red}[ %s ]${end}\n" "$step_num" "$current_step_label" "$mark"
+        printf "\r\033[K  ${red}%s [%02d]${end} ${muted}│${end} ${white}%s${end} ${red}[ FAILED ]${end}\n" "$mark" "$step_num" "$current_step_label"
     else
-        printf "[ %d ] - %s... [ %s ]\n" "$step_num" "$current_step_label" "$mark"
+        printf "  %s [%02d] │ %s [ FAILED ]\n" "$mark" "$step_num" "$current_step_label"
     fi
 }
 
@@ -183,13 +192,13 @@ msg() {
 
     log_msg "[$actn] $text"
     case $actn in
-        ask) printf "${orange}??${end} %s\n" "$text" ;;
-        att) printf "${sky}!!${end} %s\n" "$text" ;;
+        ask) printf "  ${orange}◇${end} ${white}%s${end}\n" "$text" ;;
+        att) printf "  ${cyan}◈${end} ${sky}%s${end}\n" "$text" ;;
         err)
             if [[ "$step_active" == "true" ]]; then
                 step_fail "✗"
             fi
-            printf "${red}>< Error: %s${end}\n" "$text" >&2
+            printf "  ${red}✕ Error:${end} %s\n" "$text" >&2
             ;;
     esac
 }
@@ -324,7 +333,7 @@ ensure_sudo_session() {
     if sudo -n true 2>/dev/null; then
         return 0
     fi
-    printf "${sky}:: Administrator access is needed for system configuration:${end}\n"
+    printf "  ${cyan}◈${end} ${sky}Elevated access required for system configuration:${end}\n"
     if sudo -v; then
         if [[ -z "$sudo_keepalive_pid" ]]; then
             (
@@ -768,6 +777,9 @@ if [[ -f "$settings_dir/qmldir" ]]; then
     grep -q "ControlCenterSection" "$settings_dir/qmldir" || echo "ControlCenterSection 1.0 ControlCenterSection.qml" >> "$settings_dir/qmldir"
     grep -q "WeatherAtmosphere" "$settings_dir/qmldir" || echo "WeatherAtmosphere 1.0 WeatherAtmosphere.qml" >> "$settings_dir/qmldir"
     grep -q "CanvasPresetsModal" "$settings_dir/qmldir" || echo "CanvasPresetsModal 1.0 CanvasPresetsModal.qml" >> "$settings_dir/qmldir"
+    if ! grep -q "FastfetchSection" "$settings_dir/qmldir" && [[ -f "$settings_dir/FastfetchSection.qml" ]]; then
+        echo "FastfetchSection 1.0 FastfetchSection.qml" >> "$settings_dir/qmldir"
+    fi
     if ! grep -q "BarSection" "$settings_dir/qmldir" && [[ -f "$settings_dir/BarSection.qml" ]]; then
         echo "BarSection 1.0 BarSection.qml" >> "$settings_dir/qmldir"
     fi
@@ -1018,9 +1030,17 @@ if [[ -n "$local_src" ]]; then
         mkdir -p "$HOME/.local/share/konsole"
         cp -a "$local_src/share/konsole/." "$HOME/.local/share/konsole/"
     fi
-    if [[ ! -d "$HOME/.local/share/fastfetch" && -d "$local_src/share/fastfetch" ]]; then
+    if [[ -d "$local_src/share/fastfetch" ]]; then
         mkdir -p "$HOME/.local/share/fastfetch"
-        cp -a "$local_src/share/fastfetch/." "$HOME/.local/share/fastfetch/"
+        while IFS= read -r -d '' src_file; do
+            rel_path="${src_file#"$local_src/share/fastfetch/"}"
+            dest_file="$HOME/.local/share/fastfetch/$rel_path"
+            mkdir -p "$(dirname "$dest_file")"
+            [[ -L "$dest_file" && ! -e "$dest_file" ]] && rm -f "$dest_file"
+            if [[ ! -e "$dest_file" && ! -L "$dest_file" ]]; then
+                cp -a "$src_file" "$dest_file"
+            fi
+        done < <(find "$local_src/share/fastfetch" -type f -print0)
     fi
     if [[ -d "$local_src/share/hyprconf" ]]; then
         mkdir -p "$HOME/.local/share/hyprconf"
@@ -1102,7 +1122,7 @@ if [[ -n "$extras_src" ]]; then
             wayland_sudo_ok=true
         elif [[ -t 0 && -z "${HYPRCONF_TUI:-}" ]]; then
             # Run interactive sudo prompt cleanly on its own lines before printing [ N ] progress
-            printf "\n${cyan}:: Root password required to install Wayland session entry:${end}\n"
+            printf "\n  ${cyan}◈${end} ${sky}Elevated access required to install Wayland session entry:${end}\n"
             if sudo sh -c 'mkdir -p "$1" && cp -f "$2" "$1/"' _ "$wayland_session_dir" "$extras_src/hyprland.desktop"; then
                 wayland_sudo_ok=done
             fi
@@ -1478,6 +1498,12 @@ chmod +x "$HOME/.hyprconf/hypr/scripts"/* "$HOME/.hyprconf/hypr/scripts/sh"/* "$
 step_done
 
 log_msg "Script execution completed successfully."
-printf "\n${green}Setup completed! Please log out and log back in to enjoy your setup.${end}\n"
+printf "\n"
+printf "  ${cyan}╭──────────────────────────────────────────────────────────────╮${end}\n"
+printf "  ${cyan}│${end}  ${green}${bold}✓ HYPRCONF DEPLOYMENT COMPLETE${end}                             ${cyan}│${end}\n"
+printf "  ${cyan}│${end}  ${muted}Steps completed: %02d  •  Log: Logs/dotfiles.log${end}              ${cyan}│${end}\n" "$step_num"
+printf "  ${cyan}│${end}  ${white}Log out & back in to launch Hyprland (Hyprconf).${end}            ${cyan}│${end}\n"
+printf "  ${cyan}│${end}  ${sky}Press Super+S anytime for Settings & Fastfetch Studio.${end}      ${cyan}│${end}\n"
+printf "  ${cyan}╰──────────────────────────────────────────────────────────────╯${end}\n\n"
 
 # === ___ Script Ends Here ___ === #
