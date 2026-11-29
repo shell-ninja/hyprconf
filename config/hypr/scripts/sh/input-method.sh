@@ -48,7 +48,7 @@ if command -v fcitx5-remote &>/dev/null && fcitx5-remote --check &>/dev/null; th
 fi
 
 # 2. Try ibus if running
-if command -v ibus &>/dev/null && pgrep -u \"${UID:-$(id -u)}\" -x ibus-daemon &>/dev/null; then
+if command -v ibus &>/dev/null && pgrep -u "${UID:-$(id -u)}" -x ibus-daemon &>/dev/null; then
     toggle_ibus
     exit 0
 fi

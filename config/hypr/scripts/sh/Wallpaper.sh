@@ -135,7 +135,7 @@ fi
 
 # Start daemon if not already running
 start_daemon() {
-    if ! pgrep -u \"${UID:-$(id -u)}\" -x "${ENGINE}-daemon" >/dev/null 2>&1; then
+    if ! pgrep -u "${UID:-$(id -u)}" -x "${ENGINE}-daemon" >/dev/null 2>&1; then
         ${ENGINE}-daemon &>/dev/null &
         disown
         sleep 0.5
@@ -151,7 +151,7 @@ if [[ $live_mode -eq 1 ]]; then
 
     # 1. Terminate any previous mpvpaper processes or units
     systemctl --user stop mpvpaper 2>/dev/null || true
-    pkill -u \"${UID:-$(id -u)}\" -x mpvpaper 2>/dev/null || true
+    pkill -u "${UID:-$(id -u)}" -x mpvpaper 2>/dev/null || true
 
     # 2. Extract snapshot frame to current_wallpaper.png for system color palettes & fallback
     if [[ "$ext_lower" =~ ^(mp4|mkv|webm|avi|mov|flv)$ ]]; then
@@ -211,7 +211,7 @@ else
     # ── STATIC WALLPAPER VIA AWWW / SWWW ─────────────────────────────────────
     # Kill any active mpvpaper instance or systemd unit
     systemctl --user stop mpvpaper 2>/dev/null || true
-    pkill -u \"${UID:-$(id -u)}\" -x mpvpaper 2>/dev/null || true
+    pkill -u "${UID:-$(id -u)}" -x mpvpaper 2>/dev/null || true
     rm -f "$liveWallCache"
 
     # Persist in config JSON
@@ -278,7 +278,7 @@ with open(p, 'w') as f:
 
         if [[ -n "$fx_kind" && -n "$fx_field" && -f "$fx_field" ]]; then
             qs_target="island"
-            if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c bar" >/dev/null 2>&1; then
+            if pgrep -u "${UID:-$(id -u)}" -f "qs -c bar" >/dev/null 2>&1; then
                 qs_target="bar"
             fi
             res=$(qs ipc -c "$qs_target" call wallfx play "$old_wallpaper" "$target_wallpaper" "$fx_kind" "$fx_field" "${fx_line:-$fx_field}" 2>/dev/null || true)
@@ -311,7 +311,7 @@ with open(p, 'w') as f:
     fi
 
     # Trigger instant wallpaper reload in running Quickshell Island or Bar
-    if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c island" >/dev/null 2>&1; then
+    if pgrep -u "${UID:-$(id -u)}" -f "qs -c island" >/dev/null 2>&1; then
         qs ipc -c island call island reloadWallpaper >/dev/null 2>&1 || true
     fi
 fi

@@ -14,15 +14,15 @@ if [[ ! -e "$HOME/.config/quickshell" && -d "$HOME/.hyprconf/quickshell" ]]; the
 fi
 
 detect_host_shell() {
-    if pgrep -u \"${UID:-$(id -u)}\" -f '(^|/)(qs|quickshell)[[:space:]]+(-c[[:space:]]+island|-p[[:space:]]+.*quickshell/island)' >/dev/null 2>&1; then
+    if pgrep -u "${UID:-$(id -u)}" -f '(^|/)(qs|quickshell)[[:space:]]+(-c[[:space:]]+island|-p[[:space:]]+.*quickshell/island)' >/dev/null 2>&1; then
         echo "island"
-    elif pgrep -u \"${UID:-$(id -u)}\" -f '(^|/)(qs|quickshell)[[:space:]]+(-c[[:space:]]+bar|-p[[:space:]]+.*quickshell/bar)' >/dev/null 2>&1; then
+    elif pgrep -u "${UID:-$(id -u)}" -f '(^|/)(qs|quickshell)[[:space:]]+(-c[[:space:]]+bar|-p[[:space:]]+.*quickshell/bar)' >/dev/null 2>&1; then
         echo "bar"
     fi
 }
 
 kill_standalone() {
-    pkill -u \"${UID:-$(id -u)}\" -f "qs.*-c.*widgets|quickshell.*-c.*widgets" 2>/dev/null || true
+    pkill -u "${UID:-$(id -u)}" -f "qs.*-c.*widgets|quickshell.*-c.*widgets" 2>/dev/null || true
 }
 
 HOST_SHELL="$(detect_host_shell || true)"
@@ -55,7 +55,7 @@ case "$ACTION" in
                 exit 0
             fi
         fi
-        if ! pgrep -u \"${UID:-$(id -u)}\" -f "qs -c widgets" >/dev/null 2>&1; then
+        if ! pgrep -u "${UID:-$(id -u)}" -f "qs -c widgets" >/dev/null 2>&1; then
             exec qs -c widgets -d
         fi
         ;;
@@ -68,21 +68,21 @@ case "$ACTION" in
         kill_standalone
         ;;
     --reload)
-        if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c widgets" >/dev/null 2>&1; then
+        if pgrep -u "${UID:-$(id -u)}" -f "qs -c widgets" >/dev/null 2>&1; then
             qs ipc -c widgets call widgets reloadConfig 2>/dev/null || true
         else
             exec qs -c widgets -d
         fi
         ;;
     --toggle)
-        if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c widgets" >/dev/null 2>&1; then
+        if pgrep -u "${UID:-$(id -u)}" -f "qs -c widgets" >/dev/null 2>&1; then
             qs ipc -c widgets call widgets toggle 2>/dev/null || true
         else
             exec qs -c widgets -d
         fi
         ;;
     *)
-        if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c widgets" >/dev/null 2>&1; then
+        if pgrep -u "${UID:-$(id -u)}" -f "qs -c widgets" >/dev/null 2>&1; then
             qs ipc -c widgets call widgets reloadConfig 2>/dev/null || true
         else
             exec qs -c widgets -d

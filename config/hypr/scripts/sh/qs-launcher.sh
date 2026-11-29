@@ -23,7 +23,7 @@ is_bar_mode=false
 
 if [[ -f "$bar_cfg" ]] && grep -q '"top_panel":\s*"bar"' "$bar_cfg" 2>/dev/null; then
     is_bar_mode=true
-elif pgrep -u \"${UID:-$(id -u)}\" -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -u \"${UID:-$(id -u)}\" -f "qs -c island" >/dev/null 2>&1; then
+elif pgrep -u "${UID:-$(id -u)}" -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -u "${UID:-$(id -u)}" -f "qs -c island" >/dev/null 2>&1; then
     is_bar_mode=true
 fi
 
@@ -43,8 +43,8 @@ else
 fi
 
 if [[ "$is_bar_mode" == "true" ]]; then
-    if pgrep -u \"${UID:-$(id -u)}\" -f "qs -c launcher" >/dev/null 2>&1; then
-        qs ipc -c launcher call launcher close 2>/dev/null || pkill -u \"${UID:-$(id -u)}\" -f "qs -c launcher" 2>/dev/null || true
+    if pgrep -u "${UID:-$(id -u)}" -f "qs -c launcher" >/dev/null 2>&1; then
+        qs ipc -c launcher call launcher close 2>/dev/null || pkill -u "${UID:-$(id -u)}" -f "qs -c launcher" 2>/dev/null || true
         exit 0
     else
         exec qs -c launcher

@@ -186,11 +186,12 @@ Scope {
     }
 
     Timer {
+        id: sysStatsTimer
         interval: 3000
         repeat: true
-        running: true
+        running: !root.unlocked
         onTriggered: {
-            if (!sysStatsProc.running) {
+            if (!root.unlocked && !sysStatsProc.running) {
                 sysStatsProc.running = true
             }
         }
@@ -309,7 +310,7 @@ Scope {
                         root.mergeConfig(base, parsed)
                         root.cfg = base
                         Qt.callLater(function() {
-                            if (typeof glassCapture !== "undefined") glassCapture.scheduleUpdate()
+                            if (!root.unlocked) root.requestGlassRefresh()
                         })
                     } catch(e) {
                         console.log("[lockscreen] Failed to parse config JSON:", e)
@@ -323,9 +324,9 @@ Scope {
         id: reloadCfgTimer
         interval: 10000
         repeat: true
-        running: true
+        running: !root.unlocked
         onTriggered: {
-            if (!loadCfgProc.running) {
+            if (!root.unlocked && !loadCfgProc.running) {
                 loadCfgProc.running = true
             }
         }
@@ -376,8 +377,8 @@ Scope {
     readonly property real islandProgress: root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress) : root.islandEntranceProgress
     property alias entranceProgress: root.islandEntranceProgress
 
-    readonly property real screenW: (typeof surface !== "undefined" && surface && surface.width > 0) ? surface.width : 1920
-    readonly property real screenH: (typeof surface !== "undefined" && surface && surface.height > 0) ? surface.height : 1080
+    readonly property real screenW: (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].width > 0) ? Quickshell.screens[0].width : 1920
+    readonly property real screenH: (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].height > 0) ? Quickshell.screens[0].height : 1080
 
     readonly property real islandCurrentWidth: islandCollapsedWidth + (screenW - islandCollapsedWidth) * islandProgress
     readonly property real islandCurrentHeight: islandCollapsedHeight + (screenH - islandCollapsedHeight) * islandProgress
@@ -417,6 +418,8 @@ Scope {
     property real sceneFadeOut: 1.0
 
     signal clearAndFocusPassword()
+    signal requestFocusInput()
+    signal requestGlassRefresh()
 
     // Inline SVG Helper
     function svgUrl(svgContent) {
@@ -654,16 +657,16 @@ Scope {
 
     ParallelAnimation {
         id: unlockHaloAnim
-        NumberAnimation { target: root; property: "unlockRingScale"; from: 0.85; to: 1.75; duration: 460; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "unlockRingScale"; from: 0.85; to: 1.55; duration: 150; easing.type: Easing.OutCubic }
         SequentialAnimation {
-            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.90; duration: 60; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.0; duration: 400; easing.type: Easing.OutCubic }
+            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.90; duration: 40; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.0; duration: 110; easing.type: Easing.OutCubic }
         }
     }
 
     // Organic Avatar Breathing & Halo Glow Pulse (gated by config toggles)
     SequentialAnimation {
-        running: Boolean(root.cfg && root.cfg.avatar && (root.cfg.avatar.breathing_enabled || root.cfg.avatar.glow_enabled))
+        running: !root.unlocked && Boolean(root.cfg && root.cfg.avatar && (root.cfg.avatar.breathing_enabled || root.cfg.avatar.glow_enabled))
         loops: Animation.Infinite
         ParallelAnimation {
             NumberAnimation { target: root; property: "avatarBreath"; to: 1.0; duration: 3200; easing.type: Easing.InOutSine }
@@ -686,20 +689,22 @@ Scope {
     SequentialAnimation {
         id: islandEntranceAnim
         running: true
-        PauseAnimation { duration: 25 }
         ParallelAnimation {
             NumberAnimation {
                 target: root
                 property: "islandEntranceProgress"
                 from: 0.0
                 to: 1.0
-                duration: 480
+                duration: 210
                 easing.type: Easing.OutCubic
             }
         }
         ScriptAction {
             script: {
-                passwordField.forceActiveFocus()
+                if (!root.unlocked) {
+                    root.requestFocusInput()
+                    root.requestGlassRefresh()
+                }
             }
         }
     }
@@ -746,7 +751,7 @@ Scope {
                 property: "unlockShrinkProgress"
                 from: 0.0
                 to: 1.0
-                duration: 440
+                duration: 140
                 easing.type: Easing.InOutCubic
             }
         }
@@ -761,7 +766,7 @@ Scope {
 
     Timer {
         id: quitTimer
-        interval: 35
+        interval: 120
         repeat: false
         onTriggered: Qt.quit()
     }
@@ -799,6 +804,26 @@ Scope {
             id: surface
             color: "transparent"
 
+            function safeRefreshGlass() {
+                if (!root.unlocked && surface.visible && wallpaperImage.status === Image.Ready && glassCapture && glassCapture.sourceItem) {
+                    glassCapture.scheduleUpdate()
+                }
+            }
+
+            Connections {
+                target: root
+                function onRequestFocusInput() {
+                    if (!root.unlocked && passwordField) passwordField.forceActiveFocus()
+                }
+                function onRequestGlassRefresh() {
+                    surface.safeRefreshGlass()
+                }
+            }
+
+            Component.onCompleted: {
+                if (!root.unlocked) passwordField.forceActiveFocus()
+            }
+
             Item {
                 id: scene
                 anchors.fill: parent
@@ -833,14 +858,13 @@ Scope {
                         id: contentWrapper
                         x: -islandMorphCard.x
                         y: -islandMorphCard.y
-                        width: (typeof surface !== "undefined" && surface && surface.width > 0) ? surface.width : 1920
-                        height: (typeof surface !== "undefined" && surface && surface.height > 0) ? surface.height : 1080
+                        width: (surface && surface.width > 0) ? surface.width : 1920
+                        height: (surface && surface.height > 0) ? surface.height : 1080
 
-                        // Cached Static Wallpaper Backdrop with subtle zoom and dynamic blur
+                        // Cached Static Wallpaper Backdrop with smooth dynamic blur
                         Item {
                             id: backdrop
                             anchors.fill: parent
-                            layer.enabled: true
                             opacity: root.unlocked
                                 ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 2.2)
                                 : root.islandProgress
@@ -857,16 +881,14 @@ Scope {
                                 cache: false
                                 fillMode: Image.PreserveAspectCrop
                                 smooth: true
-                                asynchronous: false
-                                scale: 1.05 - (root.entranceProgress * 0.05)
-                                Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                                asynchronous: true
+                                sourceSize: Qt.size((surface && surface.width > 0) ? surface.width : 1920, (surface && surface.height > 0) ? surface.height : 1080)
 
                                 onStatusChanged: {
                                     if (status === Image.Ready) {
-                                        glassCapture.scheduleUpdate()
+                                        surface.safeRefreshGlass()
                                     }
                                 }
-                                onScaleChanged: glassCapture.scheduleUpdate()
 
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
@@ -874,13 +896,13 @@ Scope {
                                     readonly property real dimVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.dimming !== undefined) ? root.cfg.backdrop.dimming : 0.0
 
                                     blurEnabled: blurVal > 0.001
-                                    blur: blurVal * root.islandProgress
+                                    blur: blurVal
                                     blurMax: 32
                                     brightness: -dimVal
                                     saturation: 0.0
                                     contrast: 0.0
-                                    onBlurChanged: glassCapture.scheduleUpdate()
-                                    onBrightnessChanged: glassCapture.scheduleUpdate()
+                                    onBlurChanged: surface.safeRefreshGlass()
+                                    onBrightnessChanged: surface.safeRefreshGlass()
                                 }
                             }
 
@@ -2055,11 +2077,11 @@ Scope {
                         transformOrigin: Item.Center
                         visible: (root.cfg && root.cfg.modules) ? (root.cfg.modules.input_field !== false) : true
 
-                        onXChanged: glassCapture.scheduleUpdate()
-                        onYChanged: glassCapture.scheduleUpdate()
-                        onWidthChanged: glassCapture.scheduleUpdate()
-                        onHeightChanged: glassCapture.scheduleUpdate()
-                        onScaleChanged: glassCapture.scheduleUpdate()
+                        onXChanged: surface.safeRefreshGlass()
+                        onYChanged: surface.safeRefreshGlass()
+                        onWidthChanged: surface.safeRefreshGlass()
+                        onHeightChanged: surface.safeRefreshGlass()
+                        onScaleChanged: surface.safeRefreshGlass()
 
                         // Clear Optical iOS Liquid Glass Capsule
                         Item {
@@ -2081,14 +2103,11 @@ Scope {
 
                             ShaderEffectSource {
                                 id: glassCapture
-                                sourceItem: backdrop
+                                sourceItem: (!root.unlocked && surface.visible && wallpaperImage.status === Image.Ready) ? backdrop : null
                                 anchors.fill: parent
                                 visible: false
-                                live: root.islandEntranceProgress < 0.999 || Math.abs(wallpaperImage.scale - 1.0) > 0.002
+                                live: false
                                 hideSource: false
-                                onLiveChanged: {
-                                    if (!live) scheduleUpdate()
-                                }
                                 sourceRect: {
                                     var sc = inputFieldModule.scale || 1.0
                                     var modCenterX = inputFieldModule.x + inputFieldModule.width * 0.5
@@ -2133,7 +2152,7 @@ Scope {
                                 maskSource: pillMask
                                 maskThresholdMin: 0.5
                                 maskSpreadAtMin: 1.0
-                                visible: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.input_field !== false : true)
+                                visible: !root.unlocked && glassCapture.sourceItem !== null && Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.input_field !== false : true)
                             }
 
                             // Glass tint
@@ -3058,19 +3077,15 @@ Scope {
                 } // close islandMorphCard
 
                 Timer {
-                    interval: 40
-                    running: true
+                    interval: 260
+                    running: !root.unlocked
                     repeat: false
                     onTriggered: {
-                        passwordField.forceActiveFocus()
-                        glassCapture.scheduleUpdate()
+                        if (!root.unlocked) {
+                            passwordField.forceActiveFocus()
+                            surface.safeRefreshGlass()
+                        }
                     }
-                }
-                Timer {
-                    interval: 660
-                    running: true
-                    repeat: false
-                    onTriggered: glassCapture.scheduleUpdate()
                 }
             }
         }
