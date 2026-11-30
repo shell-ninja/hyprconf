@@ -1509,6 +1509,21 @@ fi
 if [[ -z "$wallpaper" || ! -f "$wallpaper" ]]; then
     step_start "Setting default desktop wallpaper"
     apply_default_wallpaper
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -f "$wallpaper" ]]; then
+        _wall_eng=""
+        command -v awww &>/dev/null && _wall_eng="awww"
+        [[ -z "$_wall_eng" ]] && command -v swww &>/dev/null && _wall_eng="swww"
+        if [[ -n "$_wall_eng" ]]; then
+            if ! pgrep -u "${UID:-$(id -u)}" -x "${_wall_eng}-daemon" >/dev/null 2>&1; then
+                "$_wall_eng-daemon" >> "$log" 2>&1 &
+                for _ in $(seq 1 20); do
+                    "$_wall_eng" query >/dev/null 2>&1 && break
+                    sleep 0.1
+                done
+            fi
+            "$_wall_eng" img "$wallpaper" --transition-type none --transition-duration 0 >> "$log" 2>&1 || true
+        fi
+    fi
     step_done
 fi
 

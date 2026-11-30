@@ -24,19 +24,32 @@ if [[ -f "$welcome_app" ]]; then
     "$welcome_app" --autostart &
 fi
 
+apply_wallpaper_img() {
+    local target="$1"
+    [[ -n "${ENGINE:-}" && -f "$target" ]] || return 0
+    if ! pgrep -u "${UID:-$(id -u)}" -x "${ENGINE}-daemon" >/dev/null 2>&1; then
+        "${ENGINE}-daemon" >/dev/null 2>&1 &
+    fi
+    local i=0
+    while (( i < 20 )); do
+        "${ENGINE}" query >/dev/null 2>&1 && break
+        sleep 0.1
+        ((i++))
+    done
+    "${ENGINE}" img "$target" $AWWW_PARAMS >/dev/null 2>&1 || true
+}
+
 if [[ -f "$HOME/.hyprconf/hypr/.cache/.live_wallpaper" ]]; then
     live_wall=$(cat "$HOME/.hyprconf/hypr/.cache/.live_wallpaper" 2>/dev/null)
     if [[ -n "$live_wall" && -f "$live_wall" ]]; then
         "$sh_dir/Wallpaper.sh" --live "$live_wall"
     elif [[ -f "$wallpaper" ]]; then
-        ${ENGINE}-daemon &
-        ${ENGINE} img $wallpaper $AWWW_PARAMS
+        apply_wallpaper_img "$wallpaper"
     else
         "$sh_dir/Wallpaper.sh"
     fi
 elif [[ -f "$wallpaper" ]]; then
-    ${ENGINE}-daemon &
-    ${ENGINE} img $wallpaper $AWWW_PARAMS
+    apply_wallpaper_img "$wallpaper"
 else
     "$sh_dir/Wallpaper.sh"
 fi
