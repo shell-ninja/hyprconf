@@ -1082,21 +1082,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
-                        // B. Adaptive Hardware Status: Net icon on Desktop OR Battery Pill on Laptop
-                        Item {
-                            width: 15
-                            height: 15
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: root.pillBattery && (!root.hasBattery || root.batteryPct < 0)
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 13
-                                height: 13
-                                source: root.barNetType === "ethernet" ? root.ethernetSvg : root.getWifiSvg(root.barNetSignal, true)
-                            }
-                        }
-
+                        // B. Battery Pill on Laptop
                         IslandBatteryIndicator {
                             hasBattery: root.hasBattery && root.pillBattery
                             batteryPct: root.batteryPct
