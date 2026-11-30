@@ -62,6 +62,16 @@ Item {
     }
 
     // Process to query weather.py
+    property int _offlineRetries: 0
+    Timer {
+        id: weatherRetryTimer
+        interval: 4500
+        repeat: false
+        onTriggered: {
+            if (weatherRoot.visible && !weatherProc.running) weatherRoot.refreshWeather(false)
+        }
+    }
+
     Process {
         id: weatherProc
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/weather.py", "--json"]
@@ -71,14 +81,21 @@ Item {
                     try {
                         var parsed = JSON.parse(text.trim())
                         weatherRoot.weatherData = parsed
-                        if (parsed.city !== undefined && parsed.city.length > 0) {
+                        if (parsed.city !== undefined && parsed.city.length > 0 && parsed.city.toLowerCase() !== "offline") {
                             window.liveWeatherCity = parsed.city
                             if (window.lockscreenLoaded && window.config && window.config.modules) window.config.modules.weather_city = parsed.city
+                            if (!cityInput.activeFocus) cityInput.text = parsed.city
                         }
-                        if (parsed.country !== undefined && parsed.country.length > 0) {
+                        if (parsed.country !== undefined && parsed.country.length > 0 && parsed.country.toLowerCase() !== "offline") {
                             window.liveWeatherCountry = parsed.country
                             if (window.lockscreenLoaded && window.config && window.config.modules) window.config.modules.weather_country = parsed.country
-                            if (countryInput.text.trim().length === 0) countryInput.text = parsed.country
+                            if (!countryInput.activeFocus) countryInput.text = parsed.country
+                        }
+                        if (parsed.offline === true && parsed.configured && weatherRoot._offlineRetries < 6) {
+                            weatherRoot._offlineRetries += 1
+                            weatherRetryTimer.restart()
+                        } else if (!parsed.offline) {
+                            weatherRoot._offlineRetries = 0
                         }
                         if (weatherRoot.pendingSaveToast) {
                             weatherRoot.pendingSaveToast = false
@@ -750,9 +767,9 @@ Item {
 
                             // Location Name
                             Text {
-                                text: (weatherRoot.weatherData && weatherRoot.weatherData.location.length > 0 && weatherRoot.weatherData.configured)
+                                text: (weatherRoot.weatherData && weatherRoot.weatherData.location && weatherRoot.weatherData.location.length > 0 && weatherRoot.weatherData.configured && weatherRoot.weatherData.location.toLowerCase() !== "offline")
                                     ? weatherRoot.weatherData.location
-                                    : (cityInput.text.length > 0 ? (cityInput.text + ", " + countryInput.text) : "Location Not Configured")
+                                    : (cityInput.text.length > 0 ? (cityInput.text + (countryInput.text.length > 0 ? (", " + countryInput.text) : "")) : "Location Not Configured")
                                 color: Theme.foreground
                                 font.family: "Outfit"
                                 font.pixelSize: 17

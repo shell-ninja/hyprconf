@@ -142,8 +142,19 @@ Item {
 
     function applyWeatherData(data) {
         if (!data) return
-        if (data.location) root.location = data.location
-        else if (data.city) root.location = data.city + (data.country ? (", " + data.country) : "")
+        var locStr = data.location ? String(data.location).trim() : ""
+        var cityStr = data.city ? String(data.city).trim() : ""
+        var countryStr = data.country ? String(data.country).trim() : ""
+        if (locStr && locStr.toLowerCase() !== "offline") {
+            root.location = locStr
+        } else if (cityStr && cityStr.toLowerCase() !== "offline") {
+            root.location = cityStr + (countryStr ? (", " + countryStr) : "")
+        } else if (root.location === "Loading..." || root.location.toLowerCase() === "offline") {
+            root.location = "Set Location"
+        }
+        if (data.offline === false) {
+            root._offlineRetries = 0
+        }
         if (data.temp_C !== undefined) root.currentTempC = String(data.temp_C)
         if (data.temp_F !== undefined) root.currentTempF = String(data.temp_F)
         if (data.feels_like_C !== undefined) root.feelsLikeC = String(data.feels_like_C)
@@ -171,7 +182,26 @@ Item {
     // Immediate Cache Loader (0ms instant display)
     Process {
         id: cacheLoader
-        command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/weather_cache.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
+        command: [
+            "python3", "-c",
+            "import json, os\n" +
+            "data = {}\n" +
+            "for p in ('~/.local/share/hyprconf/.cache/weather.json', '~/.hyprconf/hypr/.cache/weather_cache.json'):\n" +
+            "    fp = os.path.expanduser(p)\n" +
+            "    if os.path.exists(fp):\n" +
+            "        try:\n" +
+            "            d = json.load(open(fp, encoding='utf-8'))\n" +
+            "            if d.get('city'):\n" +
+            "                data = d\n" +
+            "                break\n" +
+            "        except Exception: pass\n" +
+            "if not data.get('city'):\n" +
+            "    lp = os.path.expanduser('~/.local/share/hyprconf/weather_location.json')\n" +
+            "    if os.path.exists(lp):\n" +
+            "        try: data.update(json.load(open(lp, encoding='utf-8')))\n" +
+            "        except Exception: pass\n" +
+            "print(json.dumps(data))"
+        ]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -182,6 +212,16 @@ Item {
                     root.weatherUpdated()
                 } catch(e) {}
             }
+        }
+    }
+
+    property int _offlineRetries: 0
+    Timer {
+        id: offlineRetryTimer
+        interval: 4500
+        repeat: false
+        onTriggered: {
+            if (!liveFetcher.running) root.refreshWeather()
         }
     }
 
@@ -196,6 +236,10 @@ Item {
                 try {
                     var parsed = JSON.parse(text.trim())
                     root.applyWeatherData(parsed)
+                    if (parsed.offline === true && parsed.configured && root._offlineRetries < 8) {
+                        root._offlineRetries += 1
+                        offlineRetryTimer.restart()
+                    }
                     root.weatherUpdated()
                 } catch(e) {}
             }
@@ -397,7 +441,7 @@ Item {
                         onClicked: {
                             root.editingLocation = !root.editingLocation
                             if (root.editingLocation) {
-                                locInput.text = (root.location !== "Loading..." && root.location !== "Offline") ? root.location : ""
+                                locInput.text = (root.location !== "Loading..." && root.location !== "Offline" && root.location !== "Set Location" && root.location !== "Location Not Set") ? root.location : ""
                                 locInput.forceActiveFocus()
                                 locInput.selectAll()
                             }

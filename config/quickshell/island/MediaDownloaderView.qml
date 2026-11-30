@@ -47,7 +47,38 @@ Rectangle {
         return p1
     }
 
+    readonly property string installedPluginsPath: root.homeDir + "/.local/share/hyprconf/plugins/installed.json"
     readonly property string statePath: root.homeDir + "/.local/share/hyprconf/.cache/media_downloader_state.json"
+
+    property bool _scriptExists: false
+    property bool _installedEntryOk: false
+    readonly property bool pluginInstalled: root._scriptExists && root._installedEntryOk
+
+    FileView {
+        id: pluginScriptWatcher
+        path: root.scriptPath
+        watchChanges: true
+        onLoaded: root._scriptExists = true
+        onLoadFailed: root._scriptExists = false
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: installedPluginsWatcher
+        path: root.installedPluginsPath
+        watchChanges: true
+        onLoaded: {
+            try {
+                var parsed = JSON.parse(text().trim() || "{}")
+                var entry = parsed["media-downloader"]
+                root._installedEntryOk = Boolean(entry && entry.enabled !== false)
+            } catch (e) {
+                root._installedEntryOk = false
+            }
+        }
+        onLoadFailed: root._installedEntryOk = false
+        onFileChanged: reload()
+    }
 
     // State properties
     property string activeUrl: ""
@@ -135,6 +166,7 @@ Rectangle {
     }
 
     function focusInput() {
+        if (!root.pluginInstalled) return
         urlInput.forceActiveFocus()
         urlInput.selectAll()
     }
@@ -147,12 +179,16 @@ Rectangle {
     }
 
     Component.onCompleted: {
+        pluginScriptWatcher.reload()
+        installedPluginsWatcher.reload()
         stateWatcher.reload()
         autoFocusTimer.restart()
     }
 
     onVisibleChanged: {
         if (visible) {
+            pluginScriptWatcher.reload()
+            installedPluginsWatcher.reload()
             autoFocusTimer.restart()
         }
     }
@@ -177,7 +213,16 @@ Rectangle {
         }
     }
 
+    function _downloaderCommand(subArgs) {
+        return [
+            "bash", "-c",
+            "py=\"$HOME/.local/share/hyprconf/venv/bin/python3\"; [ -x \"$py\" ] || py=python3; exec \"$py\" \"$@\"",
+            "--", root.scriptPath
+        ].concat(subArgs)
+    }
+
     function startDownload() {
+        if (!root.pluginInstalled) return
         var u = urlInput.text.trim()
         if (!u || u.length === 0) return
         root.activeUrl = u
@@ -190,21 +235,23 @@ Rectangle {
         root.currentThumbnail = ""
         root.currentUploader = ""
 
-        var cmd = [root.pythonBin, root.scriptPath, "download", u, "--mode", root.downloadMode]
+        var args = ["download", u, "--mode", root.downloadMode]
         if (root.downloadMode === "video") {
-            cmd.push("--quality")
-            cmd.push(root.videoQuality)
+            args.push("--quality")
+            args.push(root.videoQuality)
         } else {
-            cmd.push("--audio-format")
-            cmd.push(root.audioFormat)
+            args.push("--audio-format")
+            args.push(root.audioFormat)
         }
 
         // Execute detached so download persists seamlessly across workspace switches & notch collapses
-        Quickshell.execDetached(cmd)
+        Quickshell.execDetached(root._downloaderCommand(args))
     }
 
     function cancelDownload() {
-        Quickshell.execDetached([root.pythonBin, root.scriptPath, "cancel"])
+        if (root.pluginInstalled) {
+            Quickshell.execDetached(root._downloaderCommand(["cancel"]))
+        }
         root.status = "idle"
         root.percent = 0.0
     }
@@ -281,10 +328,101 @@ Rectangle {
             }
         }
 
+        // ── MISSING PLUGIN NOTICE ─────────────────────────────────────────────
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: !root.pluginInstalled
+            radius: 16
+            color: Theme.alpha(Theme.surface, 0.75)
+            border.width: 1
+            border.color: Theme.alpha(Theme.error, 0.35)
+
+            ColumnLayout {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 48, 440)
+                spacing: 14
+
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    width: 54
+                    height: 54
+                    radius: 27
+                    color: Theme.alpha(Theme.error, 0.14)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.error, 0.40)
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 24
+                        height: 24
+                        source: root.downloadSvg
+                        sourceSize: Qt.size(28, 28)
+                    }
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "Media Downloader Plugin Not Installed"
+                    color: Theme.foreground
+                    font.family: "Outfit"
+                    font.pixelSize: 16
+                    font.weight: Font.Bold
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: "Media Downloader plugin is not installed. Install it from the Settings app."
+                    color: Theme.alpha(Theme.foreground, 0.72)
+                    font.family: "Outfit"
+                    font.pixelSize: 13
+                }
+
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 4
+                    width: openSettingsRow.implicitWidth + 32
+                    height: 38
+                    radius: 11
+                    color: openSettingsMouse.containsMouse ? Theme.alpha(Theme.accent, 0.28) : Theme.alpha(Theme.accent, 0.18)
+                    border.width: 1
+                    border.color: Theme.accent
+                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                    RowLayout {
+                        id: openSettingsRow
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Text {
+                            text: "Open Settings (Plugins)"
+                            color: Theme.accent
+                            font.family: "Outfit"
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    MouseArea {
+                        id: openSettingsMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.closeRequested()
+                            Quickshell.execDetached([root.homeDir + "/.hyprconf/hypr/scripts/sh/qs-settings.sh", "--plugins"])
+                        }
+                    }
+                }
+            }
+        }
+
         // ── URL INPUT BOX WITH INTEGRATED PASTE ──────────────────────────────
         Rectangle {
             Layout.fillWidth: true
             height: 48
+            visible: root.pluginInstalled
             radius: 14
             color: Theme.alpha(Theme.surface, 0.90)
             border.width: urlInput.activeFocus ? 1.5 : 1
@@ -388,6 +526,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
+            visible: root.pluginInstalled
 
             // Mode Toggle: Video vs Audio
             Rectangle {
@@ -528,6 +667,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            visible: root.pluginInstalled
             radius: 16
             color: Theme.alpha(Theme.surface, 0.75)
             border.width: 1
@@ -1050,6 +1190,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
+            visible: root.pluginInstalled
 
             Text {
                 text: "Files saved to " + (root.downloadMode === "audio" ? "~/Music" : "~/Downloads")

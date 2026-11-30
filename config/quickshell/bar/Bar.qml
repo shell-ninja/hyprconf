@@ -833,6 +833,47 @@ PanelWindow {
         onTriggered: weatherProc.running = true
     }
 
+    property int _weatherBootRetries: 0
+    Process {
+        id: barWeatherFetcher
+        command: ["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/weather.py", "--json"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var txt = text ? text.trim() : ""
+                    if (!txt) return
+                    var d = JSON.parse(txt)
+                    if (d.offline === true && d.configured && bar._weatherBootRetries < 12) {
+                        bar._weatherBootRetries += 1
+                        barWeatherRetryTimer.restart()
+                    } else if (d.offline === false) {
+                        bar._weatherBootRetries = 0
+                    }
+                    if (!weatherProc.running) weatherProc.running = true
+                } catch(e) {}
+            }
+        }
+    }
+
+    Timer {
+        id: barWeatherRetryTimer
+        interval: 5000
+        repeat: false
+        onTriggered: {
+            if (!barWeatherFetcher.running) barWeatherFetcher.running = true
+        }
+    }
+
+    Timer {
+        interval: 900000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (!barWeatherFetcher.running) barWeatherFetcher.running = true
+        }
+    }
+
     // ── Caps Lock Hardware Watcher (discover sysfs path once, read via FileView without forking) ──
     property int _lastCapsState: -1
     property string _capsPath: ""
@@ -3365,6 +3406,43 @@ PanelWindow {
         align: "right"
         hoverOpen: false
 
+        property bool _mediaScriptExists: false
+        property bool _mediaEntryOk: false
+        readonly property bool mediaPluginInstalled: _mediaScriptExists && _mediaEntryOk
+
+        FileView {
+            id: barMediaScriptWatcher
+            path: bar.homeDir + "/.local/share/hyprconf/plugins/media-downloader/bin/downloader.py"
+            watchChanges: true
+            onLoaded: mediaPop._mediaScriptExists = true
+            onLoadFailed: mediaPop._mediaScriptExists = false
+            onFileChanged: reload()
+        }
+
+        FileView {
+            id: barMediaInstalledWatcher
+            path: bar.homeDir + "/.local/share/hyprconf/plugins/installed.json"
+            watchChanges: true
+            onLoaded: {
+                try {
+                    var parsed = JSON.parse(text().trim() || "{}")
+                    var entry = parsed["media-downloader"]
+                    mediaPop._mediaEntryOk = Boolean(entry && entry.enabled !== false)
+                } catch (e) {
+                    mediaPop._mediaEntryOk = false
+                }
+            }
+            onLoadFailed: mediaPop._mediaEntryOk = false
+            onFileChanged: reload()
+        }
+
+        onShownChanged: {
+            if (shown) {
+                barMediaScriptWatcher.reload()
+                barMediaInstalledWatcher.reload()
+            }
+        }
+
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 12
@@ -3377,12 +3455,51 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 2
                     MonoText { text: "Media Downloader"; font.bold: true; font.pixelSize: 13 }
-                    MonoText { text: "1,800+ sites supported"; font.pixelSize: 10; color: Theme.muted }
+                    MonoText {
+                        text: mediaPop.mediaPluginInstalled ? "1,800+ sites supported" : "Plugin not installed"
+                        font.pixelSize: 10
+                        color: mediaPop.mediaPluginInstalled ? Theme.muted : Theme.error
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: !mediaPop.mediaPluginInstalled
+                implicitHeight: missingMsgText.implicitHeight + 16
+                radius: 10
+                color: Theme.alpha(Theme.error, 0.12)
+                border.width: 1
+                border.color: Theme.alpha(Theme.error, 0.35)
+
+                Text {
+                    id: missingMsgText
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    text: "Media Downloader plugin is not installed. Install it from the Settings app."
+                    color: Theme.foreground
+                    font.family: "Outfit"
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
                 }
             }
 
             ActionButton {
                 Layout.fillWidth: true
+                visible: !mediaPop.mediaPluginInstalled
+                vertical: false
+                icon: "settings"
+                label: "Open Settings (Plugins)"
+                active: true
+                onClicked: {
+                    mediaPop.close()
+                    Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/qs-settings.sh", "--plugins"])
+                }
+            }
+
+            ActionButton {
+                Layout.fillWidth: true
+                visible: mediaPop.mediaPluginInstalled
                 vertical: false
                 icon: "download"
                 label: "Open Media Downloader Studio"
@@ -3395,6 +3512,7 @@ PanelWindow {
 
             ActionButton {
                 Layout.fillWidth: true
+                visible: mediaPop.mediaPluginInstalled
                 vertical: false
                 icon: "folder"
                 label: "Open Downloads Folder"
