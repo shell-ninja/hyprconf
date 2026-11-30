@@ -122,6 +122,36 @@ Item {
     property bool isCharging: false
     property bool isScreenRecording: false
     property bool isMicActive: false
+    property int systemMode: 0 // 0: Normal, 1: Game, 2: Class/Presentation
+
+    function applySystemModeText(raw) {
+        if (!raw) return
+        var m = parseInt(raw.trim(), 10)
+        if (!isNaN(m)) root.systemMode = Math.max(0, Math.min(2, m))
+    }
+
+    function cycleSystemMode() {
+        var nextMode = (root.systemMode + 1) % 3
+        root.systemMode = nextMode
+        Quickshell.execDetached(["bash", root.homeDir + "/.hyprconf/hypr/scripts/sh/system-mode.sh", "--cycle"])
+    }
+
+    Process {
+        id: collapsedModeReader
+        command: ["sh", "-c", "cat \"$1/.local/share/hyprconf/.cache/system_mode.state\" 2>/dev/null || cat \"$1/.local/share/hyprconf/.cache/gamemode.state\" 2>/dev/null || echo '0'", "_", root.homeDir]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: root.applySystemModeText(text)
+        }
+    }
+
+    FileView {
+        id: collapsedModeWatcher
+        path: root.homeDir + "/.local/share/hyprconf/.cache/system_mode.state"
+        watchChanges: true
+        onLoaded: root.applySystemModeText(text())
+        onFileChanged: reload()
+    }
 
     signal clockClicked()
     signal notificationClicked()
@@ -144,6 +174,129 @@ Item {
     }
 
     readonly property string bellSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>')
+    readonly property string modeNormalSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>')
+    readonly property string modeGameSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>')
+    readonly property string modeClassSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>')
+
+    component IslandModeIndicator : Item {
+        id: modeInd
+        property int iconSize: 13
+        width: iconSize + 2
+        height: 18
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+
+        Image {
+            anchors.centerIn: parent
+            width: modeInd.iconSize
+            height: modeInd.iconSize
+            source: root.systemMode === 1 ? root.modeGameSvg : (root.systemMode === 2 ? root.modeClassSvg : root.modeNormalSvg)
+            opacity: root.systemMode === 0 ? 0.72 : 1.0
+            scale: modeMouse.containsMouse ? 1.15 : 1.0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        }
+
+        Rectangle {
+            visible: root.systemMode !== 0
+            width: 4
+            height: 4
+            radius: 2
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            color: root.systemMode === 1 ? "#22c55e" : "#f59e0b"
+        }
+
+        MouseArea {
+            id: modeMouse
+            anchors.fill: parent
+            anchors.margins: -3
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+                mouse.accepted = true
+                root.cycleSystemMode()
+            }
+        }
+    }
+
+    component IslandNotifBell : Item {
+        id: bellInd
+        property int iconSize: 13
+        property int badgeHeight: 12
+        property int badgeFontSize: 8
+        width: (root.notificationCount > 0) ? (iconSize + 7) : (iconSize + 2)
+        height: 18
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        clip: false
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+        Image {
+            id: bellIconImg
+            width: bellInd.iconSize
+            height: bellInd.iconSize
+            source: root.bellSvg
+            anchors.centerIn: parent
+            opacity: (root.notificationCount > 0) ? 1.0 : 0.72
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+        }
+
+        Rectangle {
+            id: notifDotBadge
+            visible: root.notificationCount > 0
+            opacity: visible ? 1.0 : 0.0
+            scale: visible ? 1.0 : 0.0
+            anchors.top: bellIconImg.top
+            anchors.topMargin: -4
+            anchors.right: bellIconImg.right
+            anchors.rightMargin: -6
+            width: Math.max(bellInd.badgeHeight, bellCountText.implicitWidth + 4)
+            height: bellInd.badgeHeight
+            radius: bellInd.badgeHeight / 2
+            color: Theme.error
+            border.color: Theme.background
+            border.width: 1.1
+            z: 10
+
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+
+            SequentialAnimation {
+                id: bellPulseAnim
+                loops: 3
+                NumberAnimation { target: notifDotBadge; property: "scale"; to: 1.15; duration: 450; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: notifDotBadge; property: "scale"; to: 1.0; duration: 450; easing.type: Easing.InOutQuad }
+            }
+
+            Connections {
+                target: root
+                function onNotificationCountChanged() {
+                    if (root.notificationCount > 0) bellPulseAnim.restart()
+                }
+            }
+
+            Text {
+                id: bellCountText
+                anchors.centerIn: parent
+                text: root.notificationCount > 99 ? "99+" : root.notificationCount.toString()
+                font.family: "Outfit"
+                font.pixelSize: bellInd.badgeFontSize
+                font.weight: Font.Black
+                color: "#ffffff"
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            anchors.margins: -3
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+                mouse.accepted = true
+                root.notificationClicked()
+            }
+        }
+    }
     readonly property string cameraSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>')
     readonly property string closeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>')
     readonly property string chipSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>')
@@ -953,78 +1106,17 @@ Item {
                             onClicked: root.clockClicked()
                         }
 
-                        // C. Notification Bell with Unread Badge
-                        Item {
+                        // C. Current System Mode Icon (Normal / Game / Class)
+                        IslandModeIndicator {
+                            iconSize: 13
+                        }
+
+                        // D. Notification Bell with Unread Badge
+                        IslandNotifBell {
                             visible: root.pillNotifications
-                            width: (root.notificationCount > 0) ? 20 : 15
-                            height: 18
-                            anchors.verticalCenter: parent.verticalCenter
-                            clip: false
-                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                            Image {
-                                id: prismBellImg
-                                width: 13
-                                height: 13
-                                source: root.bellSvg
-                                anchors.centerIn: parent
-                                opacity: (root.notificationCount > 0) ? 1.0 : 0.72
-                            }
-
-                            Rectangle {
-                                id: prismBellBadge
-                                visible: root.notificationCount > 0
-                                opacity: visible ? 1.0 : 0.0
-                                scale: visible ? 1.0 : 0.0
-                                anchors.top: prismBellImg.top
-                                anchors.topMargin: -4
-                                anchors.right: prismBellImg.right
-                                anchors.rightMargin: -6
-                                width: Math.max(12, prismNotifCountText.implicitWidth + 4)
-                                height: 12
-                                radius: 6
-                                color: Theme.error
-                                border.color: Theme.background
-                                border.width: 1.1
-                                z: 10
-
-                                Behavior on opacity { NumberAnimation { duration: 200 } }
-                                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-
-                                SequentialAnimation {
-                                    id: prismNotifPulseAnim
-                                    loops: 3
-                                    NumberAnimation { target: prismBellBadge; property: "scale"; to: 1.15; duration: 450; easing.type: Easing.InOutQuad }
-                                    NumberAnimation { target: prismBellBadge; property: "scale"; to: 1.0; duration: 450; easing.type: Easing.InOutQuad }
-                                }
-
-                                Connections {
-                                    target: root
-                                    function onNotificationCountChanged() {
-                                        if (root.notificationCount > 0) prismNotifPulseAnim.restart()
-                                    }
-                                }
-
-                                Text {
-                                    id: prismNotifCountText
-                                    anchors.centerIn: parent
-                                    text: root.notificationCount > 99 ? "99+" : root.notificationCount.toString()
-                                    font.family: "Outfit"
-                                    font.pixelSize: 8
-                                    font.weight: Font.Black
-                                    color: "#ffffff"
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -3
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: function(mouse) {
-                                    mouse.accepted = true
-                                    root.notificationClicked()
-                                }
-                            }
+                            iconSize: 13
+                            badgeHeight: 12
+                            badgeFontSize: 8
                         }
                     }
                 }
@@ -1206,85 +1298,14 @@ Item {
                 }
 
                 // 4. Notification Bell Icon with Dynamic Count Badge
-                Item {
-                    id: orbitalBellContainer
-                    width: (root.notificationCount > 0) ? 20 : 16
-                    height: 18
-                    anchors.verticalCenter: parent.verticalCenter
-                    clip: false
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                    Image {
-                        id: orbitalBellImg
-                        width: 14
-                        height: 14
-                        source: root.bellSvg
-                        anchors.centerIn: parent
-                        opacity: (root.notificationCount > 0) ? 1.0 : 0.70
-                        Behavior on opacity { NumberAnimation { duration: 180 } }
-                    }
-
-                    // Notification Dot Badge (Shows number of notifications)
-                    Rectangle {
-                        id: orbitalNotifBadge
-                        visible: root.notificationCount > 0
-                        opacity: visible ? 1.0 : 0.0
-                        scale: visible ? 1.0 : 0.0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
-                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-
-                        // Overlap top-right corner of bell
-                        anchors.top: orbitalBellImg.top
-                        anchors.topMargin: -4
-                        anchors.right: orbitalBellImg.right
-                        anchors.rightMargin: -6
-
-                        width: Math.max(13, notifCountText.implicitWidth + 5)
-                        height: 13
-                        radius: 6.5
-                        color: Theme.error
-                        border.color: Theme.background
-                        border.width: 1.2
-                        z: 10
-
-                        // Brief breathing pulse on unread notifications without permanent 60fps loop
-                        SequentialAnimation {
-                            id: notifPulseAnim
-                            loops: 3
-                            NumberAnimation { target: orbitalNotifBadge; property: "scale"; to: 1.15; duration: 450; easing.type: Easing.InOutQuad }
-                            NumberAnimation { target: orbitalNotifBadge; property: "scale"; to: 1.0; duration: 450; easing.type: Easing.InOutQuad }
-                        }
-
-                        Connections {
-                            target: root
-                            function onNotificationCountChanged() {
-                                if (root.notificationCount > 0) notifPulseAnim.restart()
-                            }
-                        }
-
-                        Text {
-                            id: notifCountText
-                            anchors.centerIn: parent
-                            text: root.notificationCount > 99 ? "99+" : root.notificationCount.toString()
-                            font.family: "Outfit"
-                            font.pixelSize: 8
-                            font.weight: Font.Black
-                            color: "#ffffff"
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        cursorShape: Qt.PointingHandCursor
-                        hoverEnabled: true
-                        onClicked: {
-                            root.notificationClicked()
-                        }
-                    }
+                IslandNotifBell {
+                    visible: root.pillNotifications
+                    iconSize: 14
+                    badgeHeight: 13
+                    badgeFontSize: 8
                 }
 
-                // 5. Clock Area with Media & Battery Indicators
+                // 5. Clock Area with Media, Battery & Mode Indicators
                 Row {
                     spacing: 6
                     anchors.verticalCenter: parent.verticalCenter
@@ -1320,6 +1341,11 @@ Item {
                         isCharging: root.isCharging
                         anchors.verticalCenter: parent.verticalCenter
                         onClicked: root.clockClicked()
+                    }
+
+                    // Active System Mode Indicator (Normal / Game / Class)
+                    IslandModeIndicator {
+                        iconSize: 13
                     }
                 }
             }
@@ -1715,10 +1741,25 @@ Item {
                     Behavior on border.color { ColorAnimation { duration: 150 } }
                     Behavior on color { ColorAnimation { duration: 150 } }
 
+                    HoverHandler {
+                        id: clockHover
+                        onHoveredChanged: {
+                            root.minimalClockHovered(hovered)
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        z: 0
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.clockClicked()
+                    }
+
                     Row {
                         id: minimalClockRow
                         anchors.centerIn: parent
-                        spacing: 6
+                        z: 5
+                        spacing: 7
 
                         Text {
                             id: minimalClockText
@@ -1747,19 +1788,19 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             onClicked: root.clockClicked()
                         }
-                    }
 
-                    HoverHandler {
-                        id: clockHover
-                        onHoveredChanged: {
-                            root.minimalClockHovered(hovered)
+                        // Active System Mode Indicator (Normal / Game / Class)
+                        IslandModeIndicator {
+                            iconSize: 12
                         }
-                    }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.clockClicked()
+                        // Notification Bell with Unread Badge
+                        IslandNotifBell {
+                            visible: root.pillNotifications
+                            iconSize: 13
+                            badgeHeight: 12
+                            badgeFontSize: 8
+                        }
                     }
                 }
 

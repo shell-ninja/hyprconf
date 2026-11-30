@@ -197,8 +197,12 @@ PanelWindow {
             }
         } else if (root.osdType === "system_mode" || root.osdType === "mode") {
             root.osdValue = numVal
+            var modeInt = Math.round(numVal)
+            if (typeof collapsedBar !== "undefined" && collapsedBar) {
+                collapsedBar.systemMode = modeInt
+            }
             if (expandedContent && expandedContent.homePage && expandedContent.homePage.profileBanner) {
-                expandedContent.homePage.profileBanner.systemMode = Math.round(numVal)
+                expandedContent.homePage.profileBanner.systemMode = modeInt
             }
         } else {
             root.osdValue = (numVal > 0.0 && numVal < 1.0) ? numVal : Math.max(0.0, Math.min(1.0, numVal / 100.0))
