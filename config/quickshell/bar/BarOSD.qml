@@ -18,7 +18,7 @@ Item {
     // Calculated state
     readonly property bool isMuted: {
         if (osdType === "volume" || osdType === "mic") {
-            return osdIcon.indexOf("mute") !== -1 || osdLabel.toLowerCase().indexOf("mute") !== -1 || (osdValue === 0 && osdType === "volume")
+            return osdIcon.indexOf("mute") !== -1 || osdLabel.toLowerCase().indexOf("mute") !== -1
         }
         return false
     }
@@ -35,6 +35,7 @@ Item {
             case "system_mode":
             case "mode": return "System Mode"
             case "caffeine": return "Caffeine Mode"
+            case "dnd": return "Do Not Disturb"
             case "nightlight":
             case "sunset": return "Night Light"
             case "input": return "Input Method"
@@ -63,6 +64,7 @@ Item {
             return "gauge"
         }
         if (osdType === "caffeine") return "coffee"
+        if (osdType === "dnd") return osdValue > 0 ? "dnd" : "bell"
         if (osdType === "system_mode" || osdType === "mode") {
             if (osdIcon === "presentation" || osdValue === 2.0 || osdLabel.toLowerCase().indexOf("presentation") !== -1 || osdLabel.toLowerCase().indexOf("class") !== -1) return "presentation"
             if (osdIcon === "gamepad" || osdValue === 1.0 || osdLabel.toLowerCase().indexOf("game") !== -1) return "gamepad"
@@ -84,7 +86,10 @@ Item {
         if (isNaN(numVal)) numVal = 0.0
 
         if (osdType === "brightness" || osdType === "volume" || osdType === "mic" || osdType === "screenshot" || osdType === "timer") {
-            var normalized = (numVal > 0.0 && numVal <= 1.0) ? numVal : (numVal / 100.0)
+            var lblStr = label ? ("" + label).trim() : ""
+            var normalized = (numVal > 0.0 && numVal < 1.0)
+                ? numVal
+                : (numVal === 1.0 && lblStr !== "1%" && (typeof value === "number" || ("" + value).indexOf(".") !== -1) ? 1.0 : (numVal / 100.0))
             osdValue = Math.max(0.0, Math.min(1.5, normalized))
         } else if (osdType === "power" || osdType === "power_profile") {
             if (value === "0" || value === 0 || ("" + label).toLowerCase().indexOf("perf") !== -1) osdValue = 1.0
@@ -153,14 +158,14 @@ Item {
         }
     }
 
-    visible: !instantHide && shown && opacity > 0.001
+    visible: !instantHide && opacity > 0.001
 
     // Capsule background
     Rectangle {
         id: bg
         anchors.fill: parent
         radius: 16
-        color: Theme.alpha(Theme.surface, 0.92)
+        color: Theme.alpha(Theme.surface, Theme.hyprOpacity >= 0.99 ? 1.0 : Theme.hyprOpacity)
         border.width: 1
         border.color: root.isAlert ? Theme.alpha(Theme.error, 0.45) : Theme.alpha(Theme.accent, 0.35)
 
@@ -276,7 +281,7 @@ Item {
                     // Subtitle for binary toggles (caffeine, nightlight, input, lock)
                     Text {
                         anchors.fill: parent
-                        anchors.topMargin: -3
+                        verticalAlignment: Text.AlignVCenter
                         text: root.osdSubLabel.length > 0 ? root.osdSubLabel : (root.osdValue > 0 ? "Enabled" : "Disabled")
                         font.family: "Outfit"
                         font.pixelSize: 10

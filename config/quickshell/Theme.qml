@@ -64,6 +64,50 @@ QtObject {
         onFileChanged: reload()
     }
 
+    // Unified Hyprland Core Opacity & Blur State (shared across all Quickshell modules)
+    property real hyprOpacity: 1.0
+    property bool hyprBlurEnabled: false
+
+    readonly property string _hyprConfigsPath: {
+        var h = Quickshell.env("HOME")
+        return (h && h.length > 0 ? h : "/home") + "/.hyprconf/hypr/configs/configs.lua"
+    }
+    readonly property string _hyprDecorationPath: {
+        var h = Quickshell.env("HOME")
+        return (h && h.length > 0 ? h : "/home") + "/.hyprconf/hypr/configs/decoration.lua"
+    }
+
+    function _parseHyprConfigs(txt) {
+        if (!txt || txt.trim().length === 0) return
+        var m = txt.match(/opacity_act\s*=\s*([0-9]+(?:\.[0-9]+)?)/)
+        if (m && m[1]) {
+            var val = parseFloat(m[1])
+            if (!isNaN(val)) root.hyprOpacity = Math.max(0.10, Math.min(1.0, val))
+        }
+    }
+
+    function _parseHyprDecoration(txt) {
+        if (!txt || txt.trim().length === 0) return
+        var m = txt.match(/blur\s*=\s*\{[\s\S]*?enabled\s*=\s*(true|false)/)
+        if (m && m[1]) {
+            root.hyprBlurEnabled = (m[1] === "true")
+        }
+    }
+
+    readonly property FileView _hyprConfigsWatcher: FileView {
+        path: root._hyprConfigsPath
+        watchChanges: true
+        onLoaded: root._parseHyprConfigs(text())
+        onFileChanged: reload()
+    }
+
+    readonly property FileView _hyprDecorationWatcher: FileView {
+        path: root._hyprDecorationPath
+        watchChanges: true
+        onLoaded: root._parseHyprDecoration(text())
+        onFileChanged: reload()
+    }
+
     // Color helper functions
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a)
@@ -79,11 +123,11 @@ QtObject {
         )
     }
 
-    // Unified Obsidian Frosted Glass Tokens (zero-cost reactive palette derivatives)
-    readonly property color glassBase: Qt.rgba(background.r, background.g, background.b, 0.82)
-    readonly property color glassElevated: Qt.rgba(surface.r, surface.g, surface.b, 0.72)
-    readonly property color glassCard: Qt.rgba(surface.r, surface.g, surface.b, 0.56)
-    readonly property color glassWell: Qt.rgba(background.r, background.g, background.b, 0.52)
+    // Unified Obsidian Frosted Glass Tokens (dynamically driven by Hyprland Core opacity)
+    readonly property color glassBase: Qt.rgba(background.r, background.g, background.b, root.hyprOpacity)
+    readonly property color glassElevated: Qt.rgba(surface.r, surface.g, surface.b, root.hyprOpacity >= 0.99 ? 1.0 : Math.min(1.0, Math.max(0.12, root.hyprOpacity * 0.92)))
+    readonly property color glassCard: Qt.rgba(surface.r, surface.g, surface.b, root.hyprOpacity >= 0.99 ? 0.88 : Math.min(1.0, Math.max(0.10, 0.62 * root.hyprOpacity)))
+    readonly property color glassWell: Qt.rgba(background.r, background.g, background.b, root.hyprOpacity >= 0.99 ? 0.92 : Math.min(1.0, Math.max(0.10, 0.56 * root.hyprOpacity)))
     readonly property color glassRimTop: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.16)
     readonly property color glassRimMid: Qt.rgba(accent.r, accent.g, accent.b, 0.20)
     readonly property color glassRimBottom: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.04)

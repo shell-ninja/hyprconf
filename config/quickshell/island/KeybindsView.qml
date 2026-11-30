@@ -4,6 +4,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -11,6 +12,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: 0.88
     signal closeRequested()
 
     readonly property bool isIslandView: true
@@ -46,10 +48,10 @@ Item {
     // ── DATA LOADER ──────────────────────────────────────────────────────────
     Process {
         id: catalogLoader
-        command: ["bash", "-c", "$HOME/.hyprconf/hypr/scripts/sh/keybinds.sh --json"]
+        command: [root.homeDir + "/.hyprconf/hypr/scripts/sh/keybinds.sh", "--json"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text.trim())
@@ -64,14 +66,10 @@ Item {
     }
 
     // ── ACTION EXECUTOR ──────────────────────────────────────────────────────
-    Process { id: execProc }
-
     function executeKeybind(item) {
         if (!item) return
         var act = item.action || ""
-        execProc.command = ["bash", "-c", "$HOME/.hyprconf/hypr/scripts/sh/keybinds.sh \"" + act + "\""]
-        execProc.running = false
-        execProc.running = true
+        Quickshell.execDetached([root.homeDir + "/.hyprconf/hypr/scripts/sh/keybinds.sh", act])
         root.closeRequested()
     }
 
@@ -178,9 +176,17 @@ Item {
         id: islandMorphBg
         anchors.fill: parent
         radius: 18 + (24 - 18) * root.animProgress
-        color: Theme.alpha(Theme.background, 0.88)
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.accent, 0.35)
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.5
+            spotRadius: 190
+            proximityMargin: 14
+            glowColor: Theme.primary
+        }
     }
 
     // ── MAIN CONTENT ────────────────────────────────────────────────────────
@@ -461,9 +467,11 @@ Item {
                                 spacing: 2
 
                                 Row {
+                                    width: parent.width
                                     spacing: 8
 
                                     Text {
+                                        width: Math.min(implicitWidth, Math.max(40, parent.width - tagBox.width - 8))
                                         text: itemData.action || ""
                                         font.family: "Outfit"
                                         font.pixelSize: 13
@@ -474,6 +482,7 @@ Item {
 
                                     // Category Tag
                                     Rectangle {
+                                        id: tagBox
                                         anchors.verticalCenter: parent.verticalCenter
                                         height: 16
                                         radius: 4
@@ -493,6 +502,7 @@ Item {
                                 }
 
                                 Text {
+                                    width: parent.width
                                     text: itemData.desc || ""
                                     font.family: "Outfit"
                                     font.pixelSize: 11

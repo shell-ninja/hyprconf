@@ -66,12 +66,12 @@ Pill {
             height: 3
             radius: 1.5
             color: Theme.accent
-            opacity: 0.8
             Layout.alignment: Qt.AlignVCenter
             Layout.leftMargin: 2
             Layout.rightMargin: 2
 
             SequentialAnimation on opacity {
+                running: rootPill.showDate && rootPill.visible
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.3; duration: 1000; easing.type: Easing.InOutQuad }
                 NumberAnimation { to: 0.9; duration: 1000; easing.type: Easing.InOutQuad }

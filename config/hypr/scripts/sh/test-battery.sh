@@ -14,7 +14,7 @@ ARG="$1"
 VAL="$2"
 
 # If first argument is a number (e.g. ./test-battery.sh 85)
-if [[ "$ARG" =~ ^[0-9]+$ ]]; then
+if [[ "$ARG" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
     python3 "$BAT_PY" --mock-discharging "$ARG"
 elif [[ "$ARG" == "green" ]]; then
     python3 "$BAT_PY" --mock-discharging "${VAL:-85}"

@@ -1,3 +1,5 @@
 {
-  "show_on_startup": true
+  "show_on_startup": true,
+  "prompt_on_update": true,
+  "last_seen_version": "v1.0.3"
 }

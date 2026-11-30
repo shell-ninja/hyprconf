@@ -96,7 +96,15 @@ Item {
         var dur = root.editMode ? 230 : root.trackLength
         if (dur <= 0) return
         var targetSec = Math.max(0, Math.min(dur, fraction * dur))
-        seekProc.command = ["playerctl", "position", Math.round(targetSec).toString()]
+        seekProc.running = false
+        var cmd = ["playerctl"]
+        if (root.activePlayer && root.activePlayer.identity) {
+            cmd.push("-p")
+            cmd.push(root.activePlayer.identity)
+        }
+        cmd.push("position")
+        cmd.push(Math.round(targetSec).toString())
+        seekProc.command = cmd
         seekProc.running = true
     }
 
@@ -129,7 +137,7 @@ Item {
         radius: 20
         clip: true
         visible: (root.widgetConfig && root.widgetConfig.show_background !== undefined) ? (root.widgetConfig.show_background !== false) : true
-        color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.45), (root.widgetConfig && root.widgetConfig.glass_opacity !== undefined) ? root.widgetConfig.glass_opacity : 0.65)
+        color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.45), Theme.hyprOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.foreground, 0.12)
 

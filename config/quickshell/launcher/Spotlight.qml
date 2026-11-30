@@ -167,6 +167,12 @@ Rectangle {
         color: Theme.alpha(Theme.foreground, 0.15)
     }
 
+    // Absorb card background clicks so outside-dismiss does not fire
+    MouseArea {
+        anchors.fill: parent
+        onPressed: function(e) { e.accepted = true }
+    }
+
     focus: true
 
     function focusInput() {
@@ -234,7 +240,7 @@ Rectangle {
         command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.local/share/hyprconf/.cache/currency_rates.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var parsed = JSON.parse(text.trim())
@@ -295,7 +301,7 @@ Rectangle {
     // ── 2b. COMPREHENSIVE UNIT CONVERTER ─────────────────────────────────────────
     readonly property var unitResult: {
         var q = card.queryText.trim()
-        if (q.length < 3 || card.isAiQuery || card.currencyResult !== null) return null
+        if (q.length < 3 || card.isAiQuery || card.currencyResult !== null || card.mathResult !== null) return null
 
         var parts = q.split(/\s+to\s+|\s+in\s+|\s*->\s*|\s*=\s*/i)
         var val = NaN
@@ -703,7 +709,7 @@ Rectangle {
         // 2. Math calculation result
         if (card.mathResult !== null) {
             var strVal = card.mathResult.toString()
-            Quickshell.execDetached(["wl-copy", strVal])
+            Quickshell.execDetached(["wl-copy", "--", strVal])
             var osdCmd2 = card.homeDir + "/.hyprconf/hypr/scripts/sh/osd-notify.sh"
             Quickshell.execDetached([osdCmd2, "calculator", "1", "Calculator Result", "calculator", strVal + " copied to clipboard!"])
             card.triggerClose()
@@ -712,7 +718,7 @@ Rectangle {
 
         // 3. AI Prompt (open in user's terminal)
         if (card.isAiQuery && card.aiPromptText.length > 0) {
-            Quickshell.execDetached(["kitty", "--title", "opencode", "bash", "-c", "opencode " + JSON.stringify(card.aiPromptText) + " || $SHELL"])
+            Quickshell.execDetached(["kitty", "--title", "opencode", "bash", "-c", "opencode \"$1\" || exec \"${SHELL:-bash}\"", "_", card.aiPromptText])
             card.triggerClose()
             return
         }
@@ -794,6 +800,7 @@ Rectangle {
                 TextInput {
                     id: searchInput
                     Layout.fillWidth: true
+                    Layout.fillHeight: true
                     verticalAlignment: TextInput.AlignVCenter
                     font.family: "JetBrainsMono Nerd Font, monospace"
                     font.pixelSize: 14

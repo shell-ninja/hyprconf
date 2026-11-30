@@ -242,7 +242,7 @@ Item {
                         spacing: 4
                         Text {
                             text: "CPU " + root.cpuTemp + "°C"
-                            font.family: "Outfit"
+                            font.family: "JetBrains Mono"
                             font.pixelSize: 10
                             font.weight: Font.Bold
                             color: parent.parent.cColor
@@ -255,7 +255,7 @@ Item {
                     height: 24
                     width: gpuTempRow.width + 12
                     radius: 12
-                    readonly property color gColor: root.gpuTemp >= 80 ? Theme.error : (root.gpuTemp >= 65 ? "#f59e0b" : "#f59e0b")
+                    readonly property color gColor: root.gpuTemp >= 80 ? Theme.error : (root.gpuTemp >= 65 ? "#f59e0b" : "#10b981")
                     color: Theme.alpha(gColor, 0.16)
                     border.width: 1
                     border.color: Theme.alpha(gColor, 0.40)
@@ -266,7 +266,7 @@ Item {
                         spacing: 4
                         Text {
                             text: "GPU " + root.gpuTemp + "°C"
-                            font.family: "Outfit"
+                            font.family: "JetBrains Mono"
                             font.pixelSize: 10
                             font.weight: Font.Bold
                             color: parent.parent.gColor
@@ -280,22 +280,22 @@ Item {
         Rectangle {
             id: graphCard
             width: parent.width
-            height: 114
+            height: 132
             radius: 14
-            color: Theme.glassCard
+            color: Theme.alpha(Theme.surface, 0.44)
             border.width: 1
-            border.color: Theme.alpha(Theme.foreground, 0.10)
+            border.color: Theme.alpha(Theme.foreground, 0.08)
             clip: true
 
             GlassRim {
                 horizontalInset: 16
-                peakOpacity: 0.9
+                peakOpacity: 0.75
             }
 
             // Top Legend Row
             Row {
                 anchors.top: parent.top
-                anchors.topMargin: 6
+                anchors.topMargin: 8
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.right: parent.right
@@ -308,7 +308,7 @@ Item {
                     Rectangle { width: 7; height: 7; radius: 3.5; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         text: "CPU " + root.cpuPct + "%"
-                        font.family: "Outfit"
+                        font.family: "JetBrains Mono"
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         color: Theme.foreground
@@ -321,7 +321,7 @@ Item {
                     Rectangle { width: 7; height: 7; radius: 3.5; color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         text: "RAM " + root.ramPct + "%"
-                        font.family: "Outfit"
+                        font.family: "JetBrains Mono"
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         color: Theme.foreground
@@ -334,7 +334,7 @@ Item {
                     Rectangle { width: 7; height: 7; radius: 3.5; color: "#f59e0b"; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         text: "GPU " + root.gpuLoad + "%"
-                        font.family: "Outfit"
+                        font.family: "JetBrains Mono"
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         color: Theme.foreground
@@ -347,7 +347,7 @@ Item {
                     Rectangle { width: 7; height: 7; radius: 3.5; color: "#06b6d4"; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         text: "NET " + root.netDownStr
-                        font.family: "Outfit"
+                        font.family: "JetBrains Mono"
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         color: Theme.foreground
@@ -448,29 +448,29 @@ Item {
         // ── 3. HARDWARE CARDS: ROW 1 (RAM & GPU) ─────────────────────────────
         RowLayout {
             width: parent.width
-            height: 64
+            height: 68
             spacing: 8
 
             // Left: RAM Card (Usage / Total format)
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
-                color: Theme.glassCard
+                radius: 14
+                color: Theme.alpha(Theme.surface, 0.44)
                 border.width: 1
-                border.color: Theme.alpha(Theme.foreground, 0.10)
+                border.color: Theme.alpha(Theme.foreground, 0.08)
                 clip: true
 
-                GlassRim { horizontalInset: 14; peakOpacity: 0.85 }
+                GlassRim { horizontalInset: 14; peakOpacity: 0.70 }
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 2
+                    anchors.margins: 10
+                    spacing: 3
 
                     Row {
                         spacing: 5
-                        Image { width: 12; height: 12; source: root.ramSvg; anchors.verticalCenter: parent.verticalCenter }
+                        Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: root.ramSvg; anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             text: "Memory (RAM)"
                             font.family: "Outfit"
@@ -483,11 +483,12 @@ Item {
 
                     Text {
                         text: root.ramStr
-                        font.family: "Outfit"
-                        font.pixelSize: 12
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: 11
                         font.weight: Font.Bold
                         color: Theme.foreground
                         elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
 
                     Rectangle {
@@ -514,22 +515,23 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
-                color: Theme.glassCard
+                radius: 14
+                color: Theme.alpha(Theme.surface, 0.44)
                 border.width: 1
-                border.color: Theme.alpha(Theme.foreground, 0.10)
+                border.color: Theme.alpha(Theme.foreground, 0.08)
                 clip: true
 
-                GlassRim { horizontalInset: 14; peakOpacity: 0.85 }
+                GlassRim { horizontalInset: 14; peakOpacity: 0.70 }
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 2
+                    anchors.margins: 10
+                    spacing: 3
 
-                    Row {
+                    RowLayout {
+                        Layout.fillWidth: true
                         spacing: 5
-                        Image { width: 12; height: 12; source: root.gpuSvg; anchors.verticalCenter: parent.verticalCenter }
+                        Image { Layout.preferredWidth: 12; Layout.preferredHeight: 12; sourceSize: Qt.size(24, 24); source: root.gpuSvg; Layout.alignment: Qt.AlignVCenter }
                         Text {
                             text: root.gpuName
                             font.family: "Outfit"
@@ -538,7 +540,7 @@ Item {
                             color: Theme.muted
                             elide: Text.ElideRight
                             Layout.fillWidth: true
-                            anchors.verticalCenter: parent.verticalCenter
+                            Layout.alignment: Qt.AlignVCenter
                         }
                     }
 
@@ -546,15 +548,15 @@ Item {
                         Layout.fillWidth: true
                         Text {
                             text: root.gpuLoad + "% Load"
-                            font.family: "Outfit"
-                            font.pixelSize: 12
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 11
                             font.weight: Font.Bold
                             color: "#f59e0b"
                         }
                         Item { Layout.fillWidth: true }
                         Text {
                             text: root.gpuMem
-                            font.family: "Outfit"
+                            font.family: "JetBrains Mono"
                             font.pixelSize: 10
                             font.weight: Font.Medium
                             color: Theme.muted
@@ -587,18 +589,18 @@ Item {
         Rectangle {
             id: netCard
             width: parent.width
-            height: 48
-            radius: 12
-            color: netCardMouse.containsMouse ? Theme.mix(Theme.surface, "#06b6d4", 0.16) : Theme.glassCard
+            height: 52
+            radius: 14
+            color: netCardMouse.containsMouse ? Theme.mix(Theme.surface, "#06b6d4", 0.16) : Theme.alpha(Theme.surface, 0.44)
             border.width: 1
-            border.color: netCardMouse.containsMouse ? Theme.alpha("#06b6d4", 0.50) : Theme.alpha(Theme.foreground, 0.10)
+            border.color: netCardMouse.containsMouse ? Theme.alpha("#06b6d4", 0.50) : Theme.alpha(Theme.foreground, 0.08)
             clip: true
-            scale: netCardMouse.pressed ? 0.98 : (netCardMouse.containsMouse ? 1.01 : 1.0)
+            scale: netCardMouse.pressed ? 0.985 : (netCardMouse.containsMouse ? 1.008 : 1.0)
             Behavior on scale { NumberAnimation { duration: 120 } }
             Behavior on color { ColorAnimation { duration: 120 } }
             Behavior on border.color { ColorAnimation { duration: 120 } }
 
-            GlassRim { horizontalInset: 16; peakOpacity: 0.90 }
+            GlassRim { horizontalInset: 16; peakOpacity: 0.75 }
 
             RowLayout {
                 anchors.fill: parent
@@ -608,19 +610,21 @@ Item {
 
                 // Left: Network icon + Speeds
                 Row {
-                    spacing: 7
+                    spacing: 8
                     Layout.alignment: Qt.AlignVCenter
 
                     Rectangle {
-                        width: 26
-                        height: 26
-                        radius: 13
-                        color: Theme.alpha("#06b6d4", 0.18)
-                        Image { anchors.centerIn: parent; width: 13; height: 13; source: root.netSvg }
+                        width: 28
+                        height: 28
+                        radius: 14
+                        color: Theme.alpha("#06b6d4", 0.16)
+                        border.width: 1
+                        border.color: Theme.alpha("#06b6d4", 0.30)
+                        Image { anchors.centerIn: parent; width: 13; height: 13; sourceSize: Qt.size(26, 26); source: root.netSvg }
                     }
 
                     Column {
-                        spacing: 1
+                        spacing: 2
                         Text {
                             text: "Network Activity"
                             font.family: "Outfit"
@@ -629,13 +633,13 @@ Item {
                             color: Theme.muted
                         }
                         Row {
-                            spacing: 8
+                            spacing: 10
                             Row {
                                 spacing: 3
-                                Image { width: 10; height: 10; source: root.downSvg; anchors.verticalCenter: parent.verticalCenter }
+                                Image { width: 10; height: 10; sourceSize: Qt.size(20, 20); source: root.downSvg; anchors.verticalCenter: parent.verticalCenter }
                                 Text {
                                     text: root.netDownStr
-                                    font.family: "Outfit"
+                                    font.family: "JetBrains Mono"
                                     font.pixelSize: 11
                                     font.weight: Font.Bold
                                     color: "#06b6d4"
@@ -643,10 +647,10 @@ Item {
                             }
                             Row {
                                 spacing: 3
-                                Image { width: 10; height: 10; source: root.upSvg; anchors.verticalCenter: parent.verticalCenter }
+                                Image { width: 10; height: 10; sourceSize: Qt.size(20, 20); source: root.upSvg; anchors.verticalCenter: parent.verticalCenter }
                                 Text {
                                     text: root.netUpStr
-                                    font.family: "Outfit"
+                                    font.family: "JetBrains Mono"
                                     font.pixelSize: 11
                                     font.weight: Font.Bold
                                     color: "#f59e0b"
@@ -660,10 +664,10 @@ Item {
 
                 // Right: Drill-down action pill button
                 Rectangle {
-                    height: 26
-                    width: drillDownRow.width + 16
+                    Layout.preferredHeight: 26
+                    Layout.preferredWidth: drillDownRow.width + 16
                     radius: 13
-                    color: netCardMouse.containsMouse ? Theme.alpha("#06b6d4", 0.25) : Theme.alpha("#06b6d4", 0.15)
+                    color: netCardMouse.containsMouse ? Theme.alpha("#06b6d4", 0.24) : Theme.alpha("#06b6d4", 0.14)
                     border.width: 1
                     border.color: netCardMouse.containsMouse ? Theme.alpha("#06b6d4", 0.70) : Theme.alpha("#06b6d4", 0.35)
 
@@ -684,6 +688,7 @@ Item {
                         Image {
                             width: 11
                             height: 11
+                            sourceSize: Qt.size(22, 22)
                             source: root.chevronRightSvg
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -707,30 +712,30 @@ Item {
         Rectangle {
             id: coresCard
             width: parent.width
-            height: 124
+            height: 140
             radius: 14
-            color: Theme.glassCard
+            color: Theme.alpha(Theme.surface, 0.44)
             border.width: 1
-            border.color: Theme.alpha(Theme.foreground, 0.10)
+            border.color: Theme.alpha(Theme.foreground, 0.08)
             clip: true
 
-            GlassRim { horizontalInset: 16; peakOpacity: 0.90 }
+            GlassRim { horizontalInset: 16; peakOpacity: 0.75 }
 
             Column {
                 anchors.fill: parent
-                anchors.margins: 8
+                anchors.margins: 10
                 spacing: 6
 
                 // Section Header
                 RowLayout {
                     width: parent.width
-                    height: 16
+                    height: 18
 
                     Row {
                         spacing: 5
-                        Image { width: 12; height: 12; source: root.cpuSvg; anchors.verticalCenter: parent.verticalCenter }
+                        Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: root.cpuSvg; anchors.verticalCenter: parent.verticalCenter }
                         Text {
-                            text: "CPU Cores (" + root.cpuCores.length + " Cores" + (root.cpuCores.length > 16 ? " • Scrollable" : "") + ")"
+                            text: "CPU Cores (" + root.cpuCores.length + " Threads" + (root.cpuCores.length > 16 ? " • Scrollable" : "") + ")"
                             font.family: "Outfit"
                             font.pixelSize: 10
                             font.weight: Font.Medium
@@ -742,9 +747,9 @@ Item {
                     Item { Layout.fillWidth: true }
 
                     Rectangle {
-                        height: 16
-                        width: coreLoadTxt.width + 10
-                        radius: 8
+                        Layout.preferredHeight: 18
+                        Layout.preferredWidth: coreLoadTxt.width + 12
+                        radius: 9
                         color: Theme.alpha(Theme.accent, 0.16)
                         border.width: 1
                         border.color: Theme.alpha(Theme.accent, 0.35)
@@ -753,7 +758,7 @@ Item {
                             id: coreLoadTxt
                             anchors.centerIn: parent
                             text: root.cpuPct + "% Total"
-                            font.family: "Outfit"
+                            font.family: "JetBrains Mono"
                             font.pixelSize: 9
                             font.weight: Font.Bold
                             color: Theme.accent
@@ -765,20 +770,17 @@ Item {
                 Flickable {
                     id: coresFlickable
                     width: parent.width
-                    height: 86
+                    height: 96
                     contentWidth: width
                     contentHeight: coresGrid.height
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
 
                     readonly property int coreCount: Math.max(1, root.cpuCores.length)
-                    // If <= 8 cores: 1 row with coreCount columns
-                    // If <= 16 cores: 2 rows with ceil(coreCount/2) columns
-                    // If > 16 cores: 8 columns in a scrollable matrix
                     readonly property int cols: coreCount <= 8 ? coreCount : (coreCount <= 16 ? Math.ceil(coreCount / 2) : 8)
                     readonly property int colSpacing: 5
                     readonly property int tileWidth: Math.floor((width - ((cols - 1) * colSpacing)) / cols)
-                    readonly property int tileHeight: coreCount <= 8 ? 84 : 40
+                    readonly property int tileHeight: coreCount <= 8 ? 94 : 45
 
                     Grid {
                         id: coresGrid
@@ -792,24 +794,24 @@ Item {
                             Rectangle {
                                 width: coresFlickable.tileWidth
                                 height: coresFlickable.tileHeight
-                                radius: 6
+                                radius: 7
                                 readonly property int coreVal: modelData
                                 readonly property color barColor: coreVal >= 80 ? Theme.error : (coreVal >= 55 ? "#f59e0b" : Theme.accent)
-                                color: Theme.alpha(Theme.background, 0.65)
+                                color: Theme.alpha(Theme.background, 0.55)
                                 border.width: 1
                                 border.color: Theme.alpha(Theme.foreground, 0.08)
 
                                 // 1-row layout when <= 8 cores (Large Equalizer)
                                 Column {
                                     anchors.fill: parent
-                                    anchors.margins: 3
+                                    anchors.margins: 4
                                     spacing: 3
                                     visible: coresFlickable.coreCount <= 8
 
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: "C" + (index + 1)
-                                        font.family: "Outfit"
+                                        font.family: "JetBrains Mono"
                                         font.pixelSize: 8
                                         font.weight: Font.Bold
                                         color: Theme.muted
@@ -818,7 +820,7 @@ Item {
                                     Rectangle {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         width: parent.width - 6
-                                        height: 48
+                                        height: 54
                                         radius: 3
                                         color: Theme.alpha(Theme.foreground, 0.08)
                                         clip: true
@@ -837,7 +839,7 @@ Item {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: parent.parent.coreVal + "%"
-                                        font.family: "Outfit"
+                                        font.family: "JetBrains Mono"
                                         font.pixelSize: 8
                                         font.weight: Font.Bold
                                         color: parent.parent.barColor
@@ -847,7 +849,7 @@ Item {
                                 // Multi-row layout when > 8 cores (Compact Tile)
                                 Column {
                                     anchors.fill: parent
-                                    anchors.margins: 2
+                                    anchors.margins: 3
                                     spacing: 2
                                     visible: coresFlickable.coreCount > 8
 
@@ -855,7 +857,7 @@ Item {
                                         width: parent.width
                                         Text {
                                             text: "C" + (index + 1)
-                                            font.family: "Outfit"
+                                            font.family: "JetBrains Mono"
                                             font.pixelSize: 8
                                             font.weight: Font.Bold
                                             color: Theme.muted
@@ -863,7 +865,7 @@ Item {
                                         Item { Layout.fillWidth: true }
                                         Text {
                                             text: parent.parent.parent.coreVal + "%"
-                                            font.family: "Outfit"
+                                            font.family: "JetBrains Mono"
                                             font.pixelSize: 8
                                             font.weight: Font.Bold
                                             color: parent.parent.parent.barColor
@@ -896,52 +898,106 @@ Item {
             }
         }
 
-        // ── 6. PAGINATION DOTS PILL (3 PAGES: 1=Weather, 2=Control Center, 3=System Info) ────
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 8
+        // ── 6. OBSIDIAN HUD GHOST FOOTER NAVIGATION ──────────────────────────
+        Item {
+            id: paginationRow
+            width: parent.width
+            height: 22
 
-            // Dot 1: Page 1 (Weather)
+            // Left: Ghost Back Button (Control Center)
             Rectangle {
-                width: 6
-                height: 5
-                radius: 2.5
-                color: dot1Mouse.containsMouse ? "#38bdf8" : Theme.alpha(Theme.foreground, 0.25)
-                Behavior on color { ColorAnimation { duration: 150 } }
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                height: 22
+                width: footerBackRow.width + 14
+                radius: 11
+                color: footerBackMouse.containsMouse ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                border.width: footerBackMouse.containsMouse ? 1 : 0
+                border.color: footerBackMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : "transparent"
+                scale: footerBackMouse.pressed ? 0.94 : 1.0
+                Behavior on scale { NumberAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Row {
+                    id: footerBackRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Image {
+                        width: 10
+                        height: 10
+                        sourceSize: Qt.size(20, 20)
+                        source: root.arrowLeftSvg
+                        opacity: footerBackMouse.containsMouse ? 1.0 : 0.65
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: "Control Center"
+                        font.family: "Outfit"
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                        color: footerBackMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
 
                 MouseArea {
-                    id: dot1Mouse
+                    id: footerBackMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.pageDotClicked(0)
+                    onClicked: root.backClicked()
                 }
             }
 
-            // Dot 2: Page 2 (Control Center)
-            Rectangle {
-                width: 6
-                height: 5
-                radius: 2.5
-                color: dot2Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.35)
-                Behavior on color { ColorAnimation { duration: 150 } }
+            // Centered 3 Pagination Dots (1=Weather, 2=Control Center, 3=System Info [ACTIVE])
+            Row {
+                anchors.centerIn: parent
+                spacing: 7
 
-                MouseArea {
-                    id: dot2Mouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.pageDotClicked(1)
+                // Dot 1: Page 1 (Weather)
+                Rectangle {
+                    width: 5
+                    height: 4
+                    radius: 2
+                    color: dot1Mouse.containsMouse ? "#38bdf8" : Theme.alpha(Theme.foreground, 0.24)
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    MouseArea {
+                        id: dot1Mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.pageDotClicked(0)
+                    }
                 }
-            }
 
-            // Dot 3: Page 3 (System Info) - Active
-            Rectangle {
-                width: 18
-                height: 5
-                radius: 2.5
-                color: Theme.accent
-                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                // Dot 2: Page 2 (Control Center)
+                Rectangle {
+                    width: 5
+                    height: 4
+                    radius: 2
+                    color: dot2Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.24)
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    MouseArea {
+                        id: dot2Mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.pageDotClicked(1)
+                    }
+                }
+
+                // Dot 3: Page 3 (System Info) - Active
+                Rectangle {
+                    width: 20
+                    height: 4
+                    radius: 2
+                    color: Theme.accent
+                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                }
             }
         }
     }

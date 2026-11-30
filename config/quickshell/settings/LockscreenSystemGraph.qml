@@ -8,6 +8,8 @@ Item {
 
     property var statsData: null
     property bool previewMode: false
+    property string displayMode: "graphs"
+    property real graphThickness: 2
     property bool showBackground: true
 
     implicitWidth: 320
@@ -319,7 +321,7 @@ Item {
                 ctx.bezierCurveTo(midX, pY, midX, sy, sx, sy)
             }
         }
-        ctx.lineWidth = 1.6
+        ctx.lineWidth = Math.max(1.0, root.graphThickness)
         ctx.strokeStyle = strokeColor
         ctx.stroke()
 

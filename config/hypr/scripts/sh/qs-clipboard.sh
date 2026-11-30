@@ -17,12 +17,12 @@ is_bar_mode=false
 
 if [[ -f "$bar_cfg" ]] && grep -q '"top_panel":\s*"bar"' "$bar_cfg" 2>/dev/null; then
     is_bar_mode=true
-elif pgrep -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -f "qs -c island" >/dev/null 2>&1; then
+elif pgrep -u "${UID:-$(id -u)}" -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -u "${UID:-$(id -u)}" -f "qs -c island" >/dev/null 2>&1; then
     is_bar_mode=true
 fi
 
 if [[ "$is_bar_mode" == "true" ]]; then
-    if pgrep -f "qs -c bar" >/dev/null 2>&1; then
+    if pgrep -u "${UID:-$(id -u)}" -f "qs -c bar" >/dev/null 2>&1; then
         exec qs ipc -c bar call bar toggleClipboard
     else
         exec "$HOME/.hyprconf/hypr/scripts/sh/qs-island.sh" --clipboard "$@"

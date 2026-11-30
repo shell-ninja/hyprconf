@@ -182,7 +182,7 @@ PanelWindow {
         opacity: root.animOpacity
         transformOrigin: Item.Center
         radius: 28
-        color: Theme.alpha(Theme.background, 0.82)
+        color: Theme.glassBase
         border.width: 1
         border.color: Theme.alpha(Theme.foreground, 0.14)
 

@@ -18,19 +18,19 @@ fi
 ACTION="${1:---start}"
 
 detect_host_shell() {
-    if pgrep -f '(^|/)(qs|quickshell)[[:space:]]+(-c[[:space:]]+island|-p[[:space:]]+.*quickshell/island)' >/dev/null 2>&1; then
+    if pgrep -u "${UID:-$(id -u)}" -f '(^|/)(qs|quickshell)[[:space:]]+(-c[[:space:]]+island|-p[[:space:]]+.*quickshell/island)' >/dev/null 2>&1; then
         echo "island"
-    elif pgrep -f '(^|/)(qs|quickshell)[[:space:]]+(-c[[:space:]]+bar|-p[[:space:]]+.*quickshell/bar)' >/dev/null 2>&1; then
+    elif pgrep -u "${UID:-$(id -u)}" -f '(^|/)(qs|quickshell)[[:space:]]+(-c[[:space:]]+bar|-p[[:space:]]+.*quickshell/bar)' >/dev/null 2>&1; then
         echo "bar"
     fi
 }
 
 is_standalone_running() {
-    pgrep -f "qs.*-c.*dock|quickshell.*-c.*dock" >/dev/null 2>&1
+    pgrep -u "${UID:-$(id -u)}" -f "qs.*-c.*dock|quickshell.*-c.*dock" >/dev/null 2>&1
 }
 
 kill_standalone() {
-    pkill -f "qs.*-c.*dock|quickshell.*-c.*dock" 2>/dev/null || true
+    pkill -u "${UID:-$(id -u)}" -f "qs.*-c.*dock|quickshell.*-c.*dock" 2>/dev/null || true
 }
 
 HOST_SHELL="$(detect_host_shell || true)"

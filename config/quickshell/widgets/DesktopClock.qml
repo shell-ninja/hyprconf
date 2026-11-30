@@ -119,7 +119,7 @@ Item {
         radius: root.clockPreset === "minimal_pill" ? height / 2 : 20
         clip: true
         visible: (root.widgetConfig && root.widgetConfig.show_background !== undefined) ? (root.widgetConfig.show_background !== false) : true
-        color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.45), (root.widgetConfig && root.widgetConfig.glass_opacity !== undefined) ? root.widgetConfig.glass_opacity : 0.65)
+        color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.45), Theme.hyprOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.foreground, 0.12)
 

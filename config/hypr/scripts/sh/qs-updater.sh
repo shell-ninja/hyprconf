@@ -11,10 +11,10 @@ if [[ ! -e "$HOME/.config/quickshell" && -d "$HOME/.hyprconf/quickshell" ]]; the
 fi
 
 # Single instance check
-if pgrep -f "qs -c updater" >/dev/null 2>&1; then
+if pgrep -u "${UID:-$(id -u)}" -f "qs -c updater" >/dev/null 2>&1; then
     qs ipc -c updater call updater raise 2>/dev/null && exit 0
 fi
 
-pkill -f "qs -c updater" 2>/dev/null
+pkill -u "${UID:-$(id -u)}" -f "qs -c updater" 2>/dev/null
 sleep 0.05
 exec qs -c updater "$@"

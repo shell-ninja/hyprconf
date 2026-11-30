@@ -36,20 +36,28 @@ Pill {
         // RAM
         RowLayout {
             visible: rootPill.showRam
-            spacing: 3
+            spacing: 4
             Layout.alignment: Qt.AlignVCenter
+            Rectangle {
+                width: 4
+                height: 4
+                radius: 2
+                color: Theme.accent
+                Layout.alignment: Qt.AlignVCenter
+            }
             Text {
                 text: "RAM"
                 font.family: "Outfit"
-                font.pixelSize: 10
+                font.pixelSize: 9
                 font.weight: Font.Bold
-                color: Theme.alpha(Theme.foreground, 0.55)
+                font.letterSpacing: 0.4
+                color: Theme.alpha(Theme.foreground, 0.56)
             }
             Text {
-                text: rootPill.ramUsed > 0 ? (rootPill.ramUsed.toFixed(1) + "G") : "5.1G"
-                font.family: "JetBrainsMono Nerd Font, monospace"
+                text: rootPill.ramUsed > 0 ? (rootPill.ramUsed.toFixed(1) + "G") : "--"
+                font.family: "JetBrains Mono, Outfit, monospace"
                 font.pixelSize: 11
-                font.weight: Font.Medium
+                font.weight: Font.DemiBold
                 color: rootPill.isHeavyLoad ? Theme.error : (rootPill.hovered ? Theme.accent : Theme.foreground)
                 Behavior on color { ColorAnimation { duration: 140 } }
             }
@@ -59,28 +67,36 @@ Pill {
         Rectangle {
             visible: rootPill.showRam && rootPill.showCpu
             width: 1
-            height: 9
-            color: Theme.alpha(Theme.foreground, 0.15)
+            height: 10
+            color: Theme.alpha(Theme.foreground, 0.12)
             Layout.alignment: Qt.AlignVCenter
         }
 
         // CPU
         RowLayout {
             visible: rootPill.showCpu
-            spacing: 3
+            spacing: 4
             Layout.alignment: Qt.AlignVCenter
+            Rectangle {
+                width: 4
+                height: 4
+                radius: 2
+                color: rootPill.cpu > 80 ? Theme.error : Theme.secondary
+                Layout.alignment: Qt.AlignVCenter
+            }
             Text {
                 text: "CPU"
                 font.family: "Outfit"
-                font.pixelSize: 10
+                font.pixelSize: 9
                 font.weight: Font.Bold
-                color: Theme.alpha(Theme.foreground, 0.55)
+                font.letterSpacing: 0.4
+                color: Theme.alpha(Theme.foreground, 0.56)
             }
             Text {
                 text: Math.round(rootPill.cpu) + "%"
-                font.family: "JetBrainsMono Nerd Font, monospace"
+                font.family: "JetBrains Mono, Outfit, monospace"
                 font.pixelSize: 11
-                font.weight: Font.Medium
+                font.weight: Font.DemiBold
                 color: rootPill.isHeavyLoad ? Theme.error : (rootPill.hovered ? Theme.accent : Theme.foreground)
                 Behavior on color { ColorAnimation { duration: 140 } }
             }
@@ -108,7 +124,7 @@ Pill {
                 color: Theme.alpha(Theme.foreground, 0.55)
             }
             Text {
-                text: rootPill.diskUsed > 0 ? (rootPill.diskUsed.toFixed(0) + "G") : "48G"
+                text: rootPill.diskUsed > 0 ? (rootPill.diskUsed.toFixed(0) + "G") : "--"
                 font.family: "JetBrainsMono Nerd Font, monospace"
                 font.pixelSize: 11
                 font.weight: Font.Medium

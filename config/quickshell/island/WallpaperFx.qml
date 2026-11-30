@@ -26,10 +26,10 @@ Scope {
 
     // ─── Tuning ───
     property int msContagio: 1100
-    property int msPerfil: 1400
+    property int msPerfil: 1750
     property int msFade: 0
     property real glow: 0.9
-    property real lineW: 2.2
+    property real lineW: 2.3
 
     // ─── One change ───
     property string oldPath: ""
@@ -103,7 +103,8 @@ Scope {
     }
 
     function awwwImg(path, extra) {
-        return ["awww", "img", path].concat(root.onlyScreen ? ["--outputs", root.onlyScreen] : [], extra)
+        const args = ["img", path].concat(root.onlyScreen ? ["--outputs", root.onlyScreen] : [], extra)
+        return ["sh", "-c", "eng=$(command -v awww || command -v swww) || exit 1; exec \"$eng\" \"$@\"", "sh"].concat(args)
     }
 
     function swap() {
@@ -226,6 +227,7 @@ Scope {
                 id: lineImg
                 visible: false
                 cache: false
+                smooth: false
                 source: root.linePath ? ("file://" + root.linePath) : ""
             }
 

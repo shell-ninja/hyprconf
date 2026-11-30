@@ -112,14 +112,14 @@ Pill {
                 }
             ]
 
-            readonly property bool isGlass: (typeof bar !== "undefined" && bar && bar.capsuleStyle === "glass")
+            readonly property bool isGlass: (typeof bar !== "undefined" && bar && (bar.hasScreenFrame || bar.capsuleStyle === "glass"))
             readonly property int fL: isGlass ? 10 : 0
             readonly property int fR: isGlass ? 10 : 0
             readonly property int br: 12
             readonly property int bodyWidth: 260
             readonly property int w: bodyWidth
             readonly property int h: height
-            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
+            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
             property color strokeColor: systemModeBtn.currentMode === 1
                                          ? Theme.alpha(Theme.accent, 0.45)
                                          : (systemModeBtn.currentMode === 2
@@ -133,8 +133,8 @@ Pill {
                 try {
                     var screenPt = systemModeBtn.mapToItem(null, 0, 0)
                     var screenBtnX = screenPt ? screenPt.x : 0
-                    var minScreenX = isGlass ? (bar.frameThickness + 4) : 8
-                    var maxScreenX = isGlass ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
+                    var minScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.frameThickness + 4) : 8
+                    var maxScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
                     var clampedBodyX = Math.max(minScreenX - screenBtnX, Math.min(maxScreenX - bodyWidth - screenBtnX, idealBodyX))
                     return clampedBodyX - fL
                 } catch(e) {
@@ -194,11 +194,11 @@ Pill {
                 PathLine { x: 0; y: 0 }
             }
 
-            // 2. Stroke Path (Open across top — zero-seam glass attachment)
+            // 2. Stroke Path (Borderless — zero-seam glass attachment)
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: modeTooltip.strokeColor
-                strokeWidth: 1
+                strokeColor: "transparent"
+                strokeWidth: 0
 
                 startX: 0
                 startY: 0
@@ -243,8 +243,8 @@ Pill {
             visible: !modeTooltip.isGlass
             radius: modeTooltip.br
             color: modeTooltip.surface
-            border.width: 1
-            border.color: modeTooltip.strokeColor
+            border.width: 0
+            border.color: "transparent"
         }
 
         // Inner subtle top glass rim (floating only)
@@ -303,12 +303,8 @@ Pill {
                                : (systemModeBtn.currentMode === 2
                                   ? Theme.alpha(Theme.secondary, 0.25)
                                   : Theme.alpha(Theme.foreground, 0.10))
-                        border.width: 1
-                        border.color: systemModeBtn.currentMode === 1
-                                      ? Theme.alpha(Theme.accent, 0.50)
-                                      : (systemModeBtn.currentMode === 2
-                                         ? Theme.alpha(Theme.secondary, 0.50)
-                                         : Theme.alpha(Theme.foreground, 0.15))
+                        border.width: 0
+                        border.color: "transparent"
 
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
                         Behavior on color { ColorAnimation { duration: 180 } }
@@ -589,16 +585,17 @@ Pill {
             SvgIcon {
                 name: "clipboard"
                 size: 13
-                color: clipMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.75)
+                color: clipMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
 
             Text {
+                visible: ((typeof bar !== "undefined" && bar) ? bar.clipCount : 0) > 0
                 text: ((typeof bar !== "undefined" && bar) ? bar.clipCount : 0).toString()
-                font.family: "Outfit"
+                font.family: "JetBrains Mono, Outfit, monospace"
                 font.pixelSize: 10
                 font.weight: Font.Bold
-                color: clipMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
+                color: clipMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.72)
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
         }

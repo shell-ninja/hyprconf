@@ -132,33 +132,46 @@ vec3 outline(vec2 uv) {
     float sdPx = (f.b * 2.0 - 1.0) * sdRange * sw / (fw * cropNew.z);
     float inside = clamp(0.5 - sdPx / max(fwidth(sdPx), 1e-3), 0.0, 1.0);
 
-    // Stage 1: Smooth pre-dimming (gentle desaturation, runs in parallel with ink trace)
-    float back = smoothstep(0.0, 0.18, t);
+    // Stage 1: Smooth pre-dimming so the progressive sketch outline stands out cleanly
+    float back = smoothstep(0.0, 0.20, t);
     vec3 st = oldAt(uv);
-    st = mix(st, vec3(luma(st)), 0.55 * back) * (1.0 - 0.08 * back);
+    st = mix(st, vec3(luma(st)), 0.58 * back) * (1.0 - 0.14 * back);
 
-    // Stage 3: Inside fill (continuous UV, smoothstep anti-aliased blend, fully done by t=0.50)
-    float Ti = escena((t - 0.15) / 0.35) * 1.10;
+    // Stage 3: Inside fill starts right as the sketch stroke completes (t = 0.50 -> 0.72)
+    float Ti = escena((t - 0.50) / 0.22) * 1.12;
     float fVal = f.g;
     float fillP = smoothstep(fVal - 0.03, fVal + 0.03, Ti);
     vec3 cIn = mix(st, texture(newTex, u).rgb, fillP);
 
-    // Stage 4: World bloom (continuous UV, smoothstep anti-aliased bloom, fully done everywhere by t=0.78)
-    float To = escena((t - 0.30) / 0.45) * 1.10;
+    // Stage 4: World bloom expands outward after inside fill leads (t = 0.60 -> 0.94)
+    float To = escena((t - 0.60) / 0.34) * 1.12;
     float sVal = surface(u);
     float bloomP = smoothstep(sVal - 0.03, sVal + 0.03, To);
     vec3 cOut = mix(st, texture(newTex, u).rgb, bloomP);
 
     vec3 c = mix(cOut, cIn, inside);
 
-    // Stage 2: Ink pen line trace starts immediately at t = 0.0 on the first frame
-    float drawP = escena(t / 0.30);
-    float lp = texture(lineTex, u).r;
-    float fade = 1.0 - escena((t - 0.42) / 0.25);
-    if (lp > 0.0 && lp <= drawP && fade > 0.0) {
-        float d = abs(sdPx) - lineW * 0.5;
-        float core = clamp(0.5 - d / max(fwidth(sdPx), 1e-3), 0.0, 1.0);
-        c = mix(c, ink.rgb, core * 0.75 * fade);
+    // Stage 2: Continuous start-to-end sketch trace (t = 0.03 -> 0.52) with soft pen-tip lead
+    // Sample nearest texel in lineTex.r to avoid bilinear bleed across start/end seam or outer band
+    vec2 ltUv = (floor(u * vec2(lw, lh)) + 0.5) / vec2(lw, lh);
+    float lp = texture(lineTex, ltUv).r;
+    float drawP = escena((t - 0.03) / 0.49);
+    float fade = 1.0 - escena((t - 0.60) / 0.24);
+    if (lp > 0.005 && drawP > 0.001 && fade > 0.001) {
+        float sNorm = clamp((lp - 0.015) / 0.985, 0.0, 1.0);
+        float tip = 1.0 - smoothstep(drawP - 0.022, drawP + 0.004, sNorm);
+        if (tip > 0.001) {
+            float d = abs(sdPx) - lineW * 0.5;
+            float core = clamp(0.5 - d / max(fwidth(sdPx), 1e-3), 0.0, 1.0);
+            float halo = exp(-max(d, 0.0) * 0.50) * 0.28;
+            float nibFade = 1.0 - smoothstep(0.49, 0.57, t);
+            float nib = exp(-pow((sNorm - drawP) / 0.022, 2.0)) * nibFade * step(sNorm, drawP + 0.022);
+            vec3 strokeCol = mix(ink.rgb, ember.rgb, 0.28);
+            vec3 nibCol = mix(ember.rgb, vec3(1.0), 0.45);
+            vec3 lineCol = mix(strokeCol, nibCol, nib * 0.85);
+            float alpha = clamp(core * 0.88 * tip + halo * nib * 0.90, 0.0, 1.0) * fade;
+            c = mix(c, lineCol, alpha);
+        }
     }
     return c;
 }

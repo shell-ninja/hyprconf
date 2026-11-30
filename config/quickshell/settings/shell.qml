@@ -6,6 +6,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 FloatingWindow {
     id: window
@@ -20,10 +21,13 @@ FloatingWindow {
         return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
     }
 
-    readonly property string configPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
+    readonly property string configPath: homeDir + "/.local/share/hyprconf/lockscreen.json"
+    readonly property string fallbackConfigPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
     property real avatarTimestamp: 1
     readonly property string avatarPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face" + (avatarTimestamp > 1 ? ("?t=" + avatarTimestamp) : "")
-    readonly property string wallpaperPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png"
+    property real wallpaperTimestamp: Date.now()
+    readonly property string wallpaperPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + wallpaperTimestamp
+    readonly property alias toastTimer: toastTimer
 
     IpcHandler {
         target: "settings"
@@ -37,9 +41,22 @@ FloatingWindow {
             window.activeSection = 1
             window.visible = true
         }
+        function openDisplay() {
+            window.activeRootNav = 0
+            window.activeSection = 2
+            window.visible = true
+        }
         function openIsland() {
             window.activeRootNav = 1
             window.activeSection = 10
+            window.visible = true
+        }
+        function openControlCenterCustomizer() {
+            window.activeRootNav = 1
+            window.activeSection = 10
+            if (typeof islandSection !== "undefined" && islandSection) {
+                islandSection.activeTab = 1
+            }
             window.visible = true
         }
         function openWidgets() {
@@ -104,11 +121,14 @@ FloatingWindow {
             }
             window.visible = true
         }
-        function openLockscreenSettings() {
+        function openLockscreenSettings(catIdx: int) {
             window.activeRootNav = 4
             window.activeSection = 9
             if (typeof lockscreenSection !== "undefined" && lockscreenSection) {
                 lockscreenSection.studioMode = 2
+                if (catIdx !== undefined && catIdx >= 0) {
+                    lockscreenSection.controlCategoryTab = catIdx
+                }
             }
             window.visible = true
         }
@@ -132,6 +152,24 @@ FloatingWindow {
             window.activeSection = 15
             window.visible = true
         }
+        function openPlugins() {
+            window.activeRootNav = 8
+            window.activeSection = 16
+            window.visible = true
+        }
+        function openPluginDetail(id: string) {
+            window.activeRootNav = 8
+            window.activeSection = 16
+            window.visible = true
+            if (typeof pluginsSection !== "undefined" && pluginsSection) {
+                pluginsSection.openPluginDetailById(id)
+            }
+        }
+        function openFastfetch() {
+            window.activeRootNav = 9
+            window.activeSection = 17
+            window.visible = true
+        }
     }
 
     // Default configuration template for Lockscreen
@@ -142,16 +180,23 @@ FloatingWindow {
                 alignment: "center",
                 vertical_offset: 0,
                 module_spacing: 20,
-                corner_power_buttons: true,
-                corner_session_badge: true
+                corner_power_buttons: false,
+                corner_session_badge: false
             },
             positions: {
-                clock: { x: 0.50, y: 0.20, preset: "top-center" },
-                quote: { x: 0.50, y: 0.33, preset: "top-center" },
-                avatar: { x: 0.50, y: 0.52, preset: "center" },
-                weather: { x: 0.80, y: 0.09, preset: "top-right" },
-                media_player: { x: 0.25, y: 0.88, preset: "bottom-left" },
-                system_stats: { x: 0.50, y: 0.88, preset: "bottom-center" }
+                clock: { x: 0.50, y: 0.18, scale: 1.0, preset: "top-center" },
+                quote: { x: 0.50, y: 0.20, scale: 1.0, preset: "top-center" },
+                user_avatar: { x: 0.50, y: 0.38, scale: 1.0, preset: "center" },
+                username: { x: 0.50, y: 0.49, scale: 1.0, preset: "center" },
+                session_lock: { x: 0.50, y: 0.53, scale: 1.0, preset: "center" },
+                input_field: { x: 0.50, y: 0.60, scale: 1.0, preset: "center" },
+                avatar: { x: 0.50, y: 0.52, scale: 1.0, preset: "center" },
+                audio_visualizer: { x: 0.50, y: 0.72, scale: 1.0, preset: "bottom-center" },
+                weather: { x: 0.50, y: 0.84, scale: 1.0, preset: "custom" },
+                media_player: { x: 0.25, y: 0.88, scale: 1.0, preset: "bottom-left" },
+                system_stats: { x: 0.50, y: 0.92, scale: 1.0, preset: "bottom-center" },
+                power_controls: { x: 0.91, y: 0.07, scale: 1.0, preset: "top-right" },
+                status_pill: { x: 0.14, y: 0.92, scale: 1.0, preset: "bottom-left" }
             },
             clock: {
                 enabled: true,
@@ -166,6 +211,7 @@ FloatingWindow {
             },
             avatar: {
                 enabled: true,
+                theme: "celestial",
                 size: 116,
                 breathing_enabled: true,
                 orbit_satellites_enabled: true,
@@ -174,13 +220,37 @@ FloatingWindow {
                 show_status: true
             },
             modules: {
+                user_avatar: true,
+                username: true,
+                session_lock: true,
+                input_field: true,
+                audio_visualizer: true,
                 media_player: false,
+                media_always_show: false,
                 custom_quote: false,
                 quote_text: "Crafting the digital realm.",
-                system_stats: false,
+                system_stats: true,
                 weather_widget: true,
                 weather_city: "",
-                weather_country: ""
+                weather_country: "",
+                power_controls: false,
+                status_pill: false
+            },
+            media_player_style: {
+                layout: "controller",
+                show_album_art: true,
+                show_controls: true,
+                show_when_paused: true
+            },
+            power_controls_style: {
+                layout: "pill",
+                safety_confirm: true,
+                show_labels: false
+            },
+            status_pill_style: {
+                show_battery: true,
+                show_network: true,
+                show_uptime: false
             },
             stats: {
                 show_uptime: true,
@@ -192,22 +262,49 @@ FloatingWindow {
                 separator: "•"
             },
             backdrop: {
-                blur: 0.65,
-                vignette: 0.65,
-                dimming: 0.20
+                blur: 0.0,
+                vignette: 0.0,
+                dimming: 0.0
             }
         }
     }
 
-    // activeRootNav: 0 for "Hyprconf Settings", 1 for "Dynamic Island", 2 for "Desktop Widgets", 3 for "Weather", 4 for "Lockscreen Canvas", 5 for "Application Dock", 6 for "Top Bar Studio", 7 for "Updates & Releases"
-    property int activeRootNav: (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 0 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 1 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 2 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 5 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 3 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 4 : 0))))))))
+    // activeRootNav: 0 for "Hyprconf Settings", 1 for "Dynamic Island", 2 for "Desktop Widgets", 3 for "Weather", 4 for "Lockscreen Canvas", 5 for "Application Dock", 6 for "Top Bar Studio", 7 for "Updates & Releases", 8 for "Plugins", 9 for "Fastfetch Studio"
+    property int activeRootNav: (Quickshell.env("QS_SETTINGS_SECTION") === "fastfetch" ? 9 : (Quickshell.env("QS_SETTINGS_SECTION") === "plugins" ? 8 : (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 0 : (Quickshell.env("QS_SETTINGS_SECTION") === "display" ? 0 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 1 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 2 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 5 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 3 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 4 : 0)))))))))))
     // Sub-sections under Hyprconf Settings:
     // 0: Overview, 1: Appearance, 2: Display, 3: Animations, 4: Input, 5: Login Avatar, 6: Keybinds
-    property int activeSection: (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 15 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 14 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 10 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 11 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 12 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 9 : 0))))))))
+    property int activeSection: (Quickshell.env("QS_SETTINGS_SECTION") === "fastfetch" ? 17 : (Quickshell.env("QS_SETTINGS_SECTION") === "plugins" ? 16 : (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 15 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "display" ? 2 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 14 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 10 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 11 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 12 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 9 : 0)))))))))))
     property int activeTab: 0 // Subtab in Lockscreen (0: Layout, 1: Clock, 2: Avatar, 3: Widgets, 4: Backdrop)
     property bool isDirty: false
+    property bool lockscreenLoaded: false
+    property bool lockscreenDirty: false
     property bool showSaveToast: false
     property string toastMessage: "Settings Saved"
+    property var liveIdle: ({ lock_timeout: 0, dpms_timeout: 300, suspend_timeout: 1800, ignore_dbus_inhibit: false })
+    property var liveDefaultApps: []
+    property var liveStartupApps: []
+
+    // Section sub-application lazy accessors
+    readonly property var islandSection: (typeof islandSectionLoader !== "undefined") ? islandSectionLoader.item : null
+    readonly property var widgetsSection: (typeof widgetsSectionLoader !== "undefined") ? widgetsSectionLoader.item : null
+    readonly property var weatherSection: (typeof weatherSectionLoader !== "undefined") ? weatherSectionLoader.item : null
+    readonly property var lockscreenSection: (typeof lockscreenSectionLoader !== "undefined") ? lockscreenSectionLoader.item : null
+    readonly property var dockSection: (typeof dockSectionLoader !== "undefined") ? dockSectionLoader.item : null
+    readonly property var barSection: (typeof barSectionLoader !== "undefined") ? barSectionLoader.item : null
+    readonly property var updateSection: (typeof updateSectionLoader !== "undefined") ? updateSectionLoader.item : null
+    readonly property var pluginsSection: (typeof pluginsSectionLoader !== "undefined") ? pluginsSectionLoader.item : null
+    readonly property var keybindsSection: (typeof keybindsSectionLoader !== "undefined") ? keybindsSectionLoader.item : null
+
+    onActiveRootNavChanged: {
+        if (window.activeRootNav === 4 && !window.lockscreenDirty && !loadProc.running) {
+            loadProc.running = true
+        }
+    }
+    Component.onCompleted: {
+        if (!loadProc.running) {
+            loadProc.running = true
+        }
+    }
 
     // Bezier Curve Inspector & Easing Runner
     property string animInspectorCurve: "elegant_bounce"
@@ -316,11 +413,9 @@ FloatingWindow {
         var remaining = Object.keys(window.liveCurves)
         if (remaining.length > 0) {
             window.selectBezierPreset(remaining[0])
-            bezierVisualizer.p1x = window.animInspectorP1x
-            bezierVisualizer.p1y = window.animInspectorP1y
-            bezierVisualizer.p2x = window.animInspectorP2x
-            bezierVisualizer.p2y = window.animInspectorP2y
-            runnerAnimation.restart()
+            if (typeof runnerAnimation !== "undefined" && runnerAnimation) {
+                runnerAnimation.restart()
+            }
         }
         window.toastMessage = "Curve '" + name + "' removed"
         window.showSaveToast = true
@@ -338,14 +433,80 @@ FloatingWindow {
         window.markHypr("anim_leaf", lPending)
     }
 
-    function updateMonitorPending(output, mode, scale, pos) {
+    function updateMonitorPending(output, mode, scale, pos, transform, mirror) {
         var mPending = window.pendingHyprChanges.monitor || ({})
+        var existing = mPending[output] || ({})
+        var baseItem = null
+        for (var i = 0; i < (window.liveMonitors ? window.liveMonitors.length : 0); i++) {
+            if (window.liveMonitors[i].output === output) {
+                baseItem = window.liveMonitors[i]
+                break
+            }
+        }
+        var nextMode = (mode !== undefined && mode !== null) ? mode : (existing.mode !== undefined ? existing.mode : (baseItem ? baseItem.mode : "preferred"))
+        var nextScale = (scale !== undefined && scale !== null) ? scale : (existing.scale !== undefined ? existing.scale : (baseItem ? baseItem.scale : 1.0))
+        var nextPos = (pos !== undefined && pos !== null) ? pos : (existing.position !== undefined ? existing.position : (baseItem ? baseItem.position : "auto"))
+        var nextTr = (transform !== undefined && transform !== null) ? transform : (existing.transform !== undefined ? existing.transform : (baseItem && baseItem.transform !== undefined ? baseItem.transform : 0))
+        var nextMir = (mirror !== undefined && mirror !== null) ? mirror : (existing.mirror !== undefined ? existing.mirror : (baseItem && baseItem.mirror ? baseItem.mirror : ""))
         mPending[output] = {
-            "mode": mode,
-            "scale": scale,
-            "position": pos || "auto"
+            "mode": nextMode,
+            "scale": nextScale,
+            "position": nextPos || "auto",
+            "transform": nextTr,
+            "mirror": nextMir || ""
         }
         window.markHypr("monitor", mPending)
+    }
+
+    function monitorLogicalDims(monItem) {
+        if (!monItem) return { w: 1920, h: 1080 }
+        var mStr = String(monItem.mode || "1920x1080@60.0").split("@")[0]
+        var parts = mStr.split("x")
+        var w = parseInt(parts[0], 10) || 1920
+        var h = parseInt(parts[1], 10) || 1080
+        var sc = (typeof monItem.scale === "number" && monItem.scale > 0.1) ? monItem.scale : 1.0
+        var tr = parseInt(monItem.transform || 0, 10)
+        if (tr % 2 === 1) {
+            var tmp = w; w = h; h = tmp
+        }
+        return { w: Math.round(w / sc), h: Math.round(h / sc) }
+    }
+
+    function monitorCoords(monItem, fallbackX) {
+        var posStr = String((monItem && monItem.position) ? monItem.position : "auto")
+        var m = posStr.match(/^(-?\d+)x(-?\d+)$/)
+        if (m) return { x: parseInt(m[1], 10), y: parseInt(m[2], 10) }
+        return { x: fallbackX || 0, y: 0 }
+    }
+
+    function arrangeMonitorsPreset(preset) {
+        var mons = []
+        var src = window.liveMonitors || []
+        for (var i = 0; i < src.length; i++) {
+            if (src[i].output !== "") mons.push(src[i])
+        }
+        if (mons.length === 0) return
+        var curX = 0
+        var curY = 0
+        for (var j = 0; j < mons.length; j++) {
+            var mon = mons[j]
+            var dims = window.monitorLogicalDims(mon)
+            var nextPos = "0x0"
+            if (preset === "auto") {
+                nextPos = "auto"
+            } else if (preset === "horizontal") {
+                nextPos = curX + "x0"
+                curX += dims.w
+            } else if (preset === "vertical") {
+                nextPos = "0x" + curY
+                curY += dims.h
+            } else if (preset === "left") {
+                nextPos = (j === 0 ? "0x0" : (-dims.w) + "x0")
+            }
+            mon.position = nextPos
+            window.updateMonitorPending(mon.output, mon.mode, mon.scale, nextPos, mon.transform, mon.mirror)
+        }
+        window.liveMonitors = window.liveMonitors.slice()
     }
 
     function updateInputBoolPending(key, val) {
@@ -509,7 +670,7 @@ FloatingWindow {
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/system-stats.py"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         window.sysStatsData = JSON.parse(text.trim())
@@ -522,7 +683,7 @@ FloatingWindow {
     Timer {
         interval: 2500
         repeat: true
-        running: true
+        running: window.visible && (window.activeRootNav === 0 || window.activeRootNav === 2 || window.activeRootNav === 4)
         onTriggered: {
             if (!sysStatsProc.running) {
                 sysStatsProc.running = true
@@ -536,11 +697,12 @@ FloatingWindow {
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/hypr-settings-backend.py", "get"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)
                         window.syncBackendData(parsed)
+                        window.wallpaperTimestamp = Date.now()
                     } catch(e) {
                         console.log("[settings] Error parsing backend data:", e)
                     }
@@ -556,6 +718,15 @@ FloatingWindow {
         }
         if (data.input) {
             window.liveInput = JSON.parse(JSON.stringify(data.input))
+        }
+        if (data.idle) {
+            window.liveIdle = JSON.parse(JSON.stringify(data.idle))
+        }
+        if (data.default_apps) {
+            window.liveDefaultApps = data.default_apps
+        }
+        if (data.startup) {
+            window.liveStartupApps = data.startup
         }
         if (data.monitors) {
             window.liveMonitors = data.monitors
@@ -617,25 +788,53 @@ FloatingWindow {
         }
     }
 
+    // ── Spotlight Config Save Process ─────────────────────────────────────────
+    Process {
+        id: spotlightSaveProc
+    }
+
+    function saveSpotlightConfig(hyprWin, qsElem) {
+        Effects.SpotlightConfig.hyprWindows = hyprWin
+        Effects.SpotlightConfig.qsElements = qsElem
+        var pySpot = "import sys, json, os\n" +
+                     "p = os.path.expanduser('~/.local/share/hyprconf/spotlight.json')\n" +
+                     "os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
+                     "data = {'hypr_windows': sys.argv[1] == '1', 'qs_elements': sys.argv[2] == '1'}\n" +
+                     "with open(p, 'w', encoding='utf-8') as f:\n" +
+                     "    json.dump(data, f, indent=2)\n" +
+                     "    f.write('\\n')\n"
+        spotlightSaveProc.command = [
+            "python3", "-c", pySpot,
+            hyprWin ? "1" : "0",
+            qsElem ? "1" : "0"
+        ]
+        spotlightSaveProc.running = false
+        spotlightSaveProc.running = true
+    }
+
     // ── Lockscreen Config Save/Load ──────────────────────────────────────────
     Process {
         id: loadProc
-        command: ["cat", window.configPath]
+        command: ["sh", "-c", "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || echo '{}'", "_", window.configPath, window.fallbackConfigPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)
                         var base = window.getDefaultConfig()
                         window.mergeConfig(base, parsed)
                         window.config = base
+                        window.lockscreenLoaded = true
+                        window.lockscreenDirty = false
                         if (base.modules) {
                             if (base.modules.weather_city !== undefined) window.liveWeatherCity = base.modules.weather_city
                             if (base.modules.weather_country !== undefined) window.liveWeatherCountry = base.modules.weather_country
                         }
-                        window.isDirty = false
-                    } catch(e) {}
+                        window.isDirty = Object.keys(window.pendingHyprChanges).length > 0
+                    } catch(e) {
+                        console.log("[settings loadProc parse error]", e)
+                    }
                 }
             }
         }
@@ -643,15 +842,28 @@ FloatingWindow {
 
     Process {
         id: saveProc
-        command: [
-            "python3", "-c",
-            "import sys, json, os; from pathlib import Path; data = json.loads(sys.argv[1]); p = Path(sys.argv[2]); p.parent.mkdir(parents=True, exist_ok=True);\nwith open(p, 'w') as f:\n    json.dump(data, f, indent=4)",
-            JSON.stringify(window.config),
-            window.configPath
-        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text && text.indexOf("SUCCESS") !== -1) {
+                    window.lockscreenDirty = false
+                    window.isDirty = Object.keys(window.pendingHyprChanges).length > 0
+                    window.toastMessage = "Lockscreen Settings Saved!"
+                    window.showSaveToast = true
+                    toastTimer.restart()
+                }
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                if (text && text.trim().length > 0) {
+                    console.log("[settings saveProc error]", text)
+                }
+            }
+        }
         onRunningChanged: {
-            if (!running) {
-                window.isDirty = false
+            if (!running && window.lockscreenDirty) {
+                window.lockscreenDirty = false
+                window.isDirty = Object.keys(window.pendingHyprChanges).length > 0
                 window.toastMessage = "Lockscreen Settings Saved!"
                 window.showSaveToast = true
                 toastTimer.restart()
@@ -673,14 +885,14 @@ FloatingWindow {
                             window.toastMessage = "Avatar Updated Successfully!"
                             window.showSaveToast = true
                             toastTimer.restart()
-                            window.markDirty()
+                            if (!window.lockscreenDirty && !loadProc.running) loadProc.running = true
                             backendGetProc.running = true
                         } else if (res.status === "reset") {
                             window.avatarTimestamp = Date.now()
                             window.toastMessage = "Avatar Restored to Default!"
                             window.showSaveToast = true
                             toastTimer.restart()
-                            window.markDirty()
+                            if (!window.lockscreenDirty && !loadProc.running) loadProc.running = true
                             backendGetProc.running = true
                         }
                     } catch(e) {}
@@ -718,7 +930,7 @@ FloatingWindow {
                 window.toastMessage = "Avatar Restored to Default!"
                 window.showSaveToast = true
                 toastTimer.restart()
-                window.markDirty()
+                if (!window.lockscreenDirty && !loadProc.running) loadProc.running = true
                 backendGetProc.running = true
             }
         }
@@ -742,6 +954,7 @@ FloatingWindow {
     }
 
     function markDirty() {
+        window.lockscreenDirty = true
         window.isDirty = true
         var cloned = JSON.parse(JSON.stringify(window.config))
         window.config = cloned
@@ -755,6 +968,15 @@ FloatingWindow {
     }
 
     function discardAllChanges() {
+        if (window.activeRootNav === 1 && typeof islandSection !== "undefined" && islandSection) {
+            islandSection.discardChanges()
+            window.isDirty = false
+            window.toastMessage = "Dynamic Island Changes Discarded"
+            window.showSaveToast = true
+            toastTimer.restart()
+            return
+        }
+
         if (window.activeRootNav === 2 && typeof widgetsSection !== "undefined" && widgetsSection) {
             widgetsSection.reloadConfig()
             window.isDirty = false
@@ -765,6 +987,7 @@ FloatingWindow {
         }
 
         window.pendingHyprChanges = ({})
+        window.lockscreenDirty = false
         window.isDirty = false
         backendGetProc.running = true
         loadProc.running = true
@@ -774,6 +997,15 @@ FloatingWindow {
     }
 
     function applyAllChanges() {
+        if (window.activeRootNav === 1 && typeof islandSection !== "undefined" && islandSection) {
+            islandSection.applyChanges()
+            window.isDirty = false
+            window.toastMessage = "Dynamic Island Changes Applied"
+            window.showSaveToast = true
+            toastTimer.restart()
+            return
+        }
+
         if (window.activeRootNav === 2 && typeof widgetsSection !== "undefined" && widgetsSection) {
             widgetsSection.saveWidgetsConfig()
             window.isDirty = false
@@ -792,20 +1024,46 @@ FloatingWindow {
             backendApplyProc.running = true
         }
 
+        // Only persist lockscreen.json when Lockscreen Studio is active or explicitly edited
+        // and the file has finished loading; never overwrite lockscreen.json from other tabs.
+        if (!window.lockscreenLoaded || (window.activeRootNav !== 4 && !window.lockscreenDirty)) {
+            return
+        }
+
+        var pySave = "import sys, json, os, tempfile\n" +
+                     "try:\n" +
+                     "    data = json.loads(sys.argv[1])\n" +
+                     "    seen = set()\n" +
+                     "    for path in [os.path.expanduser('~/.local/share/hyprconf/lockscreen.json'), os.path.expanduser('~/.hyprconf/quickshell/lockscreen.json')]:\n" +
+                     "        real = os.path.realpath(path)\n" +
+                     "        if real in seen:\n" +
+                     "            continue\n" +
+                     "        seen.add(real)\n" +
+                     "        d = os.path.dirname(real)\n" +
+                     "        os.makedirs(d, exist_ok=True)\n" +
+                     "        fd, tmp = tempfile.mkstemp(dir=d, prefix='.lockscreen_', suffix='.tmp')\n" +
+                     "        with os.fdopen(fd, 'w', encoding='utf-8') as f:\n" +
+                     "            json.dump(data, f, indent=4)\n" +
+                     "            f.flush()\n" +
+                     "            os.fsync(f.fileno())\n" +
+                     "        os.replace(tmp, real)\n" +
+                     "    print('SUCCESS')\n" +
+                     "except Exception as e:\n" +
+                     "    print('ERROR:', e, file=sys.stderr); sys.exit(1)\n"
+
         saveProc.command = [
-            "python3", "-c",
-            "import sys, json, os; from pathlib import Path; data = json.loads(sys.argv[1]); p = Path(sys.argv[2]); p.parent.mkdir(parents=True, exist_ok=True);\nwith open(p, 'w') as f:\n    json.dump(data, f, indent=4)",
-            JSON.stringify(window.config),
-            window.configPath
+            "python3", "-c", pySave,
+            JSON.stringify(window.config)
         ]
+        saveProc.running = false
         saveProc.running = true
     }
 
     function updateWidgetPosition(key, normX, normY, preset) {
         if (!window.config.positions) window.config.positions = {}
         if (!window.config.positions[key]) window.config.positions[key] = {}
-        window.config.positions[key].x = Math.max(0.05, Math.min(0.95, normX))
-        window.config.positions[key].y = Math.max(0.05, Math.min(0.95, normY))
+        window.config.positions[key].x = Number(normX.toFixed(4))
+        window.config.positions[key].y = Number(normY.toFixed(4))
         if (preset) {
             window.config.positions[key].preset = preset
         } else {
@@ -887,9 +1145,11 @@ FloatingWindow {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
     }
 
+    readonly property string searchSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.alpha(Theme.foreground, 0.55) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>')
     readonly property string settingsSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>')
     readonly property string closeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>')
-    readonly property string checkSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>')
+    readonly property string checkSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>')
+    readonly property string applyCheckSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.on_primary + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>')
     readonly property string refreshSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>')
     readonly property string lockSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>')
     readonly property string userSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>')
@@ -935,8 +1195,128 @@ FloatingWindow {
         return svgUrl("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"" + stroke + "\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"" + stroke + "\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"" + stroke + "\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"" + stroke + "\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"" + stroke + "\"/><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"/></svg>")
     }
 
+    property string sidebarQuery: ""
+
+    readonly property var navCategories: [
+        {
+            code: "01",
+            group: "COMPOSITOR",
+            items: [
+                {
+                    rootNav: 0, targetSection: -1, iconIdx: 1,
+                    title: "Hyprland Core", subtitle: "Visuals, Motion & Input",
+                    keywords: "overview appearance border gap blur shadow glow wobble animation bezier display monitor input mouse touchpad keybind shortcut avatar sddm lua"
+                }
+            ]
+        },
+        {
+            code: "02",
+            group: "DESKTOP SHELL",
+            items: [
+                {
+                    rootNav: 6, targetSection: 14, iconIdx: 14,
+                    title: "Top Bar Studio", subtitle: "Panels, Clock & Modules",
+                    keywords: "bar top panel capsule workspace media clock tray battery"
+                },
+                {
+                    rootNav: 1, targetSection: 10, iconIdx: 10,
+                    title: "Dynamic Island", subtitle: "Notch, Control Center & Cava",
+                    keywords: "island notch visualizer cava audio control center quick toggles slider"
+                },
+                {
+                    rootNav: 5, targetSection: 12, iconIdx: 13,
+                    title: "Application Dock", subtitle: "Position, Auto-Hide & Pins",
+                    keywords: "dock pinned apps autohide magnification icon spacing launcher"
+                },
+                {
+                    rootNav: 2, targetSection: 11, iconIdx: 11,
+                    title: "Desktop Widgets", subtitle: "Canvas, Clock & Audio Cards",
+                    keywords: "widgets desktop clock player weather system monitor visualizer"
+                },
+                {
+                    rootNav: 4, targetSection: 9, iconIdx: 12,
+                    title: "Lockscreen Studio", subtitle: "Auth Canvas & Backdrop",
+                    keywords: "lockscreen pam avatar clock quote backdrop vignette"
+                },
+                {
+                    rootNav: 3, targetSection: 7, iconIdx: 9,
+                    title: "Weather Engine", subtitle: "Forecast & Solar Radar",
+                    keywords: "weather temperature open-meteo city solar forecast"
+                }
+            ]
+        },
+        {
+            code: "03",
+            group: "ECOSYSTEM",
+            items: [
+                {
+                    rootNav: 9, targetSection: 17, iconIdx: 17,
+                    title: "Fastfetch Studio", subtitle: "Presets, Logos & Live Preview",
+                    keywords: "fastfetch fetch logo ascii preset jsonc terminal"
+                },
+                {
+                    rootNav: 8, targetSection: 16, iconIdx: 16,
+                    title: "Plugins & Store", subtitle: "Catalog & Extensions",
+                    keywords: "plugin store extension addon catalog"
+                },
+                {
+                    rootNav: 7, targetSection: 15, iconIdx: 15,
+                    title: "Updates & Sync", subtitle: "Releases & Dotfiles",
+                    keywords: "update release github changelog version dotfile"
+                }
+            ]
+        }
+    ]
+
+    readonly property var filteredNavCategories: {
+        var q = (window.sidebarQuery || "").trim().toLowerCase()
+        var out = []
+        for (var i = 0; i < window.navCategories.length; i++) {
+            var cat = window.navCategories[i]
+            var matched = []
+            for (var j = 0; j < cat.items.length; j++) {
+                var it = cat.items[j]
+                if (!q || it.title.toLowerCase().indexOf(q) !== -1 || it.subtitle.toLowerCase().indexOf(q) !== -1 || it.keywords.indexOf(q) !== -1) {
+                    matched.push(it)
+                }
+            }
+            if (matched.length > 0) {
+                out.push({ code: cat.code, group: cat.group, items: matched })
+            }
+        }
+        return out
+    }
+
+    function activateNavItem(it) {
+        if (!it) return
+        window.activeRootNav = it.rootNav
+        if (it.rootNav === 0) {
+            var q = (window.sidebarQuery || "").trim().toLowerCase()
+            if (q.length > 0) {
+                if ("appearance border gap blur shadow glow wobble".indexOf(q) !== -1 || q.indexOf("blur") !== -1 || q.indexOf("appear") !== -1) window.activeSection = 1
+                else if ("animation bezier curve speed".indexOf(q) !== -1 || q.indexOf("anim") !== -1) window.activeSection = 3
+                else if ("display monitor".indexOf(q) !== -1 || q.indexOf("monitor") !== -1) window.activeSection = 2
+                else if ("input mouse touchpad scroll".indexOf(q) !== -1 || q.indexOf("touch") !== -1) window.activeSection = 4
+                else if ("keybind shortcut dispatcher".indexOf(q) !== -1 || q.indexOf("key") !== -1) window.activeSection = 6
+                else if ("login avatar sddm face".indexOf(q) !== -1 || q.indexOf("sddm") !== -1 || q.indexOf("avatar") !== -1) window.activeSection = 5
+                else if (window.activeSection > 6) window.activeSection = 0
+            } else if (window.activeSection > 6) {
+                window.activeSection = 0
+            }
+        } else {
+            window.activeSection = it.targetSection
+            if (it.rootNav === 1 && typeof islandSection !== "undefined" && islandSection) {
+                window.isDirty = islandSection.isDirty
+            } else if (it.rootNav === 2 && typeof widgetsSection !== "undefined" && widgetsSection) {
+                window.isDirty = widgetsSection.isDirty
+            } else {
+                window.isDirty = window.lockscreenDirty || Object.keys(window.pendingHyprChanges).length > 0
+            }
+        }
+    }
+
     function getNavSvg(secIdx, isSelected) {
-        var s = isSelected ? Theme.on_primary : Theme.accent
+        var s = isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.68)
         if (secIdx === 0) return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>')
         if (secIdx === 1) return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="' + s + '"/><circle cx="17.5" cy="10.5" r=".5" fill="' + s + '"/><circle cx="8.5" cy="7.5" r=".5" fill="' + s + '"/><circle cx="6.5" cy="12.5" r=".5" fill="' + s + '"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>')
         if (secIdx === 2) return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>')
@@ -953,18 +1333,46 @@ FloatingWindow {
         if (secIdx === 13) return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><circle cx="7" cy="12" r="1.5" fill="' + s + '"/><circle cx="12" cy="12" r="1.5" fill="' + s + '"/><circle cx="17" cy="12" r="1.5" fill="' + s + '"/></svg>')
         if (secIdx === 14) return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1.5"/><rect x="4" y="5" width="2" height="1" fill="' + s + '"/><rect x="8" y="5" width="2" height="1" fill="' + s + '"/><rect x="18" y="5" width="2" height="1" fill="' + s + '"/><rect x="2" y="11" width="20" height="10" rx="2" stroke-dasharray="2 2"/></svg>')
         if (secIdx === 15) return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>')
+        if (secIdx === 16) return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3a1 1 0 0 0 1-1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4h-1a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1"/></svg>')
+        if (secIdx === 17) return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>')
         return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + s + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>')
     }
 
     Item {
         anchors.fill: parent
 
-        // Outer Background & Rim
+        // Outer Obsidian HUD Frame & Specular Rim
         Rectangle {
             anchors.fill: parent
-            color: Theme.alpha(Theme.background, 0.85)
+            radius: 16
+            color: Theme.background
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.35)
+            border.color: Theme.alpha(Theme.foreground, 0.09)
+            clip: true
+
+            Effects.SpotlightBorder {
+                cornerRadius: 16
+                borderWidth: 1.6
+                spotRadius: 210
+                innerWash: 0.03
+                proximityMargin: 0
+                glowColor: Theme.primary
+            }
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 32
+                anchors.rightMargin: 32
+                height: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.alpha(Theme.accent, 0.35) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
         }
 
         // ── TOP HEADER BAR ───────────────────────────────────────────────────
@@ -973,26 +1381,42 @@ FloatingWindow {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 64
+            height: 60
 
             Rectangle {
                 anchors.fill: parent
-                color: Theme.alpha(Theme.surface, 0.85)
-                border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.20)
+                color: Theme.alpha(Theme.background, 0.52)
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.alpha(Theme.foreground, 0.07)
             }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 20
-                anchors.rightMargin: 20
-                spacing: 16
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
+                spacing: 14
 
-                Image {
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 26
-                    source: window.settingsSvg
-                    sourceSize: Qt.size(52, 52)
+                Rectangle {
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    radius: 10
+                    color: Theme.alpha(Theme.accent, 0.14)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.accent, 0.32)
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 18
+                        height: 18
+                        source: window.settingsSvg
+                        sourceSize: Qt.size(36, 36)
+                    }
                 }
 
                 Column {
@@ -1003,28 +1427,28 @@ FloatingWindow {
                         spacing: 8
 
                         Text {
-                            text: "Hyprland & Quickshell Settings"
+                            text: "Hyprconf Studio"
                             color: Theme.foreground
                             font.family: "Outfit"
-                            font.pixelSize: 16
-                            font.weight: Font.DemiBold
+                            font.pixelSize: 15
+                            font.weight: Font.Bold
                         }
 
                         // Unsaved Changes Pill
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            height: 20
-                            width: dirtyText.implicitWidth + 14
-                            radius: 10
-                            color: Theme.alpha(Theme.error, 0.20)
+                            height: 18
+                            width: dirtyText.implicitWidth + 12
+                            radius: 9
+                            color: Theme.alpha(Theme.error, 0.16)
                             border.width: 1
-                            border.color: Theme.alpha(Theme.error, 0.60)
+                            border.color: Theme.alpha(Theme.error, 0.50)
                             visible: window.isDirty
 
                             Text {
                                 id: dirtyText
                                 anchors.centerIn: parent
-                                text: "• Unsaved Changes"
+                                text: "• Unsaved"
                                 color: Theme.error
                                 font.family: "Outfit"
                                 font.pixelSize: 10
@@ -1037,7 +1461,7 @@ FloatingWindow {
                         text: {
                             if (window.activeSection === 0) return "Overview & status of Hyprland Lua configuration files"
                             if (window.activeSection === 1) return "Window layout, borders, rounding, gaps, blur shaders, glow, opacity, shadows, motion blur, and wobble physics"
-                            if (window.activeSection === 2) return "Monitors, resolutions, refresh rates, scaling, and positioning"
+                            if (window.activeSection === 2) return "Monitors and display scaling configuration"
                             if (window.activeSection === 3) return "Animations toggle, bezier curve controls, and animation speeds"
                             if (window.activeSection === 4) return "Pointer sensitivity, touchpad tap to click, and natural scroll"
                             if (window.activeSection === 5) return "SDDM login screen avatar and desktop user face icons"
@@ -1048,23 +1472,27 @@ FloatingWindow {
                             if (window.activeSection === 12) return "Application Dock orientation, auto-hide physics, and pinned launchers"
                             if (window.activeSection === 14) return "Top Bar layout modes, module positions, and obsidian capsule styling"
                             if (window.activeSection === 15) return "Version information, GitHub release discovery, changelogs, and dotfile updates"
+                            if (window.activeSection === 16) return "Official plugin catalog, installed modules, and drag & drop installation"
+                            if (window.activeSection === 17) return "Edit ~/.local/share/fastfetch presets, logo images, ASCII art, and live terminal preview"
                             return "Interactive drag & drop canvas and lockscreen widget placement"
                         }
-                        color: Theme.alpha(Theme.foreground, 0.65)
+                        color: Theme.alpha(Theme.foreground, 0.54)
                         font.family: "Outfit"
                         font.pixelSize: 11
+                        elide: Text.ElideRight
+                        width: parent.width
                     }
                 }
 
                 // Discard Button
                 Rectangle {
-                    Layout.preferredWidth: 84
-                    Layout.preferredHeight: 34
-                    radius: 8
-                    color: discardMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.50)
+                    Layout.preferredWidth: 78
+                    Layout.preferredHeight: 30
+                    radius: 9
+                    color: discardMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent"
                     border.width: 1
-                    border.color: window.isDirty ? Theme.alpha(Theme.error, 0.50) : Theme.alpha(Theme.accent, 0.15)
-                    opacity: window.isDirty ? 1.0 : 0.5
+                    border.color: window.isDirty ? Theme.alpha(Theme.error, 0.45) : Theme.alpha(Theme.foreground, 0.08)
+                    opacity: window.isDirty ? 1.0 : 0.45
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
@@ -1072,7 +1500,7 @@ FloatingWindow {
                         text: "Discard"
                         color: window.isDirty ? Theme.foreground : Theme.muted
                         font.family: "Outfit"
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                         font.weight: Font.Medium
                     }
 
@@ -1088,27 +1516,27 @@ FloatingWindow {
 
                 // Apply Button
                 Rectangle {
-                    Layout.preferredWidth: 94
-                    Layout.preferredHeight: 34
-                    radius: 8
+                    Layout.preferredWidth: 88
+                    Layout.preferredHeight: 30
+                    radius: 9
                     color: window.isDirty
                         ? (applyMouse.containsMouse ? Theme.primary : Theme.accent)
-                        : Theme.alpha(Theme.surface, 0.40)
+                        : Theme.alpha(Theme.surface, 0.35)
                     border.width: 1
-                    border.color: window.isDirty ? Theme.accent : Theme.alpha(Theme.accent, 0.15)
-                    opacity: window.isDirty ? 1.0 : 0.6
+                    border.color: window.isDirty ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
+                    opacity: window.isDirty ? 1.0 : 0.55
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: 5
 
                         Image {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 12
-                            height: 12
-                            source: window.checkSvg
-                            sourceSize: Qt.size(24, 24)
+                            width: 11
+                            height: 11
+                            source: window.applyCheckSvg
+                            sourceSize: Qt.size(22, 22)
                             visible: window.isDirty
                         }
 
@@ -1117,7 +1545,7 @@ FloatingWindow {
                             text: "Apply"
                             color: window.isDirty ? Theme.on_primary : Theme.muted
                             font.family: "Outfit"
-                            font.pixelSize: 12
+                            font.pixelSize: 11
                             font.weight: Font.DemiBold
                         }
                     }
@@ -1134,19 +1562,19 @@ FloatingWindow {
 
                 // Close Button
                 Rectangle {
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    radius: 16
-                    color: closeMouse.containsMouse ? Theme.alpha(Theme.error, 0.35) : Theme.alpha(Theme.surface, 0.50)
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
+                    radius: 15
+                    color: closeMouse.containsMouse ? Theme.alpha(Theme.error, 0.24) : Theme.alpha(Theme.foreground, 0.04)
                     border.width: 1
-                    border.color: closeMouse.containsMouse ? Theme.alpha(Theme.error, 0.75) : Theme.alpha(Theme.accent, 0.25)
+                    border.color: closeMouse.containsMouse ? Theme.alpha(Theme.error, 0.70) : Theme.alpha(Theme.foreground, 0.08)
 
                     Image {
                         anchors.centerIn: parent
-                        width: 12
-                        height: 12
+                        width: 11
+                        height: 11
                         source: window.closeSvg
-                        sourceSize: Qt.size(24, 24)
+                        sourceSize: Qt.size(22, 22)
                     }
 
                     MouseArea {
@@ -1167,518 +1595,332 @@ FloatingWindow {
             anchors.left: parent.left
             anchors.right: parent.right
 
-            // ── LEFT NAVIGATION SIDEBAR ──────────────────────────────────────
+            // ── LEFT NAVIGATION SIDEBAR (STRUCTURED CATEGORIZED HUD) ─────────
             Rectangle {
                 id: sidebar
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
-                width: 220
-                color: Theme.alpha(Theme.surface, 0.60)
-                border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.20)
+                width: 238
+                color: Theme.alpha(Theme.background, 0.48)
 
+                // Crisp right hairline divider
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
+                    width: 1
+                    color: Theme.alpha(Theme.foreground, 0.07)
+                }
+
+                // Quick Jump Search Field
+                Rectangle {
+                    id: sidebarSearchBox
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.topMargin: 12
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    height: 32
+                    radius: 9
+                    color: Theme.alpha(Theme.background, 0.56)
+                    border.width: 1
+                    border.color: sidebarSearchInput.activeFocus ? Theme.alpha(Theme.accent, 0.65) : Theme.alpha(Theme.foreground, 0.08)
+
+                    Image {
+                        id: searchIcon
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 12
+                        height: 12
+                        sourceSize: Qt.size(24, 24)
+                        source: window.searchSvg
+                    }
+
+                    Text {
+                        anchors.left: searchIcon.right
+                        anchors.leftMargin: 8
+                        anchors.right: clearFilterBtn.visible ? clearFilterBtn.left : parent.right
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Filter modules..."
+                        color: Theme.alpha(Theme.foreground, 0.38)
+                        font.family: "Outfit"
+                        font.pixelSize: 11
+                        visible: sidebarSearchInput.text.length === 0
+                    }
+
+                    TextInput {
+                        id: sidebarSearchInput
+                        anchors.left: searchIcon.right
+                        anchors.leftMargin: 8
+                        anchors.right: clearFilterBtn.visible ? clearFilterBtn.left : parent.right
+                        anchors.rightMargin: 8
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.foreground
+                        font.family: "Outfit"
+                        font.pixelSize: 11
+                        selectionColor: Theme.alpha(Theme.accent, 0.40)
+                        selectedTextColor: Theme.foreground
+                        clip: true
+                        onTextChanged: window.sidebarQuery = text
+                        onAccepted: {
+                            var cats = window.filteredNavCategories
+                            if (cats && cats.length > 0 && cats[0].items.length > 0) {
+                                window.activateNavItem(cats[0].items[0])
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: clearFilterBtn
+                        visible: sidebarSearchInput.text.length > 0
+                        anchors.right: parent.right
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: clrHover.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "×"
+                            color: Theme.alpha(Theme.foreground, 0.70)
+                            font.family: "Outfit"
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                        }
+
+                        MouseArea {
+                            id: clrHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: sidebarSearchInput.text = ""
+                        }
+                    }
+                }
+
+                // Grouped Navigation Tree
                 ScrollView {
-                    anchors.fill: parent
-                    anchors.margins: 10
+                    anchors.top: sidebarSearchBox.bottom
+                    anchors.topMargin: 8
+                    anchors.bottom: sidebarFooter.top
+                    anchors.bottomMargin: 6
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
                     contentWidth: availableWidth
                     clip: true
 
                     Column {
                         width: parent.width
-                        spacing: 8
+                        spacing: 12
+
+                        Repeater {
+                            model: window.filteredNavCategories
+
+                            delegate: Column {
+                                id: catCol
+                                required property var modelData
+                                width: parent.width
+                                spacing: 3
+
+                                // Structured Category Header (e.g. "01 // COMPOSITOR")
+                                Row {
+                                    width: parent.width
+                                    height: 22
+                                    leftPadding: 6
+                                    rightPadding: 6
+                                    spacing: 6
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: catCol.modelData.code
+                                        color: Theme.alpha(Theme.accent, 0.85)
+                                        font.family: "JetBrains Mono"
+                                        font.pixelSize: 9
+                                        font.weight: Font.Bold
+                                    }
+
+                                    Text {
+                                        id: catLbl
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: catCol.modelData.group
+                                        color: Theme.alpha(Theme.foreground, 0.45)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 9
+                                        font.weight: Font.DemiBold
+                                        font.letterSpacing: 1.1
+                                    }
+
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        height: 1
+                                        width: Math.max(12, parent.width - catLbl.width - 34)
+                                        gradient: Gradient {
+                                            orientation: Gradient.Horizontal
+                                            GradientStop { position: 0.0; color: Theme.alpha(Theme.foreground, 0.10) }
+                                            GradientStop { position: 1.0; color: "transparent" }
+                                        }
+                                    }
+                                }
+
+                                // Category Items
+                                Repeater {
+                                    model: catCol.modelData.items
+
+                                    delegate: Rectangle {
+                                        id: navTile
+                                        required property var modelData
+                                        readonly property bool isSelected: window.activeRootNav === modelData.rootNav
+
+                                        width: catCol.width
+                                        height: 42
+                                        radius: 10
+                                        color: isSelected
+                                            ? Theme.alpha(Theme.accent, 0.14)
+                                            : (navItemMouse.containsMouse ? Theme.alpha(Theme.surface, 0.56) : "transparent")
+                                        border.width: isSelected ? 1 : 0
+                                        border.color: isSelected ? Theme.alpha(Theme.accent, 0.36) : "transparent"
+
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                        // Left luminous laser indicator bar
+                                        Rectangle {
+                                            visible: navTile.isSelected
+                                            anchors.left: parent.left
+                                            anchors.leftMargin: 3
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 3
+                                            height: 18
+                                            radius: 1.5
+                                            color: Theme.accent
+                                        }
+
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 10
+
+                                            Rectangle {
+                                                width: 26
+                                                height: 26
+                                                radius: 7
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: navTile.isSelected
+                                                    ? Theme.alpha(Theme.accent, 0.18)
+                                                    : Theme.alpha(Theme.foreground, 0.05)
+
+                                                Image {
+                                                    anchors.centerIn: parent
+                                                    width: 14
+                                                    height: 14
+                                                    source: window.getNavSvg(navTile.modelData.iconIdx, navTile.isSelected)
+                                                    sourceSize: Qt.size(28, 28)
+                                                }
+                                            }
+
+                                            Column {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: parent.width - 36
+                                                spacing: 1
+
+                                                Text {
+                                                    text: navTile.modelData.title
+                                                    color: navTile.isSelected ? Theme.foreground : Theme.alpha(Theme.foreground, 0.85)
+                                                    font.family: "Outfit"
+                                                    font.pixelSize: 12
+                                                    font.weight: navTile.isSelected ? Font.DemiBold : Font.Medium
+                                                    elide: Text.ElideRight
+                                                    width: parent.width
+                                                }
+
+                                                Text {
+                                                    text: navTile.modelData.subtitle
+                                                    color: navTile.isSelected ? Theme.alpha(Theme.accent, 0.85) : Theme.alpha(Theme.foreground, 0.44)
+                                                    font.family: "Outfit"
+                                                    font.pixelSize: 9
+                                                    elide: Text.ElideRight
+                                                    width: parent.width
+                                                }
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: navItemMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: window.activateNavItem(navTile.modelData)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Empty filter notice
+                        Text {
+                            visible: window.filteredNavCategories.length === 0
+                            width: parent.width
+                            topPadding: 18
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "No matching modules"
+                            color: Theme.alpha(Theme.foreground, 0.45)
+                            font.family: "Outfit"
+                            font.pixelSize: 11
+                        }
+                    }
+                }
+
+                // Compact Bottom Telemetry Strip
+                Rectangle {
+                    id: sidebarFooter
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 10
+                    height: 32
+                    radius: 9
+                    color: Theme.alpha(Theme.surface, 0.36)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.foreground, 0.06)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 6
+
+                        Rectangle {
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: Theme.accent
+                        }
 
                         Text {
-                            text: "CONFIGURATION"
-                            color: Theme.alpha(Theme.accent, 0.75)
-                            font.family: "Outfit"
-                            font.pixelSize: 10
+                            text: (window.liveAppearance.layout || "scrolling").toUpperCase()
+                            color: Theme.alpha(Theme.foreground, 0.72)
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 9
+                            font.weight: Font.Bold
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: (Theme.variant || "vibrant").toUpperCase()
+                            color: Theme.alpha(Theme.accent, 0.90)
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 9
                             font.weight: Font.DemiBold
-                            font.letterSpacing: 1.2
-                            leftPadding: 8
-                            topPadding: 6
-                            bottomPadding: 2
-                        }
-
-                        // 1. Parent Option: Hyprconf Settings
-                        Rectangle {
-                            width: parent.width
-                            height: 48
-                            radius: 10
-                            readonly property bool isSelected: window.activeRootNav === 0
-
-                            color: isSelected
-                                ? Theme.accent
-                                : (hyprconfMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20
-                                    height: 20
-                                    source: window.getNavSvg(1, parent.parent.isSelected)
-                                    sourceSize: Qt.size(40, 40)
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: "Hyprconf Settings"
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "System & Desktop"
-                                        color: parent.parent.parent.isSelected ? Theme.alpha(Theme.on_primary, 0.80) : Theme.alpha(Theme.foreground, 0.50)
-                                        font.family: "Outfit"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: hyprconfMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    window.activeRootNav = 0
-                                    if (window.activeSection > 6) window.activeSection = 0
-                                }
-                            }
-                        }
-
-                        // 2. Parent Option: Dynamic Island
-                        Rectangle {
-                            width: parent.width
-                            height: 48
-                            radius: 10
-                            readonly property bool isSelected: window.activeRootNav === 1
-
-                            color: isSelected
-                                ? Theme.accent
-                                : (islandNavMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20
-                                    height: 20
-                                    source: window.getNavSvg(10, parent.parent.isSelected)
-                                    sourceSize: Qt.size(40, 40)
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: "Dynamic Island"
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "Visualizer & Dynamics"
-                                        color: parent.parent.parent.isSelected ? Theme.alpha(Theme.on_primary, 0.80) : Theme.alpha(Theme.foreground, 0.50)
-                                        font.family: "Outfit"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: islandNavMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    window.activeRootNav = 1
-                                    window.activeSection = 10
-                                }
-                            }
-                        }
-
-                        // 3. Parent Option: Desktop Widgets
-                        Rectangle {
-                            width: parent.width
-                            height: 48
-                            radius: 10
-                            readonly property bool isSelected: window.activeRootNav === 2
-
-                            color: isSelected
-                                ? Theme.accent
-                                : (widgetsNavMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20
-                                    height: 20
-                                    source: window.getNavSvg(11, parent.parent.isSelected)
-                                    sourceSize: Qt.size(40, 40)
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: "Desktop Widgets"
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "Drag & Drop Canvas"
-                                        color: parent.parent.parent.isSelected ? Theme.alpha(Theme.on_primary, 0.80) : Theme.alpha(Theme.foreground, 0.50)
-                                        font.family: "Outfit"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: widgetsNavMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    window.activeRootNav = 2
-                                    window.activeSection = 11
-                                    window.isDirty = (typeof widgetsSection !== "undefined" && widgetsSection) ? widgetsSection.isDirty : false
-                                }
-                            }
-                        }
-
-                        // 4. Parent Option: Weather
-                        Rectangle {
-                            width: parent.width
-                            height: 48
-                            radius: 10
-                            readonly property bool isSelected: window.activeRootNav === 3
-
-                            color: isSelected
-                                ? Theme.accent
-                                : (weatherNavMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20
-                                    height: 20
-                                    source: window.getNavSvg(9, parent.parent.isSelected)
-                                    sourceSize: Qt.size(40, 40)
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: "Weather Forecast"
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "Live Atmosphere"
-                                        color: parent.parent.parent.isSelected ? Theme.alpha(Theme.on_primary, 0.80) : Theme.alpha(Theme.foreground, 0.50)
-                                        font.family: "Outfit"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: weatherNavMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    window.activeRootNav = 3
-                                    window.activeSection = 7
-                                }
-                            }
-                        }
-
-                        // 5. Parent Option: Lockscreen Canvas
-                        Rectangle {
-                            width: parent.width
-                            height: 48
-                            radius: 10
-                            readonly property bool isSelected: window.activeRootNav === 4
-
-                            color: isSelected
-                                ? Theme.accent
-                                : (lockMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20
-                                    height: 20
-                                    source: window.getNavSvg(12, parent.parent.isSelected)
-                                    sourceSize: Qt.size(40, 40)
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: "Lockscreen Canvas"
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "WYSIWYG Editor"
-                                        color: parent.parent.parent.isSelected ? Theme.alpha(Theme.on_primary, 0.80) : Theme.alpha(Theme.foreground, 0.50)
-                                        font.family: "Outfit"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: lockMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    window.activeRootNav = 4
-                                    window.activeSection = 9
-                                }
-                            }
-                        }
-
-                        // 6. Parent Option: Application Dock
-                        Rectangle {
-                            width: parent.width
-                            height: 48
-                            radius: 10
-                            readonly property bool isSelected: window.activeRootNav === 5
-
-                            color: isSelected
-                                ? Theme.accent
-                                : (dockNavMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20
-                                    height: 20
-                                    source: window.getNavSvg(13, parent.parent.isSelected)
-                                    sourceSize: Qt.size(40, 40)
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: "Application Dock"
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "Stages, Pins & Positions"
-                                        color: parent.parent.parent.isSelected ? Theme.alpha(Theme.on_primary, 0.80) : Theme.alpha(Theme.foreground, 0.50)
-                                        font.family: "Outfit"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: dockNavMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    window.activeRootNav = 5
-                                    window.activeSection = 12
-                                }
-                            }
-                        }
-
-                        // 7. Parent Option: Top Bar Studio
-                        Rectangle {
-                            width: parent.width
-                            height: 48
-                            radius: 10
-                            readonly property bool isSelected: window.activeRootNav === 6
-
-                            color: isSelected
-                                ? Theme.accent
-                                : (barNavMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20
-                                    height: 20
-                                    source: window.getNavSvg(14, parent.parent.isSelected)
-                                    sourceSize: Qt.size(40, 40)
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: "Top Bar Studio"
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "Layout, Modules & Styling"
-                                        color: parent.parent.parent.isSelected ? Theme.alpha(Theme.on_primary, 0.80) : Theme.alpha(Theme.foreground, 0.50)
-                                        font.family: "Outfit"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: barNavMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    window.activeRootNav = 6
-                                    window.activeSection = 14
-                                }
-                            }
-                        }
-
-                        // 8. Parent Option: Updates & Releases
-                        Rectangle {
-                            width: parent.width
-                            height: 48
-                            radius: 10
-                            readonly property bool isSelected: window.activeRootNav === 7
-
-                            color: isSelected
-                                ? Theme.accent
-                                : (updatesNavMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : "transparent")
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Image {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20
-                                    height: 20
-                                    source: window.getNavSvg(15, parent.parent.isSelected)
-                                    sourceSize: Qt.size(40, 40)
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: "Updates & Releases"
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
-                                        font.family: "Outfit"
-                                        font.pixelSize: 13
-                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "Dotfiles, Changelogs & GitHub"
-                                        color: parent.parent.parent.isSelected ? Theme.alpha(Theme.on_primary, 0.80) : Theme.alpha(Theme.foreground, 0.50)
-                                        font.family: "Outfit"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: updatesNavMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    window.activeRootNav = 7
-                                    window.activeSection = 15
-                                }
-                            }
                         }
                     }
                 }
@@ -1691,15 +1933,23 @@ FloatingWindow {
                 anchors.left: sidebar.right
                 anchors.right: parent.right
 
-                // Horizontal Sub-Tab Bar for Hyprconf Settings
+                // Horizontal Sub-Tab Bar for Hyprland Core (Modern Segmented HUD Rail)
                 Rectangle {
                     id: hyprTabBarContainer
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    height: 52
-                    color: "transparent"
+                    height: 46
+                    color: Theme.alpha(Theme.background, 0.25)
                     visible: window.activeRootNav === 0
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 1
+                        color: Theme.alpha(Theme.foreground, 0.06)
+                    }
 
                     Flickable {
                         id: hyprTabFlickable
@@ -1723,55 +1973,69 @@ FloatingWindow {
 
                         Row {
                             id: hyprTabRow
-                            spacing: 8
-                            height: 36
+                            spacing: 6
+                            height: 30
 
                             Repeater {
                                 model: [
                                     { name: "Overview", iconIdx: 0, secIdx: 0 },
                                     { name: "Appearance", iconIdx: 1, secIdx: 1 },
-                                    { name: "Display", iconIdx: 2, secIdx: 2 },
                                     { name: "Animations", iconIdx: 3, secIdx: 3 },
+                                    { name: "Display", iconIdx: 2, secIdx: 2 },
                                     { name: "Input & Touchpad", iconIdx: 4, secIdx: 4 },
+                                    { name: "Power & Idle", iconIdx: 1, secIdx: 7 },
+                                    { name: "Apps & Startup", iconIdx: 3, secIdx: 8 },
                                     { name: "Keybinds", iconIdx: 5, secIdx: 6 },
                                     { name: "Login Avatar", iconIdx: 7, secIdx: 5 }
                                 ]
 
                                 Rectangle {
-                                    height: 36
-                                    radius: 18
+                                    height: 30
+                                    radius: 9
                                     readonly property bool isSelected: window.activeSection === modelData.secIdx
-                                    implicitWidth: subTabRowContent.implicitWidth + 24
+                                    implicitWidth: subTabRowContent.implicitWidth + 20
                                     color: isSelected
-                                        ? Theme.accent
-                                        : (subTabMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : Theme.alpha(Theme.surface, 0.40))
-                                    border.width: 1
+                                        ? Theme.alpha(Theme.accent, 0.14)
+                                        : (subTabMouse.containsMouse ? Theme.alpha(Theme.surface, 0.56) : "transparent")
+                                    border.width: isSelected ? 1 : 0
                                     border.color: isSelected
-                                        ? Theme.accent
-                                        : Theme.alpha(Theme.accent, 0.22)
+                                        ? Theme.alpha(Theme.accent, 0.38)
+                                        : "transparent"
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Row {
                                         id: subTabRowContent
                                         anchors.centerIn: parent
-                                        spacing: 7
+                                        spacing: 6
 
                                         Image {
                                             anchors.verticalCenter: parent.verticalCenter
-                                            width: 14
-                                            height: 14
+                                            width: 13
+                                            height: 13
                                             source: window.getNavSvg(modelData.iconIdx, parent.parent.isSelected)
-                                            sourceSize: Qt.size(28, 28)
+                                            sourceSize: Qt.size(26, 26)
                                         }
 
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: modelData.name
-                                            color: parent.parent.isSelected ? Theme.on_primary : Theme.foreground
+                                            color: parent.parent.isSelected ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
                                             font.family: "Outfit"
                                             font.pixelSize: 11
-                                            font.weight: parent.parent.isSelected ? Font.DemiBold : Font.Normal
+                                            font.weight: parent.parent.isSelected ? Font.DemiBold : Font.Medium
                                         }
+                                    }
+
+                                    // Crisp laser accent bar under active tab
+                                    Rectangle {
+                                        visible: parent.isSelected
+                                        anchors.bottom: parent.bottom
+                                        anchors.bottomMargin: -1
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 18
+                                        height: 2
+                                        radius: 1
+                                        color: Theme.accent
                                     }
 
                                     MouseArea {
@@ -1821,17 +2085,31 @@ FloatingWindow {
 
                                 Rectangle {
                                     width: parent.width
-                                    height: 44
-                                    radius: 8
-                                    color: Theme.alpha(Theme.background, 0.60)
+                                    height: 46
+                                    radius: 10
+                                    color: fileRowHover.containsMouse ? Theme.alpha(Theme.surface, 0.65) : Theme.alpha(Theme.background, 0.48)
                                     border.width: 1
-                                    border.color: Theme.alpha(Theme.foreground, 0.08)
+                                    border.color: fileRowHover.containsMouse ? Theme.alpha(Theme.accent, 0.25) : Theme.alpha(Theme.foreground, 0.06)
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    MouseArea {
+                                        id: fileRowHover
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                    }
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 14
-                                        anchors.rightMargin: 14
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
                                         spacing: 12
+
+                                        Rectangle {
+                                            Layout.preferredWidth: 7
+                                            Layout.preferredHeight: 7
+                                            radius: 3.5
+                                            color: modelData.exists ? Theme.accent : Theme.error
+                                        }
 
                                         Column {
                                             Layout.fillWidth: true
@@ -1841,26 +2119,26 @@ FloatingWindow {
                                                 text: modelData.name
                                                 color: Theme.foreground
                                                 font.family: "Outfit"
-                                                font.pixelSize: 13
+                                                font.pixelSize: 12
                                                 font.weight: Font.DemiBold
                                             }
 
                                             Text {
                                                 text: modelData.path
-                                                color: Theme.alpha(Theme.foreground, 0.50)
-                                                font.family: "Outfit"
+                                                color: Theme.alpha(Theme.foreground, 0.48)
+                                                font.family: "JetBrains Mono"
                                                 font.pixelSize: 10
                                                 elide: Text.ElideMiddle
                                             }
                                         }
 
                                         Rectangle {
-                                            Layout.preferredWidth: 64
-                                            Layout.preferredHeight: 22
-                                            radius: 11
-                                            color: modelData.exists ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.error, 0.20)
+                                            Layout.preferredWidth: 58
+                                            Layout.preferredHeight: 20
+                                            radius: 10
+                                            color: modelData.exists ? Theme.alpha(Theme.accent, 0.14) : Theme.alpha(Theme.error, 0.16)
                                             border.width: 1
-                                            border.color: modelData.exists ? Theme.alpha(Theme.accent, 0.50) : Theme.alpha(Theme.error, 0.50)
+                                            border.color: modelData.exists ? Theme.alpha(Theme.accent, 0.36) : Theme.alpha(Theme.error, 0.42)
 
                                             Text {
                                                 anchors.centerIn: parent
@@ -1878,39 +2156,41 @@ FloatingWindow {
 
                         SettingCard {
                             title: "System Actions"
-                            description: "Quick operational commands for managing Hyprland and dotfiles."
+                            description: "Quick operational commands & direct jumps for managing Hyprland and dotfiles."
 
                             Row {
-                                spacing: 12
+                                spacing: 10
 
                                 Rectangle {
-                                    width: 160
-                                    height: 38
-                                    radius: 8
-                                    color: Theme.alpha(Theme.accent, 0.20)
+                                    width: 152
+                                    height: 34
+                                    radius: 9
+                                    color: reloadBtnMouse.containsMouse ? Theme.alpha(Theme.accent, 0.24) : Theme.alpha(Theme.accent, 0.14)
                                     border.width: 1
-                                    border.color: Theme.alpha(Theme.accent, 0.50)
+                                    border.color: reloadBtnMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.accent, 0.42)
+                                    Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Row {
                                         anchors.centerIn: parent
-                                        spacing: 8
+                                        spacing: 7
                                         Image {
                                             anchors.verticalCenter: parent.verticalCenter
-                                            width: 14; height: 14
+                                            width: 13; height: 13
                                             source: window.refreshSvg
-                                            sourceSize: Qt.size(28, 28)
+                                            sourceSize: Qt.size(26, 26)
                                         }
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "Reload Hyprland"
                                             color: Theme.accent
                                             font.family: "Outfit"
-                                            font.pixelSize: 12
+                                            font.pixelSize: 11
                                             font.weight: Font.DemiBold
                                         }
                                     }
 
                                     MouseArea {
+                                        id: reloadBtnMouse
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
@@ -1920,6 +2200,78 @@ FloatingWindow {
                                             window.showSaveToast = true
                                             toastTimer.restart()
                                         }
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 146
+                                    height: 34
+                                    radius: 9
+                                    color: appearJumpMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : Theme.alpha(Theme.background, 0.50)
+                                    border.width: 1
+                                    border.color: appearJumpMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : Theme.alpha(Theme.foreground, 0.08)
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 7
+                                        Image {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 13; height: 13
+                                            source: window.paletteSvg
+                                            sourceSize: Qt.size(26, 26)
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "Tune Visuals"
+                                            color: Theme.foreground
+                                            font.family: "Outfit"
+                                            font.pixelSize: 11
+                                            font.weight: Font.Medium
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: appearJumpMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: window.activeSection = 1
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 146
+                                    height: 34
+                                    radius: 9
+                                    color: keysJumpMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : Theme.alpha(Theme.background, 0.50)
+                                    border.width: 1
+                                    border.color: keysJumpMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : Theme.alpha(Theme.foreground, 0.08)
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 7
+                                        Image {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 13; height: 13
+                                            source: window.getNavSvg(5, false)
+                                            sourceSize: Qt.size(26, 26)
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "Edit Keybinds"
+                                            color: Theme.foreground
+                                            font.family: "Outfit"
+                                            font.pixelSize: 11
+                                            font.weight: Font.Medium
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: keysJumpMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: window.activeSection = 6
                                     }
                                 }
                             }
@@ -2129,6 +2481,72 @@ FloatingWindow {
                             }
                         }
 
+                        // Border Spotlight Card
+                        SettingCard {
+                            title: "Border Spotlight"
+                            description: "Cursor-reactive border illumination using the active wallpaper primary color."
+
+                            RowLayout {
+                                width: parent.width
+                                spacing: 16
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: "Hyprland Window Border Spotlight"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 13
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: "Highlight window borders near the cursor and stop background tracking when off"
+                                        color: Theme.alpha(Theme.foreground, 0.55)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                CapsuleSwitch {
+                                    checked: Effects.SpotlightConfig.hyprWindows
+                                    onToggled: window.saveSpotlightConfig(checked, Effects.SpotlightConfig.qsElements)
+                                }
+                            }
+
+                            RowLayout {
+                                width: parent.width
+                                spacing: 16
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: "Quickshell UI Border Spotlight"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: 13
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: "Highlight borders on Quickshell cards, panels, and modals on hover"
+                                        color: Theme.alpha(Theme.foreground, 0.55)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                CapsuleSwitch {
+                                    checked: Effects.SpotlightConfig.qsElements
+                                    onToggled: window.saveSpotlightConfig(Effects.SpotlightConfig.hyprWindows, checked)
+                                }
+                            }
+                        }
+
                         // Window Opacity Card
                         SettingCard {
                             title: "Window Opacity"
@@ -2200,12 +2618,15 @@ FloatingWindow {
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        Layout.fillWidth: true
                                     }
                                     Text {
                                         text: "Casts a soft ambient illumination outline using window border colors"
                                         color: Theme.alpha(Theme.foreground, 0.55)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -2299,12 +2720,15 @@ FloatingWindow {
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        Layout.fillWidth: true
                                     }
                                     Text {
                                         text: "Blurs content behind transparent and translucent windows"
                                         color: Theme.alpha(Theme.foreground, 0.55)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -2335,12 +2759,15 @@ FloatingWindow {
                                             color: Theme.foreground
                                             font.family: "Outfit"
                                             font.pixelSize: 13
+                                            Layout.fillWidth: true
                                         }
                                         Text {
                                             text: "Select shader pipeline (e.g. standard kawase, liquid acrylic, aurora streaks, raindrops, fluid jar, or ripples)"
                                             color: Theme.alpha(Theme.foreground, 0.55)
                                             font.family: "Outfit"
                                             font.pixelSize: 11
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
                                         }
                                     }
 
@@ -3383,12 +3810,15 @@ FloatingWindow {
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        Layout.fillWidth: true
                                     }
                                     Text {
                                         text: "Applies directional blur trails to windows during motion"
                                         color: Theme.alpha(Theme.foreground, 0.55)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -3463,12 +3893,15 @@ FloatingWindow {
                                         color: Theme.foreground
                                         font.family: "Outfit"
                                         font.pixelSize: 13
+                                        Layout.fillWidth: true
                                     }
                                     Text {
                                         text: "Deforms windows with organic spring jelly physics when dragging or resizing"
                                         color: Theme.alpha(Theme.foreground, 0.55)
                                         font.family: "Outfit"
                                         font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -3689,17 +4122,215 @@ FloatingWindow {
                     clip: true
                     visible: window.activeSection === 2
 
+                    property int monUiRev: 0
+
                     Column {
                         width: parent.width
                         spacing: 16
+
+                        // ── Multi-Monitor Topology & Interactive Arrangement Canvas ───────────
+                        SettingCard {
+                            title: "Display Arrangement & Orientation"
+                            description: "Drag monitors to position them spatially or pick an alignment preset. Rotating a display to 90° or 270° automatically switches its aspect to vertical Portrait."
+
+                            RowLayout {
+                                width: parent.width
+                                spacing: 8
+
+                                Repeater {
+                                    model: [
+                                        { id: "horizontal", label: "Extend Right" },
+                                        { id: "left", label: "Extend Left" },
+                                        { id: "vertical", label: "Stack Vertical" },
+                                        { id: "auto", label: "Auto Layout" }
+                                    ]
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        Layout.preferredHeight: 28
+                                        implicitWidth: presetLbl.implicitWidth + 20
+                                        radius: 8
+                                        color: presetMouse.containsMouse ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.background, 0.55)
+                                        border.width: 1
+                                        border.color: presetMouse.containsMouse ? Theme.alpha(Theme.accent, 0.55) : Theme.alpha(Theme.foreground, 0.12)
+                                        Text {
+                                            id: presetLbl
+                                            anchors.centerIn: parent
+                                            text: modelData.label
+                                            font.family: "Outfit"
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                            color: presetMouse.containsMouse ? Theme.accent : Theme.foreground
+                                        }
+                                        MouseArea {
+                                            id: presetMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: window.arrangeMonitorsPreset(modelData.id)
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Rectangle {
+                                    Layout.preferredHeight: 28
+                                    implicitWidth: detectRow.implicitWidth + 18
+                                    radius: 8
+                                    color: detectMouse.containsMouse ? Theme.alpha(Theme.accent, 0.18) : Theme.alpha(Theme.surface, 0.65)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.35)
+                                    RowLayout {
+                                        id: detectRow
+                                        anchors.centerIn: parent
+                                        spacing: 6
+                                        Text { text: "Detect Displays"; font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.accent }
+                                    }
+                                    MouseArea {
+                                        id: detectMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (!backendGetProc.running) backendGetProc.running = true
+                                    }
+                                }
+                            }
+
+                            // Spatial Canvas
+                            Rectangle {
+                                id: topoCanvas
+                                width: parent.width
+                                height: 210
+                                radius: 14
+                                color: Theme.alpha(Theme.background, 0.72)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.foreground, 0.10)
+                                clip: true
+
+                                readonly property real previewScale: {
+                                    var mons = window.liveMonitors || []
+                                    var maxSpanW = 2400
+                                    var maxSpanH = 1400
+                                    var activeCount = 0
+                                    for (var i = 0; i < mons.length; i++) {
+                                        if (mons[i].output === "") continue
+                                        activeCount++
+                                        var d = window.monitorLogicalDims(mons[i])
+                                        maxSpanW = Math.max(maxSpanW, d.w * Math.max(2, activeCount) + 400)
+                                        maxSpanH = Math.max(maxSpanH, d.h + 400)
+                                    }
+                                    return Math.min((width - 40) / maxSpanW, (height - 40) / maxSpanH, 0.085)
+                                }
+
+                                // Subtle grid lines
+                                Canvas {
+                                    anchors.fill: parent
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        ctx.strokeStyle = Theme.alpha(Theme.foreground, 0.05)
+                                        ctx.lineWidth = 1
+                                        for (var gx = 24; gx < width; gx += 28) {
+                                            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, height); ctx.stroke()
+                                        }
+                                        for (var gy = 24; gy < height; gy += 28) {
+                                            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke()
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    model: {
+                                        var res = []
+                                        var src = window.liveMonitors || []
+                                        for (var i = 0; i < src.length; i++) {
+                                            if (src[i].output !== "") res.push(src[i])
+                                        }
+                                        return res
+                                    }
+                                    delegate: Rectangle {
+                                        id: monBox
+                                        required property var modelData
+                                        required property int index
+
+                                        readonly property var dims: window.monitorLogicalDims(modelData)
+                                        readonly property var coords: window.monitorCoords(modelData, index * 1920)
+                                        readonly property bool isPortrait: (parseInt(modelData.transform || 0, 10) % 2) === 1
+                                        readonly property bool isPrimaryBox: index === 0
+
+                                        width: Math.max(64, dims.w * topoCanvas.previewScale)
+                                        height: Math.max(54, dims.h * topoCanvas.previewScale)
+                                        x: Math.max(12, Math.min(topoCanvas.width - width - 12, (topoCanvas.width * 0.5 - (dims.w * topoCanvas.previewScale * 0.5)) + coords.x * topoCanvas.previewScale))
+                                        y: Math.max(12, Math.min(topoCanvas.height - height - 12, (topoCanvas.height * 0.5 - (dims.h * topoCanvas.previewScale * 0.5)) + coords.y * topoCanvas.previewScale))
+                                        radius: 10
+                                        color: monDrag.containsMouse || monDrag.drag.active ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.88)
+                                        border.width: isPrimaryBox || monDrag.drag.active ? 1.5 : 1
+                                        border.color: isPrimaryBox || monDrag.drag.active ? Theme.accent : Theme.alpha(Theme.foreground, 0.25)
+
+                                        Column {
+                                            anchors.centerIn: parent
+                                            spacing: 3
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: modelData.output
+                                                font.family: "Outfit"
+                                                font.pixelSize: 12
+                                                font.weight: Font.Bold
+                                                color: Theme.foreground
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: monBox.dims.w + "×" + monBox.dims.h + (monBox.isPortrait ? " (Vert)" : "")
+                                                font.family: "JetBrainsMono Nerd Font, monospace"
+                                                font.pixelSize: 9
+                                                color: monBox.isPortrait ? Theme.accent : Theme.muted
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: String(modelData.position || "auto")
+                                                font.family: "JetBrainsMono Nerd Font, monospace"
+                                                font.pixelSize: 9
+                                                color: Theme.alpha(Theme.foreground, 0.72)
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: monDrag
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.OpenHandCursor
+                                            drag.target: monBox
+                                            drag.minimumX: 10
+                                            drag.maximumX: topoCanvas.width - monBox.width - 10
+                                            drag.minimumY: 10
+                                            drag.maximumY: topoCanvas.height - monBox.height - 10
+                                            onReleased: {
+                                                var rawX = Math.round(((monBox.x - (topoCanvas.width * 0.5 - monBox.width * 0.5)) / topoCanvas.previewScale) / 10) * 10
+                                                var rawY = Math.round(((monBox.y - (topoCanvas.height * 0.5 - monBox.height * 0.5)) / topoCanvas.previewScale) / 10) * 10
+                                                var newPos = rawX + "x" + rawY
+                                                modelData.position = newPos
+                                                window.updateMonitorPending(modelData.output, modelData.mode, modelData.scale, newPos, modelData.transform, modelData.mirror)
+                                                window.liveMonitors = window.liveMonitors.slice()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         Repeater {
                             model: window.liveMonitors
 
                             SettingCard {
+                                id: monCard
                                 readonly property var monItem: modelData
-                                title: "Monitor: " + (monItem.output ? monItem.output : "Primary Display (Default)")
-                                description: "Resolution, refresh rate, and scaling configuration for this display."
+                                readonly property int baseRot: parseInt(monItem.transform || 0, 10) % 4
+                                readonly property bool isFlipped: parseInt(monItem.transform || 0, 10) >= 4
+                                readonly property bool isPortrait: (baseRot % 2) === 1
+                                title: (monItem.output ? (monItem.output + (monItem.description ? (" — " + monItem.description) : "")) : "Fallback Default Monitor (*)")
+                                description: isPortrait
+                                    ? "Portrait vertical orientation active (" + (baseRot * 90) + "°). Width and height are swapped automatically."
+                                    : "Resolution, refresh rate, orientation (" + (baseRot * 90) + "°), position, and display scaling."
 
                                 RowLayout {
                                     width: parent.width
@@ -3716,11 +4347,12 @@ FloatingWindow {
                                         onSelected: function(val) {
                                             var curHz = "60.0"
                                             if (monItem.available_refresh && monItem.available_refresh[val] && monItem.available_refresh[val].length > 0) {
-                                                curHz = monItem.available_refresh[val][0]
+                                                curHz = String(monItem.available_refresh[val][0]).replace(/\s*Hz$/i, "").trim()
                                             }
                                             var newMode = val + "@" + curHz
                                             monItem.mode = newMode
-                                            window.updateMonitorPending(monItem.output, newMode, monItem.scale, monItem.position)
+                                            window.updateMonitorPending(monItem.output, newMode, monItem.scale, monItem.position, monItem.transform, monItem.mirror)
+                                            window.liveMonitors = window.liveMonitors.slice()
                                         }
                                     }
                                 }
@@ -3741,13 +4373,158 @@ FloatingWindow {
                                         }
                                         currentValue: {
                                             var parts = String(monItem.mode || "").split("@")
-                                            return parts.length > 1 ? parts[1] : "60.0"
+                                            return parts.length > 1 ? (parts[1].replace(/\s*Hz$/i, "").trim() + " Hz") : "60.0"
                                         }
                                         onSelected: function(val) {
                                             var curRes = String(monItem.mode || "").split("@")[0]
-                                            var newMode = curRes + "@" + val
+                                            var cleanHz = String(val).replace(/\s*Hz$/i, "").trim()
+                                            var newMode = curRes + "@" + cleanHz
                                             monItem.mode = newMode
-                                            window.updateMonitorPending(monItem.output, newMode, monItem.scale, monItem.position)
+                                            window.updateMonitorPending(monItem.output, newMode, monItem.scale, monItem.position, monItem.transform, monItem.mirror)
+                                        }
+                                    }
+                                }
+
+                                // ── Monitor Orientation / Rotation (0°, 90° Vertical, 180°, 270° Vertical) ──
+                                Column {
+                                    width: parent.width
+                                    spacing: 8
+
+                                    RowLayout {
+                                        width: parent.width
+                                        Text { text: "Monitor Orientation / Rotation"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                                        Text {
+                                            text: (monCard.baseRot === 1 ? "90° Vertical (Portrait)" :
+                                                   monCard.baseRot === 2 ? "180° Flipped" :
+                                                   monCard.baseRot === 3 ? "270° Vertical (Flipped)" : "0° Landscape (Normal)") + (monCard.isFlipped ? " + Mirror Flip" : "")
+                                            color: Theme.accent
+                                            font.family: "Outfit"
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        width: parent.width
+                                        spacing: 8
+
+                                        Repeater {
+                                            model: [
+                                                { rot: 0, label: "Landscape", sub: "0°" },
+                                                { rot: 1, label: "Vertical", sub: "90°" },
+                                                { rot: 2, label: "Inverted", sub: "180°" },
+                                                { rot: 3, label: "Vertical", sub: "270°" }
+                                            ]
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 54
+                                                radius: 10
+                                                readonly property bool selected: monCard.baseRot === modelData.rot
+                                                color: selected ? Theme.alpha(Theme.accent, 0.20) : (rotBtnMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : Theme.alpha(Theme.background, 0.55))
+                                                border.width: selected ? 1.5 : 1
+                                                border.color: selected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+
+                                                Column {
+                                                    anchors.centerIn: parent
+                                                    spacing: 3
+                                                    // Mini orientation glyph (horizontal vs vertical rectangle)
+                                                    Rectangle {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: (modelData.rot % 2 === 1) ? 10 : 18
+                                                        height: (modelData.rot % 2 === 1) ? 16 : 11
+                                                        radius: 2
+                                                        color: "transparent"
+                                                        border.width: 1.5
+                                                        border.color: parent.parent.selected ? Theme.accent : Theme.alpha(Theme.foreground, 0.72)
+                                                    }
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: modelData.label + " " + modelData.sub
+                                                        font.family: "Outfit"
+                                                        font.pixelSize: 11
+                                                        font.weight: parent.parent.selected ? Font.Bold : Font.Medium
+                                                        color: parent.parent.selected ? Theme.accent : Theme.foreground
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    id: rotBtnMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        var nextTr = modelData.rot + (monCard.isFlipped ? 4 : 0)
+                                                        monItem.transform = nextTr
+                                                        window.updateMonitorPending(monItem.output, monItem.mode, monItem.scale, monItem.position, nextTr, monItem.mirror)
+                                                        window.liveMonitors = window.liveMonitors.slice()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: 16
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text { text: "Horizontal Flip"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+                                        Text { text: "Flip image horizontally (adds Hyprland transform +4)"; color: Theme.muted; font.family: "Outfit"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                    }
+
+                                    CapsuleSwitch {
+                                        checked: monCard.isFlipped
+                                        onToggled: function(val) {
+                                            var nextTr = monCard.baseRot + (val ? 4 : 0)
+                                            monItem.transform = nextTr
+                                            window.updateMonitorPending(monItem.output, monItem.mode, monItem.scale, monItem.position, nextTr, monItem.mirror)
+                                            window.liveMonitors = window.liveMonitors.slice()
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: 16
+
+                                    Text { text: "Display Position"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+
+                                    ModernDropdown {
+                                        model: ["auto", "0x0", "1920x0", "-1920x0", "2560x0", "0x1080", "0x-1080"]
+                                        currentValue: String(monItem.position || "auto")
+                                        onSelected: function(val) {
+                                            monItem.position = val
+                                            window.updateMonitorPending(monItem.output, monItem.mode, monItem.scale, val, monItem.transform, monItem.mirror)
+                                            window.liveMonitors = window.liveMonitors.slice()
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: 16
+                                    visible: (window.liveMonitors ? window.liveMonitors.length : 0) > 1 && monItem.output !== ""
+
+                                    Text { text: "Mirror Display"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
+
+                                    ModernDropdown {
+                                        model: {
+                                            var opts = ["None (Extended)"]
+                                            var src = window.liveMonitors || []
+                                            for (var i = 0; i < src.length; i++) {
+                                                if (src[i].output && src[i].output !== monItem.output) opts.push(src[i].output)
+                                            }
+                                            return opts
+                                        }
+                                        currentValue: (monItem.mirror && monItem.mirror.length > 0) ? monItem.mirror : "None (Extended)"
+                                        onSelected: function(val) {
+                                            var mirVal = (val === "None (Extended)") ? "" : val
+                                            monItem.mirror = mirVal
+                                            window.updateMonitorPending(monItem.output, monItem.mode, monItem.scale, monItem.position, monItem.transform, mirVal)
                                         }
                                     }
                                 }
@@ -3778,7 +4555,8 @@ FloatingWindow {
                                         onMoved: {
                                             var s = Number(value.toFixed(2))
                                             monItem.scale = s
-                                            window.updateMonitorPending(monItem.output, monItem.mode, s, monItem.position)
+                                            window.updateMonitorPending(monItem.output, monItem.mode, s, monItem.position, monItem.transform, monItem.mirror)
+                                            window.liveMonitors = window.liveMonitors.slice()
                                         }
                                     }
                                 }
@@ -3820,9 +4598,9 @@ FloatingWindow {
 
                                 CapsuleSwitch {
                                     checked: window.liveAnimGlobal
-                                    onToggled: function(c) {
-                                        window.liveAnimGlobal = c
-                                        window.markHypr("anim_global", c)
+                                    onToggled: {
+                                        window.liveAnimGlobal = checked
+                                        window.markHypr("anim_global", checked)
                                     }
                                 }
                             }
@@ -3859,9 +4637,9 @@ FloatingWindow {
 
                                 CapsuleSwitch {
                                     checked: window.liveAppearance.sketch_transition !== false
-                                    onToggled: function(c) {
-                                        window.liveAppearance.sketch_transition = c
-                                        window.markHypr("sketch_transition", c)
+                                    onToggled: {
+                                        window.liveAppearance.sketch_transition = checked
+                                        window.markHypr("sketch_transition", checked)
                                     }
                                 }
                             }
@@ -4114,10 +4892,6 @@ FloatingWindow {
                                                         cursorShape: Qt.PointingHandCursor
                                                         onClicked: {
                                                             window.selectBezierPreset(modelData)
-                                                            bezierVisualizer.p1x = window.animInspectorP1x
-                                                            bezierVisualizer.p1y = window.animInspectorP1y
-                                                            bezierVisualizer.p2x = window.animInspectorP2x
-                                                            bezierVisualizer.p2y = window.animInspectorP2y
                                                             runnerAnimation.restart()
                                                         }
                                                     }
@@ -4358,9 +5132,9 @@ FloatingWindow {
                                                 CapsuleSwitch {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     checked: window.runnerLoop
-                                                    onToggled: function(c) {
-                                                        window.runnerLoop = c
-                                                        if (!c) {
+                                                    onToggled: {
+                                                        window.runnerLoop = checked
+                                                        if (!checked) {
                                                             runnerAnimation.stop()
                                                             window.runnerTime = 1.0
                                                         } else {
@@ -4490,9 +5264,9 @@ FloatingWindow {
 
                                                 CapsuleSwitch {
                                                     checked: (modelData.enabled !== undefined) ? modelData.enabled : true
-                                                    onToggled: function(c) {
-                                                        modelData.enabled = c
-                                                        window.updateAnimLeafPending(modelData.leaf, modelData.speed, modelData.bezier, modelData.style, c)
+                                                    onToggled: {
+                                                        modelData.enabled = checked
+                                                        window.updateAnimLeafPending(modelData.leaf, modelData.speed, modelData.bezier, modelData.style, checked)
                                                     }
                                                 }
                                             }
@@ -4628,7 +5402,7 @@ FloatingWindow {
                                 Text { text: "Natural Scrolling (Inverted)"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.natural_scroll
-                                    onToggled: function(c) { window.updateInputBoolPending("natural_scroll", c) }
+                                    onToggled: { window.updateInputBoolPending("natural_scroll", checked) }
                                 }
                             }
 
@@ -4637,7 +5411,7 @@ FloatingWindow {
                                 Text { text: "Tap to Click"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.tap_to_click
-                                    onToggled: function(c) { window.updateInputBoolPending("tap_to_click", c) }
+                                    onToggled: { window.updateInputBoolPending("tap_to_click", checked) }
                                 }
                             }
 
@@ -4646,7 +5420,7 @@ FloatingWindow {
                                 Text { text: "Disable Touchpad While Typing"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.disable_while_typing
-                                    onToggled: function(c) { window.updateInputBoolPending("disable_while_typing", c) }
+                                    onToggled: { window.updateInputBoolPending("disable_while_typing", checked) }
                                 }
                             }
 
@@ -4655,7 +5429,7 @@ FloatingWindow {
                                 Text { text: "Left-Handed Mode (Swap Buttons)"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.left_handed
-                                    onToggled: function(c) { window.updateInputBoolPending("left_handed", c) }
+                                    onToggled: { window.updateInputBoolPending("left_handed", checked) }
                                 }
                             }
 
@@ -4664,7 +5438,7 @@ FloatingWindow {
                                 Text { text: "Numlock Enabled by Default"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; Layout.fillWidth: true }
                                 CapsuleSwitch {
                                     checked: window.liveInput.numlock_by_default
-                                    onToggled: function(c) { window.updateInputBoolPending("numlock_by_default", c) }
+                                    onToggled: { window.updateInputBoolPending("numlock_by_default", checked) }
                                 }
                             }
                         }
@@ -4708,10 +5482,17 @@ FloatingWindow {
                                     RowLayout {
                                         width: parent.width
                                         spacing: 8
-                                        Text {
-                                            text: window.liveSddm.is_silent_sddm ? "✓" : "⚠️"
-                                            color: window.liveSddm.is_silent_sddm ? Theme.accent : Theme.error
-                                            font.pixelSize: 14
+                                        Rectangle {
+                                            width: 20; height: 20; radius: 10
+                                            color: Theme.alpha(window.liveSddm.is_silent_sddm ? Theme.accent : Theme.error, 0.22)
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: window.liveSddm.is_silent_sddm ? "OK" : "!"
+                                                color: window.liveSddm.is_silent_sddm ? Theme.accent : Theme.error
+                                                font.family: "Outfit"
+                                                font.pixelSize: 10
+                                                font.weight: Font.Bold
+                                            }
                                         }
                                         Text {
                                             text: window.liveSddm.is_silent_sddm
@@ -4751,7 +5532,7 @@ FloatingWindow {
 
                                             Text {
                                                 anchors.centerIn: parent
-                                                text: "🔒 Set SilentSDDM as Active Theme"
+                                                text: "Set SilentSDDM as Active Theme"
                                                 color: Theme.on_primary
                                                 font.family: "Outfit"
                                                 font.pixelSize: 11
@@ -4988,9 +5769,34 @@ FloatingWindow {
                 // =============================================================
                 // SECTION 6: KEYBINDINGS MANAGER
                 // =============================================================
-                KeybindsSection {
+                Loader {
+                    id: keybindsSectionLoader
                     anchors.fill: parent
+                    active: (window.activeRootNav === 0 && window.activeSection === 6) || (keybindsSectionLoader.status === Loader.Ready)
                     visible: window.activeSection === 6
+                    source: "KeybindsSection.qml"
+                }
+
+                // =============================================================
+                // SECTION 7: POWER, IDLE & NOTIFICATION RULES
+                // =============================================================
+                Loader {
+                    id: systemIdleSectionLoader
+                    anchors.fill: parent
+                    active: (window.activeRootNav === 0 && window.activeSection === 7) || (systemIdleSectionLoader.status === Loader.Ready)
+                    visible: window.activeSection === 7
+                    source: "SystemIdleSection.qml"
+                }
+
+                // =============================================================
+                // SECTION 8: DEFAULT APPLICATIONS & STARTUP MANAGER
+                // =============================================================
+                Loader {
+                    id: systemAppsSectionLoader
+                    anchors.fill: parent
+                    active: (window.activeRootNav === 0 && window.activeSection === 8) || (systemAppsSectionLoader.status === Loader.Ready)
+                    visible: window.activeSection === 8
+                    source: "SystemAppsSection.qml"
                 }
 
                 } // End of hyprContentArea
@@ -5011,56 +5817,114 @@ FloatingWindow {
                 // =============================================================
                 // ROOT NAV 1: DYNAMIC ISLAND & AUDIO VISUALIZER
                 // =============================================================
-                IslandSection {
+                Loader {
+                    id: islandSectionLoader
+                    anchors.fill: parent
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 1 || _latched
                     visible: window.activeRootNav === 1
+                    source: "IslandSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 2: DESKTOP WIDGETS & LIVE DRAG/DROP CANVAS
                 // =============================================================
-                WidgetsSection {
-                    id: widgetsSection
+                Loader {
+                    id: widgetsSectionLoader
+                    anchors.fill: parent
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 2 || _latched
                     visible: window.activeRootNav === 2
+                    source: "WidgetsSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 3: LIVE WEATHER & GENERATIVE ATMOSPHERE (STANDALONE)
                 // =============================================================
-                WeatherSection {
+                Loader {
+                    id: weatherSectionLoader
                     anchors.fill: parent
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 3 || _latched
                     visible: window.activeRootNav === 3
+                    source: "WeatherSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 4: LOCKSCREEN & LIVE CANVAS (The WYSIWYG Editor!)
                 // =============================================================
-                LockscreenSection {
-                    id: lockscreenSection
+                Loader {
+                    id: lockscreenSectionLoader
+                    anchors.fill: parent
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 4 || _latched
                     visible: window.activeRootNav === 4
+                    source: "LockscreenSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 5: APPLICATION DOCK STUDIO
                 // =============================================================
-                DockSection {
-                    id: dockSection
+                Loader {
+                    id: dockSectionLoader
+                    anchors.fill: parent
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 5 || _latched
                     visible: window.activeRootNav === 5
+                    source: "DockSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 6: TOP BAR STUDIO
                 // =============================================================
-                BarSection {
-                    id: barSection
+                Loader {
+                    id: barSectionLoader
+                    anchors.fill: parent
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 6 || _latched
                     visible: window.activeRootNav === 6
+                    source: "BarSection.qml"
                 }
 
                 // =============================================================
                 // ROOT NAV 7: UPDATES & RELEASES STUDIO
                 // =============================================================
-                UpdateSection {
-                    id: updateSection
+                Loader {
+                    id: updateSectionLoader
+                    anchors.fill: parent
+                    active: window.activeRootNav === 7 || (updateSectionLoader.status === Loader.Ready)
                     visible: window.activeRootNav === 7
+                    source: "UpdateSection.qml"
+                }
+
+                // =============================================================
+                // ROOT NAV 8: PLUGINS & EXTENSIONS STUDIO
+                // =============================================================
+                Loader {
+                    id: pluginsSectionLoader
+                    anchors.fill: parent
+                    active: window.activeRootNav === 8 || (pluginsSectionLoader.status === Loader.Ready)
+                    visible: window.activeRootNav === 8
+                    source: "PluginsSection.qml"
+                }
+
+                // =============================================================
+                // ROOT NAV 9: FASTFETCH STUDIO
+                // =============================================================
+                Loader {
+                    id: fastfetchSectionLoader
+                    anchors.fill: parent
+                    property bool _latched: false
+                    onLoaded: _latched = true
+                    active: window.activeRootNav === 9 || _latched
+                    visible: window.activeRootNav === 9
+                    source: "FastfetchSection.qml"
                 }
             }
         }

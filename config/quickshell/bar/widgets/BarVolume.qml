@@ -35,27 +35,24 @@ Pill {
         Behavior on color { ColorAnimation { duration: 140 } }
     }
 
-    // Mini Volume Level Bar
+    // Futuristic Micro Volume Gauge
     Rectangle {
         visible: rootPill.showBar
-        width: 28
-        height: 3.5
-        radius: 1.75
-        color: Theme.alpha(Theme.foreground, 0.15)
+        width: 32
+        height: 4
+        radius: 2
+        color: Theme.alpha(Theme.foreground, 0.14)
         Layout.alignment: Qt.AlignVCenter
 
         Rectangle {
             width: parent.width * Math.max(0.0, Math.min(1.0, rootPill.vol))
             height: parent.height
-            radius: 1.75
-            color: rootPill.isMuted ? Theme.error : Theme.accent
-        }
-    }
-
-    onWheelScrolled: function(wheel) {
-        if (typeof bar !== "undefined" && bar) {
-            var delta = wheel.angleDelta.y > 0 ? rootPill.scrollStep : -rootPill.scrollStep
-            bar.setVolume(bar.volume + delta)
+            radius: 2
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: rootPill.isMuted ? Theme.error : Theme.mix(Theme.accent, Theme.surface, 0.25) }
+                GradientStop { position: 1.0; color: rootPill.isMuted ? Theme.error : Theme.accent }
+            }
         }
     }
 

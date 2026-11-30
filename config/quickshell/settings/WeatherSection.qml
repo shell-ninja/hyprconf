@@ -55,13 +55,23 @@ Item {
 
     property bool isFetching: false
     property bool pendingSaveToast: false
-    property string simulatedCategoryOverride: ""
+    property string simulatedCategoryOverride: Quickshell.env("QS_WEATHER_SIM") || ""
     property string activeAnimCategory: {
         if (simulatedCategoryOverride.length > 0) return simulatedCategoryOverride
         return (weatherData && weatherData.weather_category) ? weatherData.weather_category : "sunny"
     }
 
     // Process to query weather.py
+    property int _offlineRetries: 0
+    Timer {
+        id: weatherRetryTimer
+        interval: 4500
+        repeat: false
+        onTriggered: {
+            if (weatherRoot.visible && !weatherProc.running) weatherRoot.refreshWeather(false)
+        }
+    }
+
     Process {
         id: weatherProc
         command: ["python3", window.homeDir + "/.hyprconf/hypr/scripts/py/weather.py", "--json"]
@@ -71,14 +81,21 @@ Item {
                     try {
                         var parsed = JSON.parse(text.trim())
                         weatherRoot.weatherData = parsed
-                        if (parsed.city !== undefined && parsed.city.length > 0) {
+                        if (parsed.city !== undefined && parsed.city.length > 0 && parsed.city.toLowerCase() !== "offline") {
                             window.liveWeatherCity = parsed.city
-                            if (window.config.modules) window.config.modules.weather_city = parsed.city
+                            if (window.lockscreenLoaded && window.config && window.config.modules) window.config.modules.weather_city = parsed.city
+                            if (!cityInput.activeFocus) cityInput.text = parsed.city
                         }
-                        if (parsed.country !== undefined && parsed.country.length > 0) {
+                        if (parsed.country !== undefined && parsed.country.length > 0 && parsed.country.toLowerCase() !== "offline") {
                             window.liveWeatherCountry = parsed.country
-                            if (window.config.modules) window.config.modules.weather_country = parsed.country
-                            if (countryInput.text.trim().length === 0) countryInput.text = parsed.country
+                            if (window.lockscreenLoaded && window.config && window.config.modules) window.config.modules.weather_country = parsed.country
+                            if (!countryInput.activeFocus) countryInput.text = parsed.country
+                        }
+                        if (parsed.offline === true && parsed.configured && weatherRoot._offlineRetries < 6) {
+                            weatherRoot._offlineRetries += 1
+                            weatherRetryTimer.restart()
+                        } else if (!parsed.offline) {
+                            weatherRoot._offlineRetries = 0
                         }
                         if (weatherRoot.pendingSaveToast) {
                             weatherRoot.pendingSaveToast = false
@@ -148,27 +165,15 @@ Item {
         weatherProc.running = true
     }
 
-    // ── Master Simulation Ticker (20s loop) ──────────────────────────────────
-    property real animTick: 0
-    NumberAnimation on animTick {
-        from: 0
-        to: 360
-        duration: 20000
-        loops: Animation.Infinite
-        running: true
-    }
-
     // ═════════════════════════════════════════════════════════════════════════
-    // ── WINDOW GLASS PERSPECTIVE WEATHER SIMULATOR (PURE QML) ────────────────
+    // ── FUTURISTIC PROCEDURAL ATMOSPHERE ENGINE (CANVAS BACKDROP + WINDOW GLASS)
     // ═════════════════════════════════════════════════════════════════════════
     Item {
         id: windowGlassViewport
         anchors.fill: parent
         clip: true
 
-        // ─────────────────────────────────────────────────────────────────────
-        // LAYER 1: OUTSIDE SKY & ATMOSPHERE (SEEN THROUGH THE WINDOW)
-        // ─────────────────────────────────────────────────────────────────────
+        // Ambient Sky Gradient Backdrop
         Rectangle {
             id: outdoorSky
             anchors.fill: parent
@@ -178,607 +183,63 @@ Item {
                     position: 0.0
                     color: {
                         var cat = weatherRoot.activeAnimCategory
-                        if (cat === "rain" || cat === "thunder") return "#070b13"
-                        if (cat === "snow") return "#0a1320"
+                        if (cat === "rain" || cat === "thunder") return "#060b14"
+                        if (cat === "snow") return "#091322"
                         if (cat === "sunny" || cat === "clear") {
-                            return (weatherRoot.weatherData && !weatherRoot.weatherData.is_day) ? "#050810" : "#0d2038"
+                            return (weatherRoot.weatherData && !weatherRoot.weatherData.is_day) ? "#050811" : "#0b1a2e"
                         }
-                        if (cat === "cloudy") return "#0b1018"
-                        if (cat === "fog") return "#0e141d"
+                        if (cat === "cloudy") return "#0a1019"
+                        if (cat === "fog") return "#0d131d"
                         return Theme.background
                     }
-                    Behavior on color { ColorAnimation { duration: 800 } }
+                    Behavior on color { ColorAnimation { duration: 700 } }
                 }
                 GradientStop {
                     position: 0.60
                     color: {
                         var cat = weatherRoot.activeAnimCategory
-                        if (cat === "rain" || cat === "thunder") return "#0e1724"
-                        if (cat === "snow") return "#132135"
+                        if (cat === "rain" || cat === "thunder") return "#0b1422"
+                        if (cat === "snow") return "#101e30"
                         if (cat === "sunny" || cat === "clear") {
-                            return (weatherRoot.weatherData && !weatherRoot.weatherData.is_day) ? "#0d1422" : "#173152"
+                            return (weatherRoot.weatherData && !weatherRoot.weatherData.is_day) ? "#0a101d" : "#12263f"
                         }
-                        if (cat === "cloudy") return "#131b26"
-                        if (cat === "fog") return "#161e29"
+                        if (cat === "cloudy") return "#101722"
+                        if (cat === "fog") return "#131b26"
                         return Theme.background
                     }
-                    Behavior on color { ColorAnimation { duration: 800 } }
+                    Behavior on color { ColorAnimation { duration: 700 } }
                 }
                 GradientStop {
                     position: 1.0
-                    color: {
-                        var cat = weatherRoot.activeAnimCategory
-                        if (cat === "sunny" && weatherRoot.weatherData && weatherRoot.weatherData.is_day) return "#2c281e"
-                        if (cat === "cloudy") return "#18202c"
-                        return Theme.background
-                    }
-                    Behavior on color { ColorAnimation { duration: 800 } }
+                    color: Theme.alpha(Theme.background, 0.96)
                 }
             }
         }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 1A. OUTDOOR SUNNY: Real Natural Sun in Clear Sky
-        // ─────────────────────────────────────────────────────────────────────
-        Item {
-            id: outdoorSunView
+        // Smooth Procedural Canvas Weather Renderer (Solar Reticle / Aurora / Cloud Ribbons / Storm Lightning / Hex Snow / Fog Waves)
+        WeatherAtmosphere {
             anchors.fill: parent
-            visible: weatherRoot.activeAnimCategory === "sunny" || weatherRoot.activeAnimCategory === "clear"
-            opacity: visible ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 600 } }
-
-            readonly property real sunX: parent.width * 0.86
-            readonly property real sunY: 90
-
-            // Wide Sky Ambient Solar Glow
-            Rectangle {
-                x: outdoorSunView.sunX - width / 2
-                y: outdoorSunView.sunY - height / 2
-                width: 380; height: 380; radius: 190
-                color: Qt.rgba(0.98, 0.74, 0.16, 0.06)
-
-                SequentialAnimation on scale {
-                    loops: Animation.Infinite
-                    running: outdoorSunView.visible
-                    NumberAnimation { from: 0.95; to: 1.05; duration: 4500; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: 1.05; to: 0.95; duration: 4500; easing.type: Easing.InOutSine }
-                }
-            }
-
-            // Warm Outer Corona
-            Rectangle {
-                x: outdoorSunView.sunX - width / 2
-                y: outdoorSunView.sunY - height / 2
-                width: 170; height: 170; radius: 85
-                color: Qt.rgba(0.98, 0.80, 0.22, 0.16)
-
-                SequentialAnimation on scale {
-                    loops: Animation.Infinite
-                    running: outdoorSunView.visible
-                    NumberAnimation { from: 1.04; to: 0.96; duration: 3200; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: 0.96; to: 1.04; duration: 3200; easing.type: Easing.InOutSine }
-                }
-            }
-
-            // Warm Incandescent Sun Disc
-            Rectangle {
-                x: outdoorSunView.sunX - width / 2
-                y: outdoorSunView.sunY - height / 2
-                width: 86; height: 86; radius: 43
-                color: Qt.rgba(1.0, 0.94, 0.70, 0.45)
-            }
-
-            // Brilliant Pure White Core
-            Rectangle {
-                x: outdoorSunView.sunX - width / 2
-                y: outdoorSunView.sunY - height / 2
-                width: 48; height: 48; radius: 24
-                color: "#ffffff"
-            }
-
-            // Natural Sunlight Beam Shining Through Window into the Room
-            Rectangle {
-                x: outdoorSunView.sunX - 160
-                y: outdoorSunView.sunY - 20
-                width: 520
-                height: 700
-                rotation: 38
-                transformOrigin: Item.TopLeft
-                opacity: 0.15
-
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1.0, 0.92, 0.65, 0.45) }
-                    GradientStop { position: 0.4; color: Qt.rgba(1.0, 0.85, 0.50, 0.15) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-
-                SequentialAnimation on opacity {
-                    loops: Animation.Infinite
-                    running: outdoorSunView.visible
-                    NumberAnimation { from: 0.12; to: 0.22; duration: 4200; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: 0.22; to: 0.12; duration: 4200; easing.type: Easing.InOutSine }
-                }
-            }
-
-            // Dust Motes floating in the sunlight inside the room
-            Repeater {
-                model: 24
-                Rectangle {
-                    id: indoorMote
-                    width: 2.0 + (index % 3) * 0.8
-                    height: width; radius: width / 2
-                    color: "#fffbeb"
-                    opacity: 0.25 + (index % 5) * 0.12
-
-                    property real originX: (index * (weatherRoot.width / 22) + 60) % weatherRoot.width
-                    property real speed: 8200 + (index % 8) * 800
-
-                    x: originX + Math.sin(weatherRoot.animTick * 0.03 + index) * 16
-
-                    SequentialAnimation on y {
-                        loops: Animation.Infinite
-                        running: outdoorSunView.visible
-                        NumberAnimation {
-                            from: weatherRoot.height + 20
-                            to: -30
-                            duration: indoorMote.speed
-                            easing.type: Easing.Linear
-                        }
-                    }
-                }
-            }
+            active: weatherRoot.visible && (typeof window === "undefined" || !window || window.activeRootNav === 3)
+            category: weatherRoot.activeAnimCategory
+            weatherCode: (weatherRoot.weatherData && weatherRoot.weatherData.weather_code) ? String(weatherRoot.weatherData.weather_code) : "0"
+            conditionText: (weatherRoot.weatherData && weatherRoot.weatherData.condition) ? String(weatherRoot.weatherData.condition) : ""
+            isDay: weatherRoot.simulatedCategoryOverride === "sunny"
+                ? true
+                : ((weatherRoot.weatherData && weatherRoot.weatherData.is_day !== undefined) ? weatherRoot.weatherData.is_day : true)
+            mode: "backdrop"
         }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 1B. OUTDOOR CLOUDY: Dark Volumetric Rolling Clouds
-        // ─────────────────────────────────────────────────────────────────────
-        Item {
-            id: outdoorCloudView
-            anchors.fill: parent
-            visible: weatherRoot.activeAnimCategory === "cloudy"
-            opacity: visible ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 600 } }
-
-            // Dark Rolling Cloud Layers Across the Sky
-            Repeater {
-                model: [
-                    { yPos: 30, w: 480, h: 120, speed: 44000, op: 0.22, col: "#080c14" },
-                    { yPos: 90, w: 560, h: 140, speed: 34000, op: 0.28, col: "#0c131e" },
-                    { yPos: 150, w: 510, h: 130, speed: 38000, op: 0.20, col: "#090e16" },
-                    { yPos: 220, w: 620, h: 150, speed: 28000, op: 0.25, col: "#0d1420" }
-                ]
-
-                Rectangle {
-                    id: darkCloudBank
-                    width: modelData.w
-                    height: modelData.h
-                    radius: height / 2
-                    y: modelData.yPos
-                    color: modelData.col
-                    opacity: modelData.op
-
-                    // Silver lining edge highlight
-                    border.width: 1.0
-                    border.color: Qt.rgba(0.65, 0.75, 0.88, 0.08)
-
-                    SequentialAnimation on x {
-                        loops: Animation.Infinite
-                        running: outdoorCloudView.visible
-                        NumberAnimation {
-                            from: -darkCloudBank.width
-                            to: weatherRoot.width + 60
-                            duration: modelData.speed
-                            easing.type: Easing.Linear
-                        }
-                    }
-                }
-            }
-        }
-
-        // ─────────────────────────────────────────────────────────────────────
-        // 1C. OUTDOOR RAIN / THUNDER: Distant Rain Falling Outside
-        // ─────────────────────────────────────────────────────────────────────
-        Item {
-            id: outdoorRainView
-            anchors.fill: parent
-            visible: weatherRoot.activeAnimCategory === "rain" || weatherRoot.activeAnimCategory === "thunder"
-            opacity: visible ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 600 } }
-
-            // Distant Rain Streaks outside the window
-            Repeater {
-                model: 40
-                Rectangle {
-                    id: distantRain
-                    width: 0.9
-                    height: 18 + (index % 10) * 2
-                    radius: 0.45
-                    color: Qt.rgba(0.65, 0.78, 0.95, 0.16)
-                    rotation: -14
-
-                    property real startX: (index * (weatherRoot.width / 38)) % weatherRoot.width
-                    property real dropDur: 550 + (index % 8) * 45
-
-                    x: startX
-
-                    SequentialAnimation on y {
-                        loops: Animation.Infinite
-                        running: outdoorRainView.visible
-                        NumberAnimation {
-                            from: -30
-                            to: weatherRoot.height + 20
-                            duration: distantRain.dropDur
-                            easing.type: Easing.Linear
-                        }
-                    }
-                }
-            }
-
-            // Natural Lightning Discharge Flash Outside
-            Rectangle {
-                anchors.fill: parent
-                color: "#e2e8f8"
-                visible: weatherRoot.activeAnimCategory === "thunder"
-                opacity: 0.0
-
-                SequentialAnimation on opacity {
-                    loops: Animation.Infinite
-                    running: weatherRoot.activeAnimCategory === "thunder"
-                    PauseAnimation { duration: 6800 }
-                    NumberAnimation { to: 0.18; duration: 40 }
-                    NumberAnimation { to: 0.04; duration: 50 }
-                    NumberAnimation { to: 0.42; duration: 65 }
-                    NumberAnimation { to: 0.10; duration: 80 }
-                    NumberAnimation { to: 0.24; duration: 45 }
-                    NumberAnimation { to: 0.0; duration: 260; easing.type: Easing.OutQuad }
-                }
-            }
-        }
-
-        // ─────────────────────────────────────────────────────────────────────
-        // 1D. OUTDOOR SNOW: Fluffy Snow Drifting Outside
-        // ─────────────────────────────────────────────────────────────────────
-        Item {
-            id: outdoorSnowView
-            anchors.fill: parent
-            visible: weatherRoot.activeAnimCategory === "snow"
-            opacity: visible ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 600 } }
-
-            Repeater {
-                model: 32
-                Rectangle {
-                    id: outdoorFlake
-                    width: 3.5 + (index % 4)
-                    height: width; radius: width / 2
-                    color: "#ffffff"
-                    opacity: 0.50 + (index % 4) * 0.10
-
-                    property real originX: (index * (weatherRoot.width / 30) + 12) % weatherRoot.width
-                    property real speed: 4200 + (index % 8) * 400
-
-                    x: originX + Math.sin(weatherRoot.animTick * 0.05 + index) * 14
-
-                    SequentialAnimation on y {
-                        loops: Animation.Infinite
-                        running: outdoorSnowView.visible
-                        NumberAnimation {
-                            from: -20
-                            to: weatherRoot.height + 20
-                            duration: outdoorFlake.speed
-                            easing.type: Easing.Linear
-                        }
-                    }
-                }
-            }
-        }
-
-        // ─────────────────────────────────────────────────────────────────────
-        // 1E. OUTDOOR FOG: Heavy Ambient Misty Atmosphere
-        // ─────────────────────────────────────────────────────────────────────
+        // Subtle Architectural Window Glass Reflection Sheen
         Rectangle {
-            anchors.fill: parent
-            visible: weatherRoot.activeAnimCategory === "fog"
-            opacity: visible ? 0.35 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 600 } }
-            color: "#64748b"
-        }
-
-        // ═════════════════════════════════════════════════════════════════════
-        // LAYER 2: THE WINDOW GLASS PANE (FOREGROUND SURFACE)
-        // ═════════════════════════════════════════════════════════════════════
-        Item {
-            id: windowGlassSurface
-            anchors.fill: parent
-
-            // Subtle Architectural Window Frame Bevel Highlight (Outer border)
-            Rectangle {
-                anchors.fill: parent
-                color: "transparent"
-                border.width: 1
-                border.color: Qt.rgba(255, 255, 255, 0.09)
-            }
-
-            // Window Glass Perimeter Dark Vignette (Simulates interior room shadow)
-            Rectangle {
-                anchors.fill: parent
-                color: "transparent"
-                border.width: 18
-                border.color: Qt.rgba(0, 0, 0, 0.18)
-                radius: 12
-            }
-
-            // Subtle Diagonal Specular Glass Reflection Sheen
-            Rectangle {
-                anchors.centerIn: parent
-                width: parent.width * 1.5
-                height: 120
-                rotation: -28
-                opacity: (weatherRoot.activeAnimCategory === "sunny") ? 0.08 : 0.04
-
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.5; color: "#ffffff" }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-
-            // ─────────────────────────────────────────────────────────────────
-            // 2A. REALISTIC RAIN DROPS ON GLASS (CLINGING & TRICKLING WATER)
-            // ─────────────────────────────────────────────────────────────────
-            Item {
-                id: glassRainLayer
-                anchors.fill: parent
-                visible: weatherRoot.activeAnimCategory === "rain" || weatherRoot.activeAnimCategory === "thunder"
-                opacity: visible ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 500 } }
-
-                // 48 Clinging Water Beads Resting on Glass (Realistic 3D Refraction)
-                Repeater {
-                    model: [
-                        { xP: 0.06, yP: 0.12, s: 7 }, { xP: 0.14, yP: 0.28, s: 9 }, { xP: 0.22, yP: 0.08, s: 6 },
-                        { xP: 0.28, yP: 0.42, s: 8 }, { xP: 0.35, yP: 0.18, s: 10 }, { xP: 0.42, yP: 0.65, s: 7 },
-                        { xP: 0.49, yP: 0.24, s: 9 }, { xP: 0.56, yP: 0.78, s: 8 }, { xP: 0.63, yP: 0.15, s: 11 },
-                        { xP: 0.70, yP: 0.52, s: 7 }, { xP: 0.77, yP: 0.33, s: 9 }, { xP: 0.84, yP: 0.70, s: 8 },
-                        { xP: 0.91, yP: 0.18, s: 10 }, { xP: 0.96, yP: 0.45, s: 6 }, { xP: 0.08, yP: 0.60, s: 8 },
-                        { xP: 0.18, yP: 0.82, s: 7 }, { xP: 0.26, yP: 0.72, s: 9 }, { xP: 0.38, yP: 0.88, s: 8 },
-                        { xP: 0.52, yP: 0.48, s: 10 }, { xP: 0.66, yP: 0.85, s: 7 }, { xP: 0.74, yP: 0.12, s: 8 },
-                        { xP: 0.82, yP: 0.58, s: 9 }, { xP: 0.88, yP: 0.82, s: 7 }, { xP: 0.04, yP: 0.38, s: 8 },
-                        { xP: 0.12, yP: 0.48, s: 6 }, { xP: 0.32, yP: 0.30, s: 7 }, { xP: 0.46, yP: 0.10, s: 8 },
-                        { xP: 0.58, yP: 0.36, s: 9 }, { xP: 0.68, yP: 0.70, s: 6 }, { xP: 0.79, yP: 0.88, s: 8 },
-                        { xP: 0.93, yP: 0.62, s: 9 }, { xP: 0.16, yP: 0.70, s: 7 }, { xP: 0.24, yP: 0.55, s: 8 },
-                        { xP: 0.36, yP: 0.76, s: 6 }, { xP: 0.44, yP: 0.84, s: 9 }, { xP: 0.62, yP: 0.42, s: 7 },
-                        { xP: 0.72, yP: 0.26, s: 8 }, { xP: 0.86, yP: 0.38, s: 10 }, { xP: 0.95, yP: 0.78, s: 7 }
-                    ]
-
-                    Item {
-                        x: modelData.xP * weatherRoot.width
-                        y: modelData.yP * weatherRoot.height
-                        width: modelData.s
-                        height: modelData.s * 1.15
-
-                        // Translucent water bead body
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-                            color: Qt.rgba(1.0, 1.0, 1.0, 0.18)
-                            border.width: 0.8
-                            border.color: Qt.rgba(0, 0, 0, 0.32)
-                        }
-
-                        // Upper-left specular glint highlight (Light hitting curved water bead)
-                        Rectangle {
-                            x: parent.width * 0.22
-                            y: parent.height * 0.18
-                            width: Math.max(1.5, parent.width * 0.28)
-                            height: width
-                            radius: width / 2
-                            color: "#ffffff"
-                            opacity: 0.95
-                        }
-
-                        // Lower-right meniscus dark shadow curve
-                        Rectangle {
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            anchors.margins: 1
-                            width: parent.width * 0.50
-                            height: parent.height * 0.35
-                            radius: width / 2
-                            color: Qt.rgba(0, 0, 0, 0.42)
-                        }
-                    }
-                }
-
-                // 8 Trickling Water Droplets Running Down the Glass Pane with Gravity
-                Repeater {
-                    model: [
-                        { xP: 0.11, dur: 4200, delay: 0, s: 8 },
-                        { xP: 0.23, dur: 5100, delay: 1400, s: 9 },
-                        { xP: 0.37, dur: 4600, delay: 600, s: 10 },
-                        { xP: 0.53, dur: 5800, delay: 2200, s: 8 },
-                        { xP: 0.67, dur: 4800, delay: 1100, s: 11 },
-                        { xP: 0.78, dur: 5400, delay: 1800, s: 9 },
-                        { xP: 0.87, dur: 4300, delay: 300, s: 8 },
-                        { xP: 0.94, dur: 5200, delay: 2600, s: 10 }
-                    ]
-
-                    Item {
-                        id: trickleBead
-                        x: modelData.xP * weatherRoot.width
-                        width: modelData.s
-                        height: modelData.s * 1.3
-
-                        // Trailing vertical wet streak left behind on the glass
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.top
-                            width: 1.4
-                            height: 60
-                            color: Qt.rgba(1.0, 1.0, 1.0, 0.20)
-
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: "transparent" }
-                                GradientStop { position: 1.0; color: Qt.rgba(1.0, 1.0, 1.0, 0.22) }
-                            }
-                        }
-
-                        // Water drop body
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-                            color: Qt.rgba(1.0, 1.0, 1.0, 0.22)
-                            border.width: 0.8
-                            border.color: Qt.rgba(0, 0, 0, 0.35)
-                        }
-
-                        // Specular glint
-                        Rectangle {
-                            x: parent.width * 0.22
-                            y: parent.height * 0.16
-                            width: parent.width * 0.32
-                            height: width; radius: width / 2
-                            color: "#ffffff"
-                        }
-
-                        // Gravity trickling motion down the glass surface
-                        SequentialAnimation on y {
-                            loops: Animation.Infinite
-                            running: glassRainLayer.visible
-                            PauseAnimation { duration: modelData.delay }
-                            // Step 1: trickle down
-                            NumberAnimation { from: -40; to: weatherRoot.height * 0.25; duration: modelData.dur * 0.25; easing.type: Easing.InQuad }
-                            // Pause momentarily (surface tension)
-                            PauseAnimation { duration: 400 }
-                            // Step 2: gather mass & run down faster
-                            NumberAnimation { to: weatherRoot.height * 0.60; duration: modelData.dur * 0.35; easing.type: Easing.InOutQuad }
-                            PauseAnimation { duration: 250 }
-                            // Step 3: rush to the bottom frame
-                            NumberAnimation { to: weatherRoot.height + 40; duration: modelData.dur * 0.40; easing.type: Easing.InQuad }
-                            PauseAnimation { duration: 800 }
-                        }
-                    }
-                }
-            }
-
-            // ─────────────────────────────────────────────────────────────────
-            // 2B. REALISTIC SNOW & FROST HAZING ON GLASS
-            // ─────────────────────────────────────────────────────────────────
-            Item {
-                id: glassSnowLayer
-                anchors.fill: parent
-                visible: weatherRoot.activeAnimCategory === "snow"
-                opacity: visible ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 600 } }
-
-                // Frost Condensation Hazing over the Window Glass
-                Rectangle {
-                    anchors.fill: parent
-                    color: Qt.rgba(0.80, 0.90, 1.0, 0.12)
-                }
-
-                // Frost Vignette in the 4 Corners of the Window Frame
-                Rectangle {
-                    anchors.left: parent.left; anchors.top: parent.top
-                    width: 200; height: 160
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(0.85, 0.93, 1.0, 0.22) }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-                }
-                Rectangle {
-                    anchors.right: parent.right; anchors.top: parent.top
-                    width: 200; height: 160
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 1.0; color: Qt.rgba(0.85, 0.93, 1.0, 0.22) }
-                    }
-                }
-                Rectangle {
-                    anchors.left: parent.left; anchors.bottom: parent.bottom
-                    width: 220; height: 140
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 1.0; color: Qt.rgba(0.85, 0.93, 1.0, 0.25) }
-                    }
-                }
-                Rectangle {
-                    anchors.right: parent.right; anchors.bottom: parent.bottom
-                    width: 220; height: 140
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 1.0; color: Qt.rgba(0.85, 0.93, 1.0, 0.25) }
-                    }
-                }
-
-                // Soft Snowflakes Sticking and Slowly Melting on the Cold Glass
-                Repeater {
-                    model: 16
-                    Rectangle {
-                        id: stuckFlake
-                        x: (index * (weatherRoot.width / 15) + 30) % (weatherRoot.width - 50)
-                        width: 8 + (index % 4) * 3
-                        height: width
-                        radius: width / 2
-                        color: "#ffffff"
-
-                        property real baseFadeDur: 4200 + (index % 5) * 600
-
-                        SequentialAnimation on opacity {
-                            loops: Animation.Infinite
-                            running: glassSnowLayer.visible
-                            PauseAnimation { duration: index * 450 }
-                            NumberAnimation { from: 0.0; to: 0.75; duration: 400 }
-                            PauseAnimation { duration: 1800 }
-                            // Melting on glass
-                            NumberAnimation { from: 0.75; to: 0.0; duration: stuckFlake.baseFadeDur * 0.4 }
-                            PauseAnimation { duration: 1200 }
-                        }
-
-                        SequentialAnimation on y {
-                            loops: Animation.Infinite
-                            running: glassSnowLayer.visible
-                            PauseAnimation { duration: index * 450 }
-                            NumberAnimation {
-                                from: 40 + (index * 42) % (weatherRoot.height - 180)
-                                to: 40 + (index * 42) % (weatherRoot.height - 180) + 12
-                                duration: stuckFlake.baseFadeDur
-                                easing.type: Easing.InQuad
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ─────────────────────────────────────────────────────────────────
-            // 2C. REALISTIC FOG / STEAM CONDENSATION ON GLASS
-            // ─────────────────────────────────────────────────────────────────
-            Item {
-                id: glassFogLayer
-                anchors.fill: parent
-                visible: weatherRoot.activeAnimCategory === "fog"
-                opacity: visible ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 600 } }
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: Qt.rgba(0.72, 0.78, 0.88, 0.28)
-                }
-
-                // Breathing condensation vapor wave
-                Rectangle {
-                    anchors.fill: parent
-                    color: Qt.rgba(1.0, 1.0, 1.0, 0.12)
-
-                    SequentialAnimation on opacity {
-                        loops: Animation.Infinite
-                        running: glassFogLayer.visible
-                        NumberAnimation { from: 0.08; to: 0.18; duration: 4800; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 0.18; to: 0.08; duration: 4800; easing.type: Easing.InOutSine }
-                    }
-                }
+            anchors.centerIn: parent
+            width: parent.width * 1.4
+            height: 110
+            rotation: -26
+            opacity: (weatherRoot.activeAnimCategory === "sunny") ? 0.05 : 0.025
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: "#ffffff" }
+                GradientStop { position: 1.0; color: "transparent" }
             }
         }
     }
@@ -821,10 +282,10 @@ Item {
                 width: parent.width
                 implicitHeight: card1Col.implicitHeight + 36
                 height: implicitHeight
-                radius: 16
-                color: Theme.alpha(Theme.surface, 0.68)
+                radius: 14
+                color: Theme.alpha(Theme.surface, 0.46)
                 border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.24)
+                border.color: Theme.alpha(Theme.foreground, 0.08)
 
                 Column {
                     id: card1Col
@@ -873,23 +334,25 @@ Item {
                         // Fetch / Refresh Button
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 140
-                            height: 36
-                            radius: 18
-                            color: Theme.accent
-                            opacity: weatherRoot.isFetching ? 0.75 : (fetchMouse.containsMouse ? 0.90 : 1.0)
-                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                            width: 136
+                            height: 32
+                            radius: 9
+                            color: fetchMouse.containsMouse ? Theme.alpha(Theme.accent, 0.24) : Theme.alpha(Theme.accent, 0.14)
+                            border.width: 1
+                            border.color: Theme.accent
+                            opacity: weatherRoot.isFetching ? 0.75 : 1.0
+                            Behavior on color { ColorAnimation { duration: 150 } }
 
                             Row {
                                 anchors.centerIn: parent
-                                spacing: 8
+                                spacing: 7
 
                                 Image {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 14
-                                    height: 14
+                                    width: 13
+                                    height: 13
                                     source: window.refreshSvg
-                                    sourceSize: Qt.size(28, 28)
+                                    sourceSize: Qt.size(26, 26)
 
                                     NumberAnimation on rotation {
                                         running: weatherRoot.isFetching
@@ -902,7 +365,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: weatherRoot.isFetching ? "Saving..." : "Apply & Fetch"
-                                    color: Theme.on_primary
+                                    color: Theme.accent
                                     font.family: "Outfit"
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
@@ -1091,13 +554,13 @@ Item {
                             ]
 
                             Rectangle {
-                                height: 26
-                                width: cityPillTxt.implicitWidth + 18
-                                radius: 13
+                                height: 24
+                                width: cityPillTxt.implicitWidth + 16
+                                radius: 8
                                 readonly property bool isSelected: cityInput.text === modelData.city
-                                color: isSelected ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.surface, 0.65)
+                                color: isSelected ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                                 border.width: 1
-                                border.color: isSelected ? Theme.accent : Theme.alpha(Theme.accent, 0.22)
+                                border.color: isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
 
                                 Text {
                                     id: cityPillTxt
@@ -1136,32 +599,32 @@ Item {
 
                         Repeater {
                             model: [
-                                { label: "⚡ Auto (Live)", cat: "" },
-                                { label: "☀️ Clear Sun", cat: "sunny" },
-                                { label: "🌧️ Rain on Glass", cat: "rain" },
-                                { label: "⛈️ Thunderstorm", cat: "thunder" },
-                                { label: "❄️ Snow & Frost", cat: "snow" },
-                                { label: "☁️ Dark Clouds", cat: "cloudy" },
-                                { label: "🌫️ Glass Fog", cat: "fog" }
+                                { label: "Auto (Live)", cat: "" },
+                                { label: "Clear Sun", cat: "sunny" },
+                                { label: "Rain on Glass", cat: "rain" },
+                                { label: "Thunderstorm", cat: "thunder" },
+                                { label: "Snow & Frost", cat: "snow" },
+                                { label: "Dark Clouds", cat: "cloudy" },
+                                { label: "Glass Fog", cat: "fog" }
                             ]
 
                             Rectangle {
-                                height: 26
-                                width: simPillTxt.implicitWidth + 18
-                                radius: 13
+                                height: 24
+                                width: simPillTxt.implicitWidth + 16
+                                radius: 8
                                 readonly property bool isSelected: {
                                     if (modelData.cat === "") return weatherRoot.simulatedCategoryOverride === ""
                                     return weatherRoot.activeAnimCategory === modelData.cat
                                 }
-                                color: isSelected ? Theme.accent : Theme.alpha(Theme.surface, 0.50)
+                                color: isSelected ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                                 border.width: 1
-                                border.color: isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                                border.color: isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
 
                                 Text {
                                     id: simPillTxt
                                     anchors.centerIn: parent
                                     text: modelData.label
-                                    color: parent.isSelected ? Theme.on_primary : Theme.foreground
+                                    color: parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                     font.family: "Outfit"
                                     font.pixelSize: 10
                                     font.weight: parent.isSelected ? Font.DemiBold : Font.Normal
@@ -1187,10 +650,10 @@ Item {
                 width: parent.width
                 implicitHeight: card2Col.implicitHeight + 36
                 height: implicitHeight
-                radius: 16
-                color: Theme.alpha(Theme.surface, 0.68)
+                radius: 14
+                color: Theme.alpha(Theme.surface, 0.46)
                 border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.24)
+                border.color: Theme.alpha(Theme.foreground, 0.08)
 
                 Column {
                     id: card2Col
@@ -1304,9 +767,9 @@ Item {
 
                             // Location Name
                             Text {
-                                text: (weatherRoot.weatherData && weatherRoot.weatherData.location.length > 0 && weatherRoot.weatherData.configured)
+                                text: (weatherRoot.weatherData && weatherRoot.weatherData.location && weatherRoot.weatherData.location.length > 0 && weatherRoot.weatherData.configured && weatherRoot.weatherData.location.toLowerCase() !== "offline")
                                     ? weatherRoot.weatherData.location
-                                    : (cityInput.text.length > 0 ? (cityInput.text + ", " + countryInput.text) : "Location Not Configured")
+                                    : (cityInput.text.length > 0 ? (cityInput.text + (countryInput.text.length > 0 ? (", " + countryInput.text) : "")) : "Location Not Configured")
                                 color: Theme.foreground
                                 font.family: "Outfit"
                                 font.pixelSize: 17
@@ -1388,10 +851,10 @@ Item {
                 width: parent.width
                 implicitHeight: 200
                 height: implicitHeight
-                radius: 16
-                color: Theme.alpha(Theme.surface, 0.68)
+                radius: 14
+                color: Theme.alpha(Theme.surface, 0.46)
                 border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.24)
+                border.color: Theme.alpha(Theme.foreground, 0.08)
                 clip: true
 
                 Column {
@@ -1620,9 +1083,9 @@ Item {
                     width: (parent.width - 14) / 2
                     height: 80
                     radius: 14
-                    color: Theme.alpha(Theme.surface, 0.65)
+                    color: Theme.alpha(Theme.surface, 0.46)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.22)
+                    border.color: Theme.alpha(Theme.foreground, 0.08)
 
                     Row {
                         anchors.fill: parent
@@ -1663,9 +1126,9 @@ Item {
                     width: (parent.width - 14) / 2
                     height: 80
                     radius: 14
-                    color: Theme.alpha(Theme.surface, 0.65)
+                    color: Theme.alpha(Theme.surface, 0.46)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.22)
+                    border.color: Theme.alpha(Theme.foreground, 0.08)
 
                     Row {
                         anchors.fill: parent
@@ -1706,9 +1169,9 @@ Item {
                     width: (parent.width - 14) / 2
                     height: 80
                     radius: 14
-                    color: Theme.alpha(Theme.surface, 0.65)
+                    color: Theme.alpha(Theme.surface, 0.46)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.22)
+                    border.color: Theme.alpha(Theme.foreground, 0.08)
 
                     Row {
                         anchors.fill: parent
@@ -1749,9 +1212,9 @@ Item {
                     width: (parent.width - 14) / 2
                     height: 80
                     radius: 14
-                    color: Theme.alpha(Theme.surface, 0.65)
+                    color: Theme.alpha(Theme.surface, 0.46)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.22)
+                    border.color: Theme.alpha(Theme.foreground, 0.08)
 
                     Row {
                         anchors.fill: parent

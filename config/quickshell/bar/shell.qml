@@ -1,15 +1,57 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import Quickshell.Services.Polkit
 import QtQuick
 import "./dock_mod" as DockMod
 import "./widgets_mod" as WidgetsMod
 import "./island_mod" as IslandMod
+import "./effects_mod" as Effects
 
 ShellRoot {
     DockMod.DockLayer {}
     WidgetsMod.DesktopWidgetsLayer {}
+    Effects.WindowSpotlightLayer {}
     IslandMod.WallpaperFx {}
+
+    // Native Polkit Agent parity for Top Bar mode
+    PolkitAgent {
+        id: barPolkitAgent
+        onAuthenticationRequestStarted: {
+            polkitOverlay.polkitOpen = true
+            barPolkitView.focusInput()
+        }
+        onIsActiveChanged: {
+            if (!isActive) polkitOverlay.polkitOpen = false
+        }
+    }
+
+    PanelWindow {
+        id: polkitOverlay
+        property bool polkitOpen: false
+        visible: polkitOpen || barPolkitAgent.isActive
+        screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+        anchors {
+            top: false
+            bottom: false
+            left: false
+            right: false
+        }
+        implicitWidth: 520
+        implicitHeight: 370
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "bar-polkit"
+        WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        IslandMod.PolkitView {
+            id: barPolkitView
+            anchors.fill: parent
+            active: polkitOverlay.visible
+            flow: barPolkitAgent.flow
+            onCloseRequested: polkitOverlay.polkitOpen = false
+        }
+    }
 
     Process {
         id: pkgNotifyOnceProc
@@ -70,20 +112,20 @@ ShellRoot {
             Reserve {
                 screen: scope.modelData
                 side: "left"
-                zone: (mainBar.capsuleStyle === "glass") ? mainBar.frameThickness : 12
-                visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
+                zone: mainBar.frameThickness
+                visible: mainBar.hasScreenFrame
             }
             Reserve {
                 screen: scope.modelData
                 side: "right"
-                zone: (mainBar.capsuleStyle === "glass") ? mainBar.frameThickness : 12
-                visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
+                zone: mainBar.frameThickness
+                visible: mainBar.hasScreenFrame
             }
             Reserve {
                 screen: scope.modelData
                 side: "bottom"
-                zone: (mainBar.capsuleStyle === "glass") ? mainBar.frameThickness : 12
-                visible: (mainBar.capsuleStyle === "glass") || mainBar.enableScreenFrame
+                zone: mainBar.frameThickness
+                visible: mainBar.hasScreenFrame
             }
         }
     }

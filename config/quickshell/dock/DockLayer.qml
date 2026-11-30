@@ -122,27 +122,18 @@ Scope {
         onFileChanged: reload()
     }
 
-    // ── SAVE DOCK CONFIG ─────────────────────────────────────────────────────
-    Process {
-        id: configWriter
-        onExited: {
-            root.updateDockItems()
-        }
-    }
-
+    // ── SAVE DOCK CONFIG (ATOMIC, NO INJECTION) ──────────────────────────────
     function saveDockConfig(newConfig) {
         root.config = newConfig
         var jsonStr = JSON.stringify(newConfig, null, 2)
-        var pyScript = "import json, os\nfor p in [os.path.expanduser('~/.local/share/hyprconf/dock.json'), os.path.expanduser('~/.hyprconf/quickshell/dock/dock.json')]:\n    try:\n        os.makedirs(os.path.dirname(p), exist_ok=True)\n        with open(p, 'w', encoding='utf-8') as f: f.write('''" + jsonStr + "''')\n    except Exception as e: print(e)\n"
-        configWriter.command = ["python3", "-c", pyScript]
-        configWriter.running = true
+        var pyScript = "import os, sys\np_user = os.path.expanduser(sys.argv[1])\np_fallback = os.path.expanduser(sys.argv[2])\ntarget = p_fallback if (not os.path.exists(p_user) and not os.path.islink(p_fallback) and os.path.exists(p_fallback)) else p_user\nos.makedirs(os.path.dirname(target), exist_ok=True)\ntmp = target + '.tmp'\nwith open(tmp, 'w', encoding='utf-8') as f: f.write(sys.argv[3])\nos.replace(tmp, target)\n"
+        Quickshell.execDetached(["python3", "-c", pyScript, "~/.local/share/hyprconf/dock.json", "~/.hyprconf/quickshell/dock/dock.json", jsonStr])
+        root.updateDockItems()
     }
 
     // ── IPC HANDLER FOR REMOTE RELOAD / TOGGLE ──────────────────────────────
     IpcHandler {
         target: "dock"
-        property int activeWs: root.activeWorkspaceId
-        property int wsWinCount: root.currentWsWindowCount
 
         function reloadConfig() {
             configFileView.reload()
@@ -169,35 +160,26 @@ Scope {
     }
 
     // ── LAUNCH DETACHED APPLICATION ─────────────────────────────────────────
-    Process {
-        id: appLauncherProc
-    }
-
     function launchApp(appId, execCmd) {
-        appLauncherProc.command = [homeDir + "/.hyprconf/hypr/scripts/sh/launch-app.sh", appId || "", execCmd || ""]
-        appLauncherProc.running = true
+        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/launch-app.sh", appId || "", execCmd || ""])
     }
 
     // ── TOGGLE QUICK APP LAUNCHER ───────────────────────────────────────────
-    Process {
-        id: qsLauncherProc
-        command: [homeDir + "/.hyprconf/hypr/scripts/sh/qs-launcher.sh"]
-    }
-
     function openLauncher() {
-        qsLauncherProc.running = true
+        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/qs-launcher.sh"])
     }
 
     // ── MATCH HYPRLAND TOPLEVEL TO INSTALLED APPS ───────────────────────────
     function findAppForClass(cls, title) {
         if (!cls) return null
-        var clsLower = cls.toLowerCase()
+        var clsLower = cls.toLowerCase().trim()
+        if (clsLower.length === 0) return null
 
         // 1. Exact desktop file match
         for (var i = 0; i < root.allApps.length; i++) {
             var a = root.allApps[i]
             var baseId = (a.id || "").toLowerCase().replace(".desktop", "")
-            if (baseId === clsLower) return a
+            if (baseId.length > 0 && baseId === clsLower) return a
         }
 
         // 2. Icon name match
@@ -211,14 +193,14 @@ Scope {
             var a = root.allApps[i]
             var ex = (a.exec || "").trim().split(/\s+/)[0].toLowerCase()
             var exBase = ex.split("/").pop()
-            if (exBase === clsLower) return a
+            if (exBase.length > 0 && exBase === clsLower) return a
         }
 
         // 4. Substring in id or exec
         for (var i = 0; i < root.allApps.length; i++) {
             var a = root.allApps[i]
             var baseId = (a.id || "").toLowerCase().replace(".desktop", "")
-            if (clsLower.indexOf(baseId) !== -1 || baseId.indexOf(clsLower) !== -1) return a
+            if (baseId.length > 0 && (clsLower.indexOf(baseId) !== -1 || baseId.indexOf(clsLower) !== -1)) return a
         }
 
         return null
@@ -309,14 +291,17 @@ Scope {
                 var isMatch = false
 
                 for (var m = 0; m < matches.length; m++) {
-                    var mat = matches[m].toLowerCase()
-                    if (mat.length > 0 && (clsLower.indexOf(mat) !== -1 || initLower.indexOf(mat) !== -1 || mat.indexOf(clsLower) !== -1)) {
+                    var mat = (matches[m] || "").toLowerCase().trim()
+                    if (mat.length > 0 && (
+                        (clsLower.length > 0 && (clsLower.indexOf(mat) !== -1 || mat.indexOf(clsLower) !== -1)) ||
+                        (initLower.length > 0 && (initLower.indexOf(mat) !== -1 || mat.indexOf(initLower) !== -1))
+                    )) {
                         isMatch = true
                         break
                     }
                 }
 
-                if (!isMatch && item.name && clsLower.indexOf(item.name.toLowerCase()) !== -1) {
+                if (!isMatch && item.name && clsLower.length > 0 && clsLower.indexOf(item.name.toLowerCase()) !== -1) {
                     isMatch = true
                 }
 
@@ -361,10 +346,21 @@ Scope {
             uItems.push(unpinnedMap[k])
         }
 
-        root.pinnedItems = pItems
-        root.unpinnedItems = uItems
+        var pSnap = JSON.stringify(pItems)
+        var uSnap = JSON.stringify(uItems)
+        if (pSnap !== root._lastPinnedSnap) {
+            root._lastPinnedSnap = pSnap
+            root.pinnedItems = pItems
+        }
+        if (uSnap !== root._lastUnpinnedSnap) {
+            root._lastUnpinnedSnap = uSnap
+            root.unpinnedItems = uItems
+        }
         root.currentWsWindowCount = wsWinCount
     }
+
+    property string _lastPinnedSnap: ""
+    property string _lastUnpinnedSnap: ""
 
     // ── PIN / UNPIN TOGGLE ──────────────────────────────────────────────────
     function togglePinApp(itemData) {
@@ -372,25 +368,37 @@ Scope {
         var pinnedList = [].concat(root.config.pinned_apps || [])
 
         if (itemData.isPinned) {
-            // Remove pin
+            // Remove pin safely even when id is empty
             pinnedList = pinnedList.filter(function(p) {
-                return (p.id !== itemData.id && p.name !== itemData.name)
+                var idMatch = (itemData.id && itemData.id.length > 0 && p.id === itemData.id)
+                var nameMatch = (itemData.name && itemData.name.length > 0 && p.name === itemData.name)
+                return !(idMatch || nameMatch)
             })
         } else {
-            // Add pin
+            // Add pin with safe null guards
+            var safeName = itemData.name || "App"
+            var safeId = itemData.id || (safeName.toLowerCase() + ".desktop")
+            var safeExec = itemData.exec || safeName.toLowerCase()
             var newPin = {
-                id: itemData.id || (itemData.name.toLowerCase() + ".desktop"),
-                name: itemData.name || "App",
-                exec: itemData.exec || itemData.name.toLowerCase(),
-                icon: itemData.icon || itemData.name.toLowerCase(),
+                id: safeId,
+                name: safeName,
+                exec: safeExec,
+                icon: itemData.icon || safeName.toLowerCase(),
                 icon_path: itemData.icon_path || "",
-                match: itemData.match || [itemData.id.replace(".desktop", ""), itemData.exec.split(" ")[0]]
+                match: itemData.match || [safeId.replace(".desktop", ""), safeExec.split(" ")[0]]
             }
             pinnedList.push(newPin)
         }
 
         var newCfg = Object.assign({}, root.config, { pinned_apps: pinnedList })
         root.saveDockConfig(newCfg)
+    }
+
+    Timer {
+        id: dockSyncCoalesce
+        interval: 20
+        repeat: false
+        onTriggered: root.updateDockItems()
     }
 
     // ── HYPRLAND CONNECTIONS & REAL-TIME TOPLEVEL TRACKING ───────────────────
@@ -420,21 +428,21 @@ Scope {
             Hyprland.refreshToplevels()
             Hyprland.refreshWorkspaces()
             Hyprland.refreshMonitors()
-            root.updateDockItems()
+            dockSyncCoalesce.restart()
         }
         function onFocusedWorkspaceChanged() {
             root.closeAllMenus()
             Hyprland.refreshToplevels()
             Hyprland.refreshWorkspaces()
             Hyprland.refreshMonitors()
-            root.updateDockItems()
+            dockSyncCoalesce.restart()
         }
         function onActiveToplevelChanged() {
             root.closeAllMenus()
             Hyprland.refreshToplevels()
             Hyprland.refreshWorkspaces()
             Hyprland.refreshMonitors()
-            root.updateDockItems()
+            dockSyncCoalesce.restart()
         }
     }
 
@@ -447,7 +455,7 @@ Scope {
             Hyprland.refreshToplevels()
             Hyprland.refreshWorkspaces()
             Hyprland.refreshMonitors()
-            root.updateDockItems()
+            dockSyncCoalesce.restart()
         }
     }
 
@@ -509,9 +517,9 @@ Scope {
 
     readonly property string pos: root.config.position || "bottom"
     readonly property bool isHorizontal: pos === "bottom" || pos === "top"
-    readonly property real iconSz: root.config.icon_size || 48
-    readonly property real dockPad: root.config.dock_padding || 8
-    readonly property real dockRadius: root.config.corner_radius || 22
+    readonly property real iconSz: root.config.icon_size !== undefined ? root.config.icon_size : 48
+    readonly property real dockPad: root.config.dock_padding !== undefined ? root.config.dock_padding : 8
+    readonly property real dockRadius: root.config.corner_radius !== undefined ? root.config.corner_radius : 22
     readonly property string hoverFx: root.config.hover_effect || "zoom"
     readonly property bool showTips: root.config.show_tooltips !== false
     readonly property bool showInds: root.config.show_indicators !== false
@@ -531,6 +539,15 @@ Scope {
             id: screenScope
             required property var modelData
 
+            Timer {
+                id: recreateTimer
+                interval: 35
+                repeat: false
+                onTriggered: {
+                    dockWinLoader.active = (root.config.enabled !== false)
+                }
+            }
+
             Loader {
                 id: dockWinLoader
                 active: root.config.enabled !== false
@@ -538,7 +555,7 @@ Scope {
                 onCurrentPosChanged: {
                     if (root.config.enabled !== false) {
                         active = false
-                        active = true
+                        recreateTimer.restart()
                     }
                 }
 
@@ -558,12 +575,15 @@ Scope {
                     repeat: false
                 }
                 onIsDockOpenChanged: {
-                    if (!isDockOpen) collapseDelay.restart()
+                    if (!isDockOpen) {
+                        dockTooltip.hide()
+                        collapseDelay.restart()
+                    }
                 }
 
-                // Full sizes for expanded state (extra room for multi-window hover peek tooltips)
-                readonly property int fullWidth: iconSz + dockPad * 2 + 210
-                readonly property int fullHeight: iconSz + dockPad * 2 + 110
+                // Full sizes for expanded state (tightly fitted to dock container + margin)
+                readonly property int fullWidth: (iconSz + dockPad * 2 + 16) + 20
+                readonly property int fullHeight: (iconSz + dockPad * 2 + 16) + 20
 
                 // Anchors according to position
                 anchors {
@@ -608,6 +628,7 @@ Scope {
                     target: root
                     function onCloseAllMenus() {
                         contextMenu.close()
+                        dockTooltip.hide()
                     }
                 }
 
@@ -688,7 +709,7 @@ Scope {
                     height: isHorizontal ? (iconSz + dockPad * 2 + 16) : (dockContentCol.implicitHeight + dockPad * 2)
 
                     radius: dockRadius
-                    color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.72), root.config.bg_opacity !== undefined ? root.config.bg_opacity : 0.85)
+                    color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.72), Theme.hyprOpacity)
                     border.width: 1
                     border.color: dockWin.isHovered
                                   ? Theme.alpha(Theme.accent, root.config.border_glow ? 0.48 : 0.30)
@@ -706,8 +727,8 @@ Scope {
                         anchors.topMargin: isHorizontal ? 0 : Math.min(28, dockRadius)
                         anchors.bottom: !isHorizontal ? parent.bottom : undefined
                         anchors.bottomMargin: !isHorizontal ? Math.min(28, dockRadius) : 0
-                        width: isHorizontal ? parent.width : 1
-                        height: isHorizontal ? 1 : parent.height
+                        width: isHorizontal ? undefined : 1
+                        height: isHorizontal ? 1 : undefined
                         z: 20
 
                         gradient: Gradient {
@@ -750,7 +771,7 @@ Scope {
                         } else if (pos === "left") {
                             return dockWin.isDockOpen ? 10 : (-width - 15)
                         } else if (pos === "right") {
-                            return dockWin.isDockOpen ? (dockWin.fullWidth - width - 10) : (dockWin.fullWidth + 15)
+                            return dockWin.isDockOpen ? 10 : (dockWin.fullWidth + 15)
                         }
                         return 0
                     }
@@ -759,7 +780,7 @@ Scope {
                         if (!isHorizontal) {
                             return (dockWin.height - height) / 2
                         } else if (pos === "bottom") {
-                            return dockWin.isDockOpen ? (dockWin.fullHeight - height - 10) : (dockWin.fullHeight + 15)
+                            return dockWin.isDockOpen ? 10 : (dockWin.fullHeight + 15)
                         } else if (pos === "top") {
                             return dockWin.isDockOpen ? 10 : (-height - 15)
                         }
@@ -828,7 +849,15 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onContainsMouseChanged: {
+                                    if (containsMouse && showTips && !contextMenu.visible) {
+                                        dockTooltip.show({ name: "Applications", windows: [] }, parent, pos, dockWin, 0)
+                                    } else {
+                                        dockTooltip.hide()
+                                    }
+                                }
                                 onClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.openLauncher()
                                 }
@@ -863,16 +892,28 @@ Scope {
                                 pointerActive: dockContainer.pointerActive
                                 containerOrigin: dockContentRow.x
 
+                                onRequestTooltip: (item, visualItem, winCount) => {
+                                    if (showTips && !contextMenu.visible) {
+                                        dockTooltip.show(item, visualItem, pos, dockWin, winCount)
+                                    }
+                                }
+                                onHideTooltip: {
+                                    dockTooltip.hide()
+                                }
+
                                 onItemClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.focusAppWindow(modelData)
                                 }
 
                                 onReorderPinned: (fromIdx, toIdx) => {
+                                    dockTooltip.hide()
                                     root.movePinnedApp(fromIdx, toIdx)
                                 }
 
                                 onItemRightClicked: (visualItem) => {
+                                    dockTooltip.hide()
                                     if (contextMenu.visible && contextMenu.targetItem && contextMenu.targetItem.id === modelData.id) {
                                         contextMenu.close()
                                         return
@@ -907,12 +948,23 @@ Scope {
                                 pointerActive: dockContainer.pointerActive
                                 containerOrigin: dockContentRow.x
 
+                                onRequestTooltip: (item, visualItem, winCount) => {
+                                    if (showTips && !contextMenu.visible) {
+                                        dockTooltip.show(item, visualItem, pos, dockWin, winCount)
+                                    }
+                                }
+                                onHideTooltip: {
+                                    dockTooltip.hide()
+                                }
+
                                 onItemClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.focusAppWindow(modelData)
                                 }
 
                                 onItemRightClicked: (visualItem) => {
+                                    dockTooltip.hide()
                                     if (contextMenu.visible && contextMenu.targetItem && contextMenu.targetItem.id === modelData.id) {
                                         contextMenu.close()
                                         return
@@ -964,7 +1016,15 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onContainsMouseChanged: {
+                                    if (containsMouse && showTips && !contextMenu.visible) {
+                                        dockTooltip.show({ name: "Applications", windows: [] }, parent, pos, dockWin, 0)
+                                    } else {
+                                        dockTooltip.hide()
+                                    }
+                                }
                                 onClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.openLauncher()
                                 }
@@ -999,16 +1059,28 @@ Scope {
                                 pointerActive: dockContainer.pointerActive
                                 containerOrigin: dockContentCol.y
 
+                                onRequestTooltip: (item, visualItem, winCount) => {
+                                    if (showTips && !contextMenu.visible) {
+                                        dockTooltip.show(item, visualItem, pos, dockWin, winCount)
+                                    }
+                                }
+                                onHideTooltip: {
+                                    dockTooltip.hide()
+                                }
+
                                 onItemClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.focusAppWindow(modelData)
                                 }
 
                                 onReorderPinned: (fromIdx, toIdx) => {
+                                    dockTooltip.hide()
                                     root.movePinnedApp(fromIdx, toIdx)
                                 }
 
                                 onItemRightClicked: (visualItem) => {
+                                    dockTooltip.hide()
                                     if (contextMenu.visible && contextMenu.targetItem && contextMenu.targetItem.id === modelData.id) {
                                         contextMenu.close()
                                         return
@@ -1043,12 +1115,23 @@ Scope {
                                 pointerActive: dockContainer.pointerActive
                                 containerOrigin: dockContentCol.y
 
+                                onRequestTooltip: (item, visualItem, winCount) => {
+                                    if (showTips && !contextMenu.visible) {
+                                        dockTooltip.show(item, visualItem, pos, dockWin, winCount)
+                                    }
+                                }
+                                onHideTooltip: {
+                                    dockTooltip.hide()
+                                }
+
                                 onItemClicked: {
+                                    dockTooltip.hide()
                                     contextMenu.close()
                                     root.focusAppWindow(modelData)
                                 }
 
                                 onItemRightClicked: (visualItem) => {
+                                    dockTooltip.hide()
                                     if (contextMenu.visible && contextMenu.targetItem && contextMenu.targetItem.id === modelData.id) {
                                         contextMenu.close()
                                         return
@@ -1076,6 +1159,11 @@ Scope {
                     onCloseWindow: (itemData) => {
                         root.closeAppWindow(itemData)
                     }
+                }
+
+                // ── HOVER PEEK TOOLTIP (POPOVER) ────────────────────────────
+                DockTooltip {
+                    id: dockTooltip
                 }
             }
         }

@@ -14,19 +14,25 @@ Pill {
     readonly property string labelMode: settings.label_mode || "full" // "full" | "compact" | "icon_only"
     readonly property bool showIcon: settings.show_icon !== false
 
+    readonly property string homeDir: (typeof bar !== "undefined" && bar) ? bar.homeDir : (Quickshell.env("HOME") || "/home")
+    readonly property string dndPath: homeDir + "/.hyprconf/hypr/.cache/dnd_state.json"
+
     property bool dndActive: false
 
-    Process {
-        id: dndLoader
-        command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/dnd_state.json'); print('true' if os.path.exists(p) and json.load(open(p)).get('dnd') else 'false')"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (text && text.trim().length > 0) {
-                    rootPill.dndActive = (text.trim() === "true")
-                }
-            }
-        }
+    function parseDndState(txt) {
+        if (!txt || txt.trim().length === 0) return
+        try {
+            var d = JSON.parse(txt.trim())
+            rootPill.dndActive = !!d.dnd
+        } catch(e) {}
+    }
+
+    FileView {
+        id: dndFile
+        path: rootPill.dndPath
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: rootPill.parseDndState(text())
     }
 
     RowLayout {
@@ -59,11 +65,11 @@ Pill {
 
     onClicked: {
         rootPill.dndActive = !rootPill.dndActive
-        var pyCmd = "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/dnd_state.json'); os.makedirs(os.path.dirname(p), exist_ok=True); json.dump({'dnd': " + (rootPill.dndActive ? "True" : "False") + "}, open(p, 'w'))"
-        Quickshell.execDetached(["python3", "-c", pyCmd])
-        Quickshell.execDetached(["qs-settings.sh", "--dnd", rootPill.dndActive ? "1" : "0"])
-        if (typeof osd !== "undefined" && osd) {
-            osd.show("caffeine", rootPill.dndActive ? "1" : "0", rootPill.dndActive ? "DND Active" : "DND Disabled", "bell", rootPill.dndActive ? "Notification toasts silenced" : "Notifications enabled")
+        var pyCmd = "import json, os, sys; p=sys.argv[1]; os.makedirs(os.path.dirname(p), exist_ok=True); json.dump({'dnd': sys.argv[2]=='1'}, open(p, 'w'))"
+        Quickshell.execDetached(["python3", "-c", pyCmd, rootPill.dndPath, rootPill.dndActive ? "1" : "0"])
+        if (typeof bar !== "undefined" && bar) {
+            bar.dndActive = rootPill.dndActive
+            bar.showOsd("dnd", rootPill.dndActive ? "1" : "0", rootPill.dndActive ? "DND Active" : "DND Disabled", rootPill.dndActive ? "dnd" : "bell", rootPill.dndActive ? "Notification toasts silenced" : "Notifications enabled")
         }
     }
 }

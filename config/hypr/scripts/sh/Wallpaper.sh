@@ -73,8 +73,18 @@ while [[ $# -gt 0 ]]; do
                     live_mode=1
                 fi
             fi
-            if [[ -z "$target_wallpaper" && -f "$cache_dir/current_wallpaper.png" ]]; then
-                target_wallpaper="$cache_dir/current_wallpaper.png"
+            if [[ -z "$target_wallpaper" ]]; then
+                resolved_cur="$(readlink -f "$cache_dir/current_wallpaper.png" 2>/dev/null || true)"
+                if [[ -n "$resolved_cur" && -f "$resolved_cur" ]]; then
+                    target_wallpaper="$resolved_cur"
+                else
+                    # Recover Wallhaven or persisted wallpaper if current_wallpaper.png symlink broke
+                    recovered_wall="$(python3 "$py_dir/wallhaven-bridge.py" restore --no-apply 2>/dev/null || true)"
+                    if [[ -n "$recovered_wall" && -f "$recovered_wall" ]]; then
+                        target_wallpaper="$recovered_wall"
+                        ln -sfn "$recovered_wall" "$cache_dir/current_wallpaper.png"
+                    fi
+                fi
             fi
             shift
             ;;
@@ -90,9 +100,13 @@ done
 # Expand tilde if present
 target_wallpaper="${target_wallpaper/#\~/$HOME}"
 
-# If target is a relative path or filename in wallpaper_dir, resolve it
-if [[ -n "$target_wallpaper" && ! -f "$target_wallpaper" && -f "$wallpaper_dir/$target_wallpaper" ]]; then
-    target_wallpaper="$wallpaper_dir/$target_wallpaper"
+# If target is a relative path or filename in wallpaper_dir or persistent wallhaven dir, resolve it
+if [[ -n "$target_wallpaper" && ! -f "$target_wallpaper" ]]; then
+    if [[ -f "$wallpaper_dir/$target_wallpaper" ]]; then
+        target_wallpaper="$wallpaper_dir/$target_wallpaper"
+    elif [[ -f "$HOME/.local/share/hyprconf/wallhaven/$target_wallpaper" ]]; then
+        target_wallpaper="$HOME/.local/share/hyprconf/wallhaven/$target_wallpaper"
+    fi
 fi
 
 # If no valid target specified, pick a random wallpaper
@@ -135,8 +149,9 @@ fi
 
 # Start daemon if not already running
 start_daemon() {
-    if ! pgrep -x "${ENGINE}-daemon" >/dev/null 2>&1; then
-        ${ENGINE}-daemon &>/dev/null &
+    local uid="${UID:-$(id -u)}"
+    if ! pgrep -u "$uid" -f '(awww|swww)-daemon' >/dev/null 2>&1; then
+        "${ENGINE}-daemon" &>/dev/null &
         disown
         sleep 0.5
     fi
@@ -151,7 +166,7 @@ if [[ $live_mode -eq 1 ]]; then
 
     # 1. Terminate any previous mpvpaper processes or units
     systemctl --user stop mpvpaper 2>/dev/null || true
-    pkill -x mpvpaper 2>/dev/null || true
+    pkill -u "${UID:-$(id -u)}" -x mpvpaper 2>/dev/null || true
 
     # 2. Extract snapshot frame to current_wallpaper.png for system color palettes & fallback
     if [[ "$ext_lower" =~ ^(mp4|mkv|webm|avi|mov|flv)$ ]]; then
@@ -211,29 +226,47 @@ else
     # ── STATIC WALLPAPER VIA AWWW / SWWW ─────────────────────────────────────
     # Kill any active mpvpaper instance or systemd unit
     systemctl --user stop mpvpaper 2>/dev/null || true
-    pkill -x mpvpaper 2>/dev/null || true
+    pkill -u "${UID:-$(id -u)}" -x mpvpaper 2>/dev/null || true
     rm -f "$liveWallCache"
 
-    # Persist in config JSON
-    python3 -c "
-import json, os
-p = os.path.expanduser('~/.hyprconf/hypr/.cache/wallpaper_config.json')
+    # Persist mode + active wallpaper metadata so Wallhaven/custom selections survive reinstalls/updates
+    python3 - "$target_wallpaper" << 'PYEOF' 2>/dev/null || true
+import json, os, re, sys
+
+target = os.path.realpath(sys.argv[1]) if len(sys.argv) > 1 else ""
+bname = os.path.splitext(os.path.basename(target))[0] if target else ""
+state_p = os.path.expanduser("~/.local/share/hyprconf/wallpaper_config.json")
+cache_p = os.path.expanduser("~/.hyprconf/hypr/.cache/wallpaper_config.json")
+p = state_p if os.path.isdir(os.path.dirname(state_p)) else cache_p
 try:
-    d = json.load(open(p)) if os.path.exists(p) else {}
+    d = json.load(open(p, "r", encoding="utf-8")) if os.path.exists(p) else {}
 except Exception:
     d = {}
-d['mode'] = 'static'
-d['live_wallpaper'] = ''
-with open(p, 'w') as f:
+if not isinstance(d, dict):
+    d = {}
+d["mode"] = "static"
+d["live_wallpaper"] = ""
+if target:
+    d["last_wallpaper"] = target
+    d["last_wallpaper_name"] = bname
+    m = re.search(r"wallhaven-([a-z0-9]{5,10})", os.path.basename(target), re.IGNORECASE)
+    if m:
+        d["wallhaven_id"] = m.group(1).lower()
+    else:
+        d["wallhaven_id"] = ""
+        d["wallhaven_url"] = ""
+os.makedirs(os.path.dirname(p), exist_ok=True)
+with open(p, "w", encoding="utf-8") as f:
     json.dump(d, f, indent=2)
-" 2>/dev/null || true
+PYEOF
 
     start_daemon
 
     # Check if native Quickshell shader transition (wallfx) is enabled (default: true)
+    uid="${UID:-$(id -u)}"
     old_wallpaper=""
-    if command -v awww >/dev/null 2>&1; then
-        old_wallpaper="$(awww query 2>/dev/null | sed -n 's/.*currently displaying: image: //p' | head -n1)"
+    if command -v "${ENGINE}" >/dev/null 2>&1; then
+        old_wallpaper="$("${ENGINE}" query 2>/dev/null | sed -n 's/.*currently displaying: image: //p' | head -n1 || true)"
     fi
     if [[ -z "$old_wallpaper" || ! -f "$old_wallpaper" ]]; then
         old_wallpaper="$(realpath -e "$cache_dir/current_wallpaper.png" 2>/dev/null || true)"
@@ -245,17 +278,19 @@ with open(p, 'w') as f:
         [[ "$sketch_val" == "false" ]] && wallfx_enabled=0
     fi
 
+    real_old=$(realpath -e "$old_wallpaper" 2>/dev/null || echo "$old_wallpaper")
+    realp=$(realpath -e "$target_wallpaper" 2>/dev/null || echo "$target_wallpaper")
+
     wallfx_played=0
-    if [[ $wallfx_enabled -eq 1 && -n "$old_wallpaper" && -f "$old_wallpaper" && "$old_wallpaper" != "$target_wallpaper" ]]; then
+    if [[ $wallfx_enabled -eq 1 && -n "$old_wallpaper" && -f "$old_wallpaper" && "$real_old" != "$realp" ]]; then
         fx_kind=""
         fx_field=""
         fx_line=""
 
         # Ultra-fast bash cache check (<25ms, zero python overhead)
-        realp=$(realpath "$target_wallpaper" 2>/dev/null || true)
         if [[ -n "$realp" && -f "$realp" ]]; then
             st=$(stat -c "%s|%Y" "$realp" 2>/dev/null || true)
-            key=$(echo -n "${realp}|${st}" | sha1sum 2>/dev/null | cut -c1-16 || true)
+            key=$(printf '%s' "${realp}|${st}" | sha1sum 2>/dev/null | cut -c1-16 || true)
             base="$HOME/.cache/wallfx/perfil/$key"
             if [[ -f "${base}.json" ]]; then
                 if grep -q '"ok":\s*true' "${base}.json" 2>/dev/null && [[ -f "${base}-campo.png" && -f "${base}-linea.png" ]]; then
@@ -271,21 +306,22 @@ with open(p, 'w') as f:
             fi
         fi
 
-        # Fallback to python3 wallfx.py if uncached
-        if [[ -z "$fx_kind" && -f "$py_dir/wallfx.py" ]]; then
+        # Fallback to python3 wallfx.py if uncached or spread pool missing
+        if [[ ( -z "$fx_kind" || ! -f "$fx_field" ) && -f "$py_dir/wallfx.py" ]]; then
             read -r fx_kind fx_field fx_line < <(python3 "$py_dir/wallfx.py" elige "$target_wallpaper" 2>/dev/null || true)
         fi
 
         if [[ -n "$fx_kind" && -n "$fx_field" && -f "$fx_field" ]]; then
             qs_target="island"
-            if pgrep -f "qs -c bar" >/dev/null 2>&1; then
+            if pgrep -u "$uid" -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' >/dev/null 2>&1; then
                 qs_target="bar"
             fi
             res=$(qs ipc -c "$qs_target" call wallfx play "$old_wallpaper" "$target_wallpaper" "$fx_kind" "$fx_field" "${fx_line:-$fx_field}" 2>/dev/null || true)
             if [[ "$res" == "ok" ]]; then
                 wallfx_played=1
-            elif [[ "$qs_target" == "island" ]]; then
-                res=$(qs ipc -c bar call wallfx play "$old_wallpaper" "$target_wallpaper" "$fx_kind" "$fx_field" "${fx_line:-$fx_field}" 2>/dev/null || true)
+            else
+                other_target=$([[ "$qs_target" == "island" ]] && echo "bar" || echo "island")
+                res=$(qs ipc -c "$other_target" call wallfx play "$old_wallpaper" "$target_wallpaper" "$fx_kind" "$fx_field" "${fx_line:-$fx_field}" 2>/dev/null || true)
                 [[ "$res" == "ok" ]] && wallfx_played=1
             fi
         fi
@@ -302,7 +338,6 @@ with open(p, 'w') as f:
 
     # Generate thumbnail and quad cache in background
     "$sh_dir/wallcache.sh" &>/dev/null &
-    nohup nice -n 19 python3 "$py_dir/wallfx.py" warm "$wallpaper_dir" &>/dev/null &
 
     # Synchronize theme colors across Quickshell projects, Hyprland, Kitty & Qt (SYNCHRONOUS)
     if [[ -n "$color_variant" ]]; then
@@ -312,7 +347,7 @@ with open(p, 'w') as f:
     fi
 
     # Trigger instant wallpaper reload in running Quickshell Island or Bar
-    if pgrep -f "qs -c island" >/dev/null 2>&1; then
+    if pgrep -u "$uid" -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' >/dev/null 2>&1; then
         qs ipc -c island call island reloadWallpaper >/dev/null 2>&1 || true
     fi
 fi

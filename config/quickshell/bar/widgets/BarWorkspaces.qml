@@ -43,28 +43,25 @@ Pill {
 
     function getAppIconSource(cls, title) {
         var c = (cls || "").toLowerCase()
+        var h = (typeof bar !== "undefined" && bar && bar.homeDir) ? bar.homeDir : (Quickshell.env("HOME") || "/home")
         if (c.indexOf("brave") !== -1) {
-            return "file:///home/shell-ninja/.local/share/icons/kora/apps/scalable/brave-desktop.svg"
+            return "file://" + h + "/.local/share/icons/kora/apps/scalable/brave-desktop.svg"
         }
         return ""
     }
 
-    function getAppGlyph(cls, title) {
+    function getAppSvgIcon(cls, title) {
         var c = (cls || "").toLowerCase()
-        var t = (title || "").toLowerCase()
-        if (c.indexOf("kitty") !== -1 || c.indexOf("alacritty") !== -1 || c.indexOf("foot") !== -1 || c.indexOf("terminal") !== -1) return "󰞷"
-        if (c.indexOf("nvim") !== -1 || c.indexOf("code") !== -1 || c.indexOf("vim") !== -1 || c.indexOf("sublime") !== -1 || c.indexOf("antigravity") !== -1) return "󰅩"
-        if (c.indexOf("brave") !== -1) return "󰖟"
-        if (c.indexOf("firefox") !== -1 || c.indexOf("zen") !== -1) return "󰈹"
-        if (c.indexOf("chrome") !== -1 || c.indexOf("chromium") !== -1) return ""
-        if (c.indexOf("edge") !== -1) return "󰇩"
-        if (c.indexOf("thunar") !== -1 || c.indexOf("dolphin") !== -1 || c.indexOf("nautilus") !== -1 || c.indexOf("yazi") !== -1 || c.indexOf("files") !== -1) return "󰉋"
-        if (c.indexOf("discord") !== -1 || c.indexOf("telegram") !== -1 || c.indexOf("slack") !== -1 || c.indexOf("signal") !== -1 || c.indexOf("wechat") !== -1) return "󰭹"
-        if (c.indexOf("spotify") !== -1 || c.indexOf("music") !== -1 || c.indexOf("mpd") !== -1 || c.indexOf("vlc") !== -1) return "󰝚"
-        if (c.indexOf("gimp") !== -1 || c.indexOf("inkscape") !== -1 || c.indexOf("krita") !== -1 || c.indexOf("figma") !== -1 || c.indexOf("blender") !== -1) return "󰽉"
-        if (c.indexOf("steam") !== -1 || c.indexOf("heroic") !== -1 || c.indexOf("lutris") !== -1 || c.indexOf("game") !== -1) return "󰊴"
-        if (c.indexOf("settings") !== -1 || c.indexOf("control") !== -1 || c.indexOf("pavucontrol") !== -1) return "󰒓"
-        return "󰍹"
+        if (c.indexOf("kitty") !== -1 || c.indexOf("alacritty") !== -1 || c.indexOf("foot") !== -1 || c.indexOf("terminal") !== -1) return "terminal"
+        if (c.indexOf("nvim") !== -1 || c.indexOf("code") !== -1 || c.indexOf("vim") !== -1 || c.indexOf("sublime") !== -1 || c.indexOf("antigravity") !== -1) return "code"
+        if (c.indexOf("brave") !== -1 || c.indexOf("firefox") !== -1 || c.indexOf("zen") !== -1 || c.indexOf("chrome") !== -1 || c.indexOf("chromium") !== -1 || c.indexOf("edge") !== -1) return "globe"
+        if (c.indexOf("thunar") !== -1 || c.indexOf("dolphin") !== -1 || c.indexOf("nautilus") !== -1 || c.indexOf("yazi") !== -1 || c.indexOf("files") !== -1) return "folder"
+        if (c.indexOf("discord") !== -1 || c.indexOf("telegram") !== -1 || c.indexOf("slack") !== -1 || c.indexOf("signal") !== -1 || c.indexOf("wechat") !== -1) return "chat"
+        if (c.indexOf("spotify") !== -1 || c.indexOf("music") !== -1 || c.indexOf("mpd") !== -1 || c.indexOf("vlc") !== -1) return "music"
+        if (c.indexOf("gimp") !== -1 || c.indexOf("inkscape") !== -1 || c.indexOf("krita") !== -1 || c.indexOf("figma") !== -1 || c.indexOf("blender") !== -1) return "layout"
+        if (c.indexOf("steam") !== -1 || c.indexOf("heroic") !== -1 || c.indexOf("lutris") !== -1 || c.indexOf("game") !== -1) return "gamepad"
+        if (c.indexOf("settings") !== -1 || c.indexOf("control") !== -1 || c.indexOf("pavucontrol") !== -1) return "settings"
+        return "window"
     }
 
     // Native zero-fork workspace & window aggregation via Hyprland.toplevels
@@ -92,7 +89,13 @@ Pill {
         rootPill.windowsByWs = byWs
     }
 
-    Component.onCompleted: rebuildWorkspaces()
+    Component.onCompleted: {
+        rebuildWorkspaces()
+        if (typeof bar !== "undefined" && bar) bar.wsTooltipItem = wsTooltip
+    }
+    Component.onDestruction: {
+        if (typeof bar !== "undefined" && bar && bar.wsTooltipItem === wsTooltip) bar.wsTooltipItem = null
+    }
 
     Connections {
         target: Hyprland.toplevels ? Hyprland.toplevels : null
@@ -190,11 +193,28 @@ Pill {
                         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                     }
 
+                    MouseArea {
+                        id: slotMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: rootPill.hoveredWsId = slotItem.wsId
+                        onExited: {
+                            if (rootPill.hoveredWsId === slotItem.wsId) {
+                                rootPill.hoveredWsId = 0
+                            }
+                        }
+                        onClicked: {
+                            rootPill.switchWorkspace(slotItem.wsId)
+                        }
+                    }
+
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: (slotItem.visibleAppCount > 0) ? 6 : 0
                         anchors.rightMargin: (slotItem.visibleAppCount > 0) ? 6 : 0
                         spacing: 5
+                        z: 2
 
                         Text {
                             Layout.alignment: Qt.AlignVCenter
@@ -220,38 +240,40 @@ Pill {
                                 required property int index
                                 readonly property var appWin: slotItem.winList[index]
                                 readonly property string iconPath: rootPill.getAppIconSource(appWin ? appWin.class : "", appWin ? appWin.title : "")
-                                readonly property string glyphStr: rootPill.getAppGlyph(appWin ? appWin.class : "", appWin ? appWin.title : "")
+                                readonly property string svgName: rootPill.getAppSvgIcon(appWin ? appWin.class : "", appWin ? appWin.title : "")
 
                                 Layout.alignment: Qt.AlignVCenter
                                 implicitWidth: 15
                                 implicitHeight: 15
 
                                 Image {
+                                    id: miniAppImg
                                     anchors.centerIn: parent
                                     width: 15
                                     height: 15
                                     source: parent.iconPath
+                                    sourceSize: Qt.size(30, 30)
                                     fillMode: Image.PreserveAspectFit
-                                    visible: parent.iconPath.length > 0
+                                    visible: parent.iconPath.length > 0 && status === Image.Ready
                                     asynchronous: true
                                     smooth: true
                                     mipmap: true
                                 }
 
-                                Text {
+                                SvgIcon {
                                     anchors.centerIn: parent
-                                    text: parent.glyphStr
-                                    font.family: "JetBrainsMono Nerd Font, monospace"
-                                    font.pixelSize: 14
+                                    name: parent.svgName
+                                    size: 13
                                     color: slotItem.isActive ? Theme.background : Theme.accent
-                                    opacity: slotItem.isActive ? 0.95 : 0.85
-                                    visible: parent.iconPath.length === 0
+                                    opacity: slotItem.isActive ? 0.95 : 0.88
+                                    visible: miniAppImg.status !== Image.Ready
                                 }
 
                                 MouseArea {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
+                                    onEntered: rootPill.hoveredWsId = slotItem.wsId
                                     onClicked: {
                                         if (appWin && appWin.address) {
                                             rootPill.focusWindow(appWin.address)
@@ -278,22 +300,6 @@ Pill {
                         Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         Behavior on opacity { NumberAnimation { duration: 160 } }
                     }
-
-                    MouseArea {
-                        id: slotMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: rootPill.hoveredWsId = slotItem.wsId
-                        onExited: {
-                            if (rootPill.hoveredWsId === slotItem.wsId) {
-                                rootPill.hoveredWsId = 0
-                            }
-                        }
-                        onClicked: {
-                            rootPill.switchWorkspace(slotItem.wsId)
-                        }
-                    }
                 }
             }
         }
@@ -305,14 +311,14 @@ Pill {
             visible: rootPill.hoveredWsId > 0 && winList.length > 0
             z: 999
 
-            readonly property bool isGlass: (typeof bar !== "undefined" && bar && bar.capsuleStyle === "glass")
+            readonly property bool isGlass: (typeof bar !== "undefined" && bar && (bar.hasScreenFrame || bar.capsuleStyle === "glass"))
             readonly property int fL: isGlass ? 10 : 0
             readonly property int fR: isGlass ? 10 : 0
             readonly property int br: 10
             readonly property int bodyWidth: Math.max(160, Math.min(280, tooltipCol.implicitWidth + 24))
             readonly property int w: bodyWidth
             readonly property int h: height
-            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
+            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
             readonly property color strokeColor: Theme.alpha(Theme.accent, 0.35)
 
             x: {
@@ -323,8 +329,8 @@ Pill {
                 var idealBodyX = item.x + item.width / 2 - bodyWidth / 2
                 try {
                     var screenClusterX = wsCluster.mapToItem(null, 0, 0).x
-                    var minScreenX = isGlass ? (bar.frameThickness + 4) : 8
-                    var maxScreenX = isGlass ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
+                    var minScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.frameThickness + 4) : 8
+                    var maxScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
                     var clampedBodyX = Math.max(minScreenX - screenClusterX, Math.min(maxScreenX - bodyWidth - screenClusterX, idealBodyX))
                     return clampedBodyX - fL
                 } catch(e) {
@@ -385,11 +391,11 @@ Pill {
                     PathLine { x: 0; y: 0 }
                 }
 
-                // 2. Stroke Path (Open across top — zero-seam glass attachment)
+                // 2. Stroke Path (Borderless — zero-seam glass attachment)
                 ShapePath {
                     fillColor: "transparent"
-                    strokeColor: wsTooltip.strokeColor
-                    strokeWidth: 1
+                    strokeColor: "transparent"
+                    strokeWidth: 0
 
                     startX: 0
                     startY: 0
@@ -434,8 +440,8 @@ Pill {
                 visible: !wsTooltip.isGlass
                 radius: wsTooltip.br
                 color: wsTooltip.surface
-                border.width: 1
-                border.color: wsTooltip.strokeColor
+                border.width: 0
+                border.color: "transparent"
             }
 
             ColumnLayout {
@@ -460,8 +466,8 @@ Pill {
                         implicitHeight: 14
                         radius: 7
                         color: Theme.alpha(Theme.primary, 0.20)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.primary, 0.40)
+                        border.width: 0
+                        border.color: "transparent"
                         Text {
                             id: openBadgeTxt
                             anchors.centerIn: parent
@@ -493,24 +499,25 @@ Pill {
                                 readonly property string tipIcon: rootPill.getAppIconSource(modelData.class, modelData.title)
 
                                 Image {
+                                    id: tipAppImg
                                     anchors.centerIn: parent
                                     width: 16
                                     height: 16
                                     source: parent.tipIcon
+                                    sourceSize: Qt.size(32, 32)
                                     fillMode: Image.PreserveAspectFit
-                                    visible: parent.tipIcon.length > 0
+                                    visible: parent.tipIcon.length > 0 && status === Image.Ready
                                     asynchronous: true
                                     smooth: true
                                     mipmap: true
                                 }
 
-                                Text {
+                                SvgIcon {
                                     anchors.centerIn: parent
-                                    text: rootPill.getAppGlyph(modelData.class, modelData.title)
-                                    font.family: "JetBrainsMono Nerd Font, monospace"
-                                    font.pixelSize: 14
+                                    name: rootPill.getAppSvgIcon(modelData.class, modelData.title)
+                                    size: 13
                                     color: Theme.accent
-                                    visible: parent.tipIcon.length === 0
+                                    visible: tipAppImg.status !== Image.Ready
                                 }
                             }
 

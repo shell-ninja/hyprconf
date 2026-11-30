@@ -188,6 +188,8 @@ ClippingRectangle {
                     TextInput {
                         id: searchInput
                         Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        verticalAlignment: TextInput.AlignVCenter
                         font.family: "Outfit"
                         font.pixelSize: 13
                         font.weight: Font.Normal
@@ -451,16 +453,19 @@ ClippingRectangle {
                                 id: appIconImg
                                 anchors.fill: parent
                                 source: modelData.icon_path || ""
+                                sourceSize: Qt.size(56, 56)
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
                                 mipmap: true
                                 asynchronous: true
-
-                                onStatusChanged: {
-                                    if (status === Image.Error || !modelData.icon_path) {
-                                        source = rootWindow.defaultAppSvg
-                                    }
-                                }
+                                visible: Boolean(modelData.icon_path) && status === Image.Ready
+                            }
+                            Image {
+                                anchors.fill: parent
+                                source: rootWindow.defaultAppSvg
+                                sourceSize: Qt.size(56, 56)
+                                fillMode: Image.PreserveAspectFit
+                                visible: appIconImg.status !== Image.Ready
                             }
                         }
 

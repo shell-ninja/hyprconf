@@ -18,7 +18,8 @@ CACHE_DIR = HOME / ".hyprconf" / "hypr" / ".cache"
 CONFIG_FILE = CACHE_DIR / "wallpaper_config.json"
 DEFAULT_WALLPAPER_DIR = str(HOME / ".hyprconf" / "hypr" / "Wallpaper")
 DEFAULT_LIVE_DIR = str(HOME / ".hyprconf" / "hypr" / "Wallpaper" / "Live")
-DEFAULT_WALLHAVEN_DIR = str(HOME / ".hyprconf" / "hypr" / "Wallpaper" / "wallhaven")
+PERSISTENT_WALLHAVEN_DIR = str(HOME / ".local" / "share" / "hyprconf" / "wallhaven")
+DEFAULT_WALLHAVEN_DIR = PERSISTENT_WALLHAVEN_DIR if os.path.isdir(PERSISTENT_WALLHAVEN_DIR) else str(HOME / ".hyprconf" / "hypr" / "Wallpaper" / "wallhaven")
 THUMB_CACHE_DIR = HOME / ".cache" / "quickshell-wallpaper-panel" / "thumbnails"
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
@@ -210,6 +211,8 @@ def main():
 
     if args.dir:
         target = args.dir
+        if not os.path.isdir(target) and os.path.basename(os.path.normpath(target)) == "wallhaven" and os.path.isdir(DEFAULT_WALLHAVEN_DIR):
+            target = DEFAULT_WALLHAVEN_DIR
     else:
         if args.type in ("live", "video"):
             target = get_default_live_dir()
@@ -218,22 +221,6 @@ def main():
 
     items = scan_directory(target, max_depth=args.depth, file_type=args.type)
     print(json.dumps(items))
-
-    # Detached background pre-warmer for wallfx transition maps (low CPU priority)
-    if args.type in ("wallpaper", "static", "image", "all") and os.path.isdir(target):
-        try:
-            wallfx_py = HOME / ".hyprconf" / "hypr" / "scripts" / "py" / "wallfx.py"
-            venv_py = HOME / ".local" / "share" / "hyprconf" / "venv" / "bin" / "python3"
-            py_bin = str(venv_py) if venv_py.exists() else sys.executable
-            if wallfx_py.exists():
-                subprocess.Popen(
-                    ["nice", "-n", "19", py_bin, str(wallfx_py), "warm", str(target)],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    start_new_session=True
-                )
-        except Exception:
-            pass
 
 
 if __name__ == "__main__":

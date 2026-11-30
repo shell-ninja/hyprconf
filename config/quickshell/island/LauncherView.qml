@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Widgets
 import "../launcher"
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -13,6 +14,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: 0.84
     signal closeRequested()
     signal openThemeSwitcherRequested()
 
@@ -25,7 +27,7 @@ Item {
 
     readonly property string configPath: homeDir + "/.local/share/hyprconf/launcher.json"
     property real wallpaperTimestamp: Date.now()
-    readonly property string quadWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/wall.quad"
+    readonly property string quadWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/wall.quad?t=" + root.wallpaperTimestamp
     readonly property string fallbackWallPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + root.wallpaperTimestamp
 
     // Active Theme: "style-1" (Slanted Split 880x420) or "style-2" (Panoramic Grid 820x560)
@@ -49,7 +51,7 @@ Item {
         command: ["cat", root.configPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text.trim())
@@ -200,15 +202,10 @@ Item {
     }
 
     // ── APPLICATION EXECUTION ────────────────────────────────────────────────
-    Process {
-        id: execProc
-    }
-
     function launchApp(app) {
         if (!app) return
         var script = homeDir + "/.hyprconf/hypr/scripts/sh/launch-app.sh"
-        execProc.command = [script, app.id || "", app.exec || ""]
-        execProc.running = true
+        Quickshell.execDetached([script, app.id || "", app.exec || ""])
         root.closeRequested()
     }
 
@@ -228,7 +225,7 @@ Item {
         command: [homeDir + "/.hyprconf/hypr/scripts/py/app-launcher-index.py"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)
@@ -304,11 +301,19 @@ Item {
         radius: (root.currentTheme === "style-2")
                 ? (18 + (26 - 18) * root.animProgress)
                 : (18 + (20 - 18) * root.animProgress)
-        color: Theme.alpha(Theme.background, 0.78)
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: (root.currentTheme === "style-2")
                 ? Theme.alpha(Theme.foreground, 0.14)
                 : Theme.alpha(Theme.accent, 0.35)
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.5
+            spotRadius: 200
+            proximityMargin: 14
+            glowColor: Theme.primary
+        }
     }
 
     // ── THEME LOADER (FILLS THE EXPANDING ISLAND PANEL) ──────────────────────

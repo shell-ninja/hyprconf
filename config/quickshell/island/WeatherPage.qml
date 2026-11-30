@@ -7,13 +7,15 @@ import "."
 Item {
     id: root
 
-    implicitWidth: 444
-    implicitHeight: 496
+    implicitWidth: root.popupMode ? 440 : 444
+    implicitHeight: root.popupMode ? 458 : 496
 
     property bool active: false
+    property bool popupMode: false
     signal backClicked()
     signal navigateToControl()
     signal pageDotClicked(int pageIndex)
+    signal weatherUpdated()
 
     readonly property string userName: {
         var u = Quickshell.env("USER")
@@ -88,21 +90,38 @@ Item {
     property string sunrise: "--"
     property string sunset: "--"
     property var forecast7Days: []
+    property var hourlyForecast: []
+    property int selectedDayIndex: -1
+    property string forecastViewMode: "daily" // "daily" | "hourly"
+    property int selectedHourIndex: -1
     property bool isRefreshing: false
-    property bool editingLocation: false
+    property bool isEditingLocation: false
+    // Keep alias for template consistency with locationEditorCard
+    property alias editingLocation: root.isEditingLocation
 
-    readonly property string displayCurrentTemp: root.useFahrenheit ? (root.currentTempF + "°") : (root.currentTempC + "°")
+    readonly property var previewDayObj: (root.selectedDayIndex >= 0 && root.selectedDayIndex < root.forecast7Days.length) ? root.forecast7Days[root.selectedDayIndex] : null
+
+    readonly property string displayCurrentTemp: {
+        if (root.previewDayObj) {
+            return (root.useFahrenheit ? root.previewDayObj.temp_max_F : root.previewDayObj.temp_max_C) + "°"
+        }
+        return root.useFahrenheit ? (root.currentTempF + "°") : (root.currentTempC + "°")
+    }
     readonly property string displayFeelsLike: root.useFahrenheit ? (root.feelsLikeF + "°") : (root.feelsLikeC + "°")
+    readonly property string activeConditionText: root.previewDayObj ? root.previewDayObj.condition : root.conditionText
+    readonly property string activeWeatherCategory: root.previewDayObj ? root.previewDayObj.weather_category : root.weatherCategory
+    readonly property string activeWeatherCode: root.previewDayObj ? root.previewDayObj.weather_code : root.weatherCode
+    readonly property bool activeIsDay: root.previewDayObj ? (root.selectedDayIndex === 0 ? root.isDay : true) : root.isDay
 
     readonly property color atmosphereColor: {
-        var cat = (root.weatherCategory || "").toLowerCase()
+        var cat = (root.activeWeatherCategory || "").toLowerCase()
         if (cat.indexOf("thunder") !== -1 || cat.indexOf("storm") !== -1) return "#f59e0b"
         if (cat.indexOf("rain") !== -1 || cat.indexOf("drizzle") !== -1) return "#38bdf8"
         if (cat.indexOf("snow") !== -1 || cat.indexOf("ice") !== -1) return "#bae6fd"
         if (cat.indexOf("cloud") !== -1 || cat.indexOf("fog") !== -1 || cat.indexOf("mist") !== -1 || cat.indexOf("haze") !== -1) {
             return Theme.mix(Theme.accent, "#94a3b8", 0.5)
         }
-        return root.isDay ? Theme.accent : "#818cf8"
+        return root.activeIsDay ? Theme.accent : "#818cf8"
     }
 
     readonly property var weekTempBounds: {
@@ -123,8 +142,19 @@ Item {
 
     function applyWeatherData(data) {
         if (!data) return
-        if (data.location) root.location = data.location
-        else if (data.city) root.location = data.city + (data.country ? (", " + data.country) : "")
+        var locStr = data.location ? String(data.location).trim() : ""
+        var cityStr = data.city ? String(data.city).trim() : ""
+        var countryStr = data.country ? String(data.country).trim() : ""
+        if (locStr && locStr.toLowerCase() !== "offline") {
+            root.location = locStr
+        } else if (cityStr && cityStr.toLowerCase() !== "offline") {
+            root.location = cityStr + (countryStr ? (", " + countryStr) : "")
+        } else if (root.location === "Loading..." || root.location.toLowerCase() === "offline") {
+            root.location = "Set Location"
+        }
+        if (data.offline === false) {
+            root._offlineRetries = 0
+        }
         if (data.temp_C !== undefined) root.currentTempC = String(data.temp_C)
         if (data.temp_F !== undefined) root.currentTempF = String(data.temp_F)
         if (data.feels_like_C !== undefined) root.feelsLikeC = String(data.feels_like_C)
@@ -143,12 +173,35 @@ Item {
         if (data.forecast_7days && Array.isArray(data.forecast_7days) && data.forecast_7days.length > 0) {
             root.forecast7Days = data.forecast_7days
         }
+        if (data.hourly && Array.isArray(data.hourly)) {
+            root.hourlyForecast = data.hourly
+        }
+        hourlyCanvas.requestPaint()
     }
 
     // Immediate Cache Loader (0ms instant display)
     Process {
         id: cacheLoader
-        command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/weather_cache.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
+        command: [
+            "python3", "-c",
+            "import json, os\n" +
+            "data = {}\n" +
+            "for p in ('~/.local/share/hyprconf/.cache/weather.json', '~/.hyprconf/hypr/.cache/weather_cache.json'):\n" +
+            "    fp = os.path.expanduser(p)\n" +
+            "    if os.path.exists(fp):\n" +
+            "        try:\n" +
+            "            d = json.load(open(fp, encoding='utf-8'))\n" +
+            "            if d.get('city'):\n" +
+            "                data = d\n" +
+            "                break\n" +
+            "        except Exception: pass\n" +
+            "if not data.get('city'):\n" +
+            "    lp = os.path.expanduser('~/.local/share/hyprconf/weather_location.json')\n" +
+            "    if os.path.exists(lp):\n" +
+            "        try: data.update(json.load(open(lp, encoding='utf-8')))\n" +
+            "        except Exception: pass\n" +
+            "print(json.dumps(data))"
+        ]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -156,8 +209,19 @@ Item {
                 try {
                     var parsed = JSON.parse(text.trim())
                     root.applyWeatherData(parsed)
+                    root.weatherUpdated()
                 } catch(e) {}
             }
+        }
+    }
+
+    property int _offlineRetries: 0
+    Timer {
+        id: offlineRetryTimer
+        interval: 4500
+        repeat: false
+        onTriggered: {
+            if (!liveFetcher.running) root.refreshWeather()
         }
     }
 
@@ -172,6 +236,11 @@ Item {
                 try {
                     var parsed = JSON.parse(text.trim())
                     root.applyWeatherData(parsed)
+                    if (parsed.offline === true && parsed.configured && root._offlineRetries < 8) {
+                        root._offlineRetries += 1
+                        offlineRetryTimer.restart()
+                    }
+                    root.weatherUpdated()
                 } catch(e) {}
             }
         }
@@ -214,17 +283,24 @@ Item {
         onTriggered: root.refreshWeather()
     }
 
+    onUseFahrenheitChanged: hourlyCanvas.requestPaint()
+
     onActiveChanged: {
         if (active) {
-            cascadeEnterAnim.start()
+            if (!root.popupMode) {
+                cascadeEnterAnim.start()
+            }
             if (!cacheLoader.running) {
                 cacheLoader.running = true
             }
-            if (root.forecast7Days.length < 7) {
+            if (root.forecast7Days.length < 7 || root.hourlyForecast.length === 0) {
                 root.refreshWeather()
             }
+            hourlyCanvas.requestPaint()
         } else {
             root.editingLocation = false
+            root.selectedDayIndex = -1
+            root.selectedHourIndex = -1
             cascadeEnterAnim.stop()
         }
     }
@@ -268,12 +344,13 @@ Item {
             id: headerRow
             width: parent.width
             height: 36
-            opacity: 0.0
-            transform: Translate { id: headerTranslate; y: -8 }
+            opacity: root.popupMode ? 1.0 : 0.0
+            transform: Translate { id: headerTranslate; y: root.popupMode ? 0 : -8 }
 
             // Back / Navigate to Control Center Button
             Rectangle {
                 id: backBtn
+                visible: !root.popupMode
                 width: 30
                 height: 30
                 radius: 15
@@ -304,8 +381,8 @@ Item {
 
             // Title & Location Header Column (No cramped pill, ample readable space)
             Column {
-                anchors.left: backBtn.right
-                anchors.leftMargin: 10
+                anchors.left: root.popupMode ? parent.left : backBtn.right
+                anchors.leftMargin: root.popupMode ? 2 : 10
                 anchors.right: rightControls.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
@@ -364,7 +441,7 @@ Item {
                         onClicked: {
                             root.editingLocation = !root.editingLocation
                             if (root.editingLocation) {
-                                locInput.text = (root.location !== "Loading..." && root.location !== "Offline") ? root.location : ""
+                                locInput.text = (root.location !== "Loading..." && root.location !== "Offline" && root.location !== "Set Location" && root.location !== "Location Not Set") ? root.location : ""
                                 locInput.forceActiveFocus()
                                 locInput.selectAll()
                             }
@@ -465,220 +542,264 @@ Item {
             }
         }
 
-        // ── 2. CURRENT WEATHER HERO CARD ─────────────────────────────────────
+        // ── 2. CURRENT WEATHER HERO CARD (REACTIVE ATMOSPHERE CANVAS) ─────────
         Rectangle {
             id: heroCard
             width: parent.width
-            height: 168
-            radius: Theme.radiusCard
-            opacity: 0.0
-            transform: Translate { id: heroTranslate; y: 14 }
-            color: Theme.glassCard
-            border.color: Theme.alpha(Theme.foreground, 0.10)
-            border.width: 1
+            height: 170
+            radius: 15
+            opacity: root.popupMode ? 1.0 : 0.0
+            transform: Translate { id: heroTranslate; y: root.popupMode ? 0 : 14 }
+            color: Theme.alpha(Theme.surface, 0.44)
+            border.color: Theme.alpha(Theme.foreground, 0.09)
+            border.width: root.popupMode ? 0 : 1
             clip: true
 
-            // Atmospheric condition-tinted vertical veil (0% shader cost)
+            // Atmospheric condition-tinted subtle veil
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
                     orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: Theme.alpha(root.atmosphereColor, 0.16) }
-                    GradientStop { position: 0.55; color: Theme.alpha(root.atmosphereColor, 0.04) }
+                    GradientStop { position: 0.0; color: Theme.alpha(root.atmosphereColor, 0.14) }
+                    GradientStop { position: 0.58; color: Theme.alpha(root.atmosphereColor, 0.03) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
 
-            GlassRim { horizontalInset: 18; peakOpacity: 1.15 }
+            // Live Procedural Atmospheric Canvas Visualizer (per weather condition)
+            WeatherAtmosphere {
+                anchors.fill: parent
+                active: root.active
+                category: root.activeWeatherCategory
+                weatherCode: root.activeWeatherCode
+                conditionText: root.activeConditionText
+                isDay: root.activeIsDay
+                mode: "compact"
+            }
+
+            GlassRim { horizontalInset: 18; peakOpacity: 0.90 }
 
             Column {
                 anchors.fill: parent
                 anchors.margins: 14
                 spacing: 12
 
-                // Upper Tier: Temperature + Condition + Atmospheric Emblem
+                // Upper Tier: Temperature + Condition + Futuristic Condition Emblem
                 RowLayout {
                     width: parent.width
-                    height: 74
+                    height: 76
                     spacing: 12
 
-                    // Large Temperature Display (No baseline offset, vertically centered)
                     Text {
                         text: root.displayCurrentTemp
                         font.family: "Outfit"
-                        font.pixelSize: 42
+                        font.pixelSize: 44
                         font.weight: Font.Bold
                         color: Theme.foreground
                         Layout.alignment: Qt.AlignVCenter
                     }
 
-                    // Condition, Feels-like & Daily Extremes
+                    // Condition, Feels-like & Daily Extremes / Preview Reset Pill
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        spacing: 2
+                        spacing: 4
 
-                        Text {
-                            text: root.conditionText
-                            font.family: "Outfit"
-                            font.pixelSize: 15
-                            font.weight: Font.DemiBold
-                            color: Theme.foreground
+                        RowLayout {
                             Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
+                            spacing: 6
+
+                            Text {
+                                text: root.activeConditionText
+                                font.family: "Outfit"
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                                color: Theme.foreground
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+
+                            Rectangle {
+                                visible: root.previewDayObj !== null
+                                Layout.preferredWidth: previewTagTxt.implicitWidth + 14
+                                Layout.preferredHeight: 18
+                                radius: 9
+                                color: Theme.alpha(root.atmosphereColor, 0.20)
+                                border.width: 1
+                                border.color: Theme.alpha(root.atmosphereColor, 0.55)
+
+                                Text {
+                                    id: previewTagTxt
+                                    anchors.centerIn: parent
+                                    text: root.previewDayObj ? (root.previewDayObj.day + " · Live ✕") : ""
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 9
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.selectedDayIndex = -1
+                                }
+                            }
                         }
 
-                        Text {
-                            readonly property var todayItem: (root.forecast7Days && root.forecast7Days.length > 0) ? root.forecast7Days[0] : null
-                            readonly property string hi: todayItem ? (root.useFahrenheit ? todayItem.temp_max_F : todayItem.temp_max_C) : "--"
-                            readonly property string lo: todayItem ? (root.useFahrenheit ? todayItem.temp_min_F : todayItem.temp_min_C) : "--"
-                            text: "Feels " + root.displayFeelsLike + (todayItem ? (" • H: " + hi + "° L: " + lo + "°") : "")
-                            font.family: "Outfit"
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                            color: Theme.alpha(Theme.foreground, 0.70)
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
+                        Rectangle {
+                            readonly property var targetItem: root.previewDayObj ? root.previewDayObj : ((root.forecast7Days && root.forecast7Days.length > 0) ? root.forecast7Days[0] : null)
+                            readonly property string hi: targetItem ? (root.useFahrenheit ? targetItem.temp_max_F : targetItem.temp_max_C) : "--"
+                            readonly property string lo: targetItem ? (root.useFahrenheit ? targetItem.temp_min_F : targetItem.temp_min_C) : "--"
+                            implicitWidth: feelsMetaTxt.implicitWidth + 14
+                            implicitHeight: 20
+                            radius: 6
+                            color: Theme.alpha(Theme.background, 0.45)
+                            border.width: root.popupMode ? 0 : 1
+                            border.color: Theme.alpha(Theme.foreground, 0.07)
+
+                            Text {
+                                id: feelsMetaTxt
+                                anchors.centerIn: parent
+                                text: root.previewDayObj
+                                    ? ("L:" + parent.lo + "°  H:" + parent.hi + "°  ·  Rain " + root.previewDayObj.pop + "%  ·  UV " + root.previewDayObj.uv)
+                                    : ("Feels " + root.displayFeelsLike + (parent.targetItem ? ("  ·  H:" + parent.hi + "°  L:" + parent.lo + "°") : ""))
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 9
+                                font.weight: Font.Medium
+                                color: Theme.alpha(Theme.foreground, 0.78)
+                            }
                         }
                     }
 
-                    // Right Block: Crisp Weather Vector Archetype Emblem
+                    // Right Block: Soft Translucent Condition Emblem
                     Rectangle {
-                        Layout.preferredWidth: 54
-                        Layout.preferredHeight: 54
+                        Layout.preferredWidth: 50
+                        Layout.preferredHeight: 50
                         Layout.alignment: Qt.AlignVCenter
-                        radius: 27
-                        color: Theme.alpha(Theme.surface, 0.75)
-                        border.color: Theme.alpha(Theme.accent, 0.3)
-                        border.width: 1.5
+                        radius: 25
+                        color: Theme.alpha(Theme.background, 0.42)
+                        border.color: Theme.alpha(root.atmosphereColor, 0.25)
+                        border.width: 1
 
                         Image {
                             anchors.centerIn: parent
-                            width: 30
-                            height: 30
-                            source: root.getConditionIcon(root.weatherCategory, root.weatherCode, root.isDay)
+                            width: 26
+                            height: 26
+                            sourceSize: Qt.size(52, 52)
+                            source: root.getConditionIcon(root.activeWeatherCategory, root.activeWeatherCode, root.activeIsDay)
                         }
                     }
                 }
 
-                // Lower Tier: 4 Micro-Metric Badges Grid
-                Row {
+                // Lower Tier: Unified Obsidian HUD Telemetry Strip (4 hair-lined cells)
+                Rectangle {
                     width: parent.width
-                    spacing: 8
+                    height: 48
+                    radius: 12
+                    color: Theme.alpha(Theme.background, 0.46)
+                    border.color: Theme.alpha(Theme.foreground, 0.07)
+                    border.width: root.popupMode ? 0 : 1
 
-                    // 1. Humidity
-                    Rectangle {
-                        width: (parent.width - 24) / 4
-                        height: 50
-                        radius: 12
-                        color: Theme.alpha(Theme.surface, 0.55)
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
+                    Row {
+                        anchors.fill: parent
 
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 3
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Image { width: 11; height: 11; source: root.dropletSvg; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Humidity"; font.family: "Outfit"; font.pixelSize: 10; color: Theme.alpha(Theme.foreground, 0.65); anchors.verticalCenter: parent.verticalCenter }
+                        // 1. Humidity
+                        Item {
+                            width: parent.width / 4
+                            height: parent.height
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 4
+                                    Image { width: 10; height: 10; source: root.dropletSvg; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Humidity"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.alpha(Theme.foreground, 0.55); anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                Text {
+                                    text: root.humidity + "%"
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
                             }
-                            Text {
-                                text: root.humidity + "%"
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
+                            Rectangle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: Theme.alpha(Theme.foreground, 0.07) }
                         }
-                    }
 
-                    // 2. Wind
-                    Rectangle {
-                        width: (parent.width - 24) / 4
-                        height: 50
-                        radius: 12
-                        color: Theme.alpha(Theme.surface, 0.55)
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 3
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Image { width: 11; height: 11; source: root.windSvg; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Wind"; font.family: "Outfit"; font.pixelSize: 10; color: Theme.alpha(Theme.foreground, 0.65); anchors.verticalCenter: parent.verticalCenter }
+                        // 2. Wind
+                        Item {
+                            width: parent.width / 4
+                            height: parent.height
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 4
+                                    Image { width: 10; height: 10; source: root.windSvg; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Wind"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.alpha(Theme.foreground, 0.55); anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                Text {
+                                    text: root.windSpeed + " km/h"
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
                             }
-                            Text {
-                                text: root.windSpeed + " km/h"
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
+                            Rectangle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: Theme.alpha(Theme.foreground, 0.07) }
                         }
-                    }
 
-                    // 3. UV Index
-                    Rectangle {
-                        width: (parent.width - 24) / 4
-                        height: 50
-                        radius: 12
-                        color: Theme.alpha(Theme.surface, 0.55)
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 3
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Image { width: 11; height: 11; source: root.uvSvg; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "UV Index"; font.family: "Outfit"; font.pixelSize: 10; color: Theme.alpha(Theme.foreground, 0.65); anchors.verticalCenter: parent.verticalCenter }
+                        // 3. UV Index
+                        Item {
+                            width: parent.width / 4
+                            height: parent.height
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 4
+                                    Image { width: 10; height: 10; source: root.uvSvg; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "UV Index"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.alpha(Theme.foreground, 0.55); anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                Text {
+                                    text: root.uvIndex
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
                             }
-                            Text {
-                                text: root.uvIndex
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
+                            Rectangle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: Theme.alpha(Theme.foreground, 0.07) }
                         }
-                    }
 
-                    // 4. Pressure
-                    Rectangle {
-                        width: (parent.width - 24) / 4
-                        height: 50
-                        radius: 12
-                        color: Theme.alpha(Theme.surface, 0.55)
-                        border.color: Theme.alpha(Theme.foreground, 0.08)
-                        border.width: 1
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 3
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 4
-                                Image { width: 11; height: 11; source: root.pressureSvg; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Pressure"; font.family: "Outfit"; font.pixelSize: 10; color: Theme.alpha(Theme.foreground, 0.65); anchors.verticalCenter: parent.verticalCenter }
-                            }
-                            Text {
-                                text: root.pressure + " hPa"
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                anchors.horizontalCenter: parent.horizontalCenter
+                        // 4. Pressure
+                        Item {
+                            width: parent.width / 4
+                            height: parent.height
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 4
+                                    Image { width: 10; height: 10; source: root.pressureSvg; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Pressure"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.alpha(Theme.foreground, 0.55); anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                Text {
+                                    text: root.pressure + " hPa"
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: 10
+                                    font.weight: Font.Bold
+                                    color: Theme.foreground
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
                             }
                         }
                     }
@@ -691,15 +812,15 @@ Item {
             id: forecastCard
             width: parent.width
             height: 234
-            radius: Theme.radiusCard
-            opacity: 0.0
-            transform: Translate { id: forecastTranslate; y: 18 }
-            color: Theme.glassCard
-            border.color: Theme.alpha(Theme.foreground, 0.10)
-            border.width: 1
+            radius: 15
+            opacity: root.popupMode ? 1.0 : 0.0
+            transform: Translate { id: forecastTranslate; y: root.popupMode ? 0 : 18 }
+            color: Theme.alpha(Theme.surface, 0.44)
+            border.color: Theme.alpha(Theme.foreground, 0.08)
+            border.width: root.popupMode ? 0 : 1
             clip: true
 
-            GlassRim { horizontalInset: 18; peakOpacity: 0.9 }
+            GlassRim { horizontalInset: 18; peakOpacity: 0.70 }
 
             Column {
                 anchors.fill: parent
@@ -707,21 +828,22 @@ Item {
                 anchors.topMargin: 8
                 spacing: 4
 
-                // Header: Calendar Icon + "7-Day Forecast"
+                // Header: Calendar Icon + Mode Title + Segmented Switch (7-Day | Hourly)
                 RowLayout {
                     width: parent.width
-                    height: 18
+                    height: 20
                     spacing: 6
 
                     Image {
-                        width: 12
-                        height: 12
+                        Layout.preferredWidth: 12
+                        Layout.preferredHeight: 12
+                        sourceSize: Qt.size(24, 24)
                         source: root.calendarSvg
                         Layout.alignment: Qt.AlignVCenter
                     }
 
                     Text {
-                        text: "7-Day Forecast"
+                        text: root.forecastViewMode === "hourly" ? "Hourly Outlook (24h)" : "7-Day Forecast"
                         font.family: "Outfit"
                         font.pixelSize: 11
                         font.weight: Font.Bold
@@ -729,32 +851,104 @@ Item {
                         Layout.alignment: Qt.AlignVCenter
                     }
 
+                    Text {
+                        visible: root.forecastViewMode === "daily"
+                        text: root.selectedDayIndex >= 0 ? "· Tap row to reset" : "· Tap day to preview"
+                        font.family: "Outfit"
+                        font.pixelSize: 9
+                        color: Theme.alpha(Theme.foreground, 0.48)
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
                     Item { Layout.fillWidth: true }
 
-                    Text {
-                        text: "Next 7 Days Outlook"
-                        font.family: "Outfit"
-                        font.pixelSize: 10
-                        color: Theme.alpha(Theme.foreground, 0.55)
-                        Layout.alignment: Qt.AlignVCenter
+                    // Segmented HUD Toggle: [ 7-Day | Hourly ]
+                    Rectangle {
+                        Layout.preferredWidth: 108
+                        Layout.preferredHeight: 20
+                        radius: 10
+                        color: Theme.alpha(Theme.background, 0.55)
+                        border.width: root.popupMode ? 0 : 1
+                        border.color: Theme.alpha(Theme.foreground, 0.10)
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.margins: 2
+                            spacing: 2
+
+                            Rectangle {
+                                width: (parent.width - 2) / 2
+                                height: parent.height
+                                radius: 8
+                                color: root.forecastViewMode === "daily" ? Theme.alpha(Theme.accent, 0.20) : "transparent"
+                                border.width: 1
+                                border.color: root.forecastViewMode === "daily" ? Theme.accent : "transparent"
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "7-Day"
+                                    font.family: "Outfit"
+                                    font.pixelSize: 9
+                                    font.weight: root.forecastViewMode === "daily" ? Font.Bold : Font.Medium
+                                    color: root.forecastViewMode === "daily" ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.forecastViewMode = "daily"
+                                }
+                            }
+
+                            Rectangle {
+                                width: (parent.width - 2) / 2
+                                height: parent.height
+                                radius: 8
+                                color: root.forecastViewMode === "hourly" ? Theme.alpha(Theme.accent, 0.20) : "transparent"
+                                border.width: 1
+                                border.color: root.forecastViewMode === "hourly" ? Theme.accent : "transparent"
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Hourly"
+                                    font.family: "Outfit"
+                                    font.pixelSize: 9
+                                    font.weight: root.forecastViewMode === "hourly" ? Font.Bold : Font.Medium
+                                    color: root.forecastViewMode === "hourly" ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.forecastViewMode = "hourly"
+                                        hourlyCanvas.requestPaint()
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
                 // 7 Days List
                 ListView {
                     id: forecastList
+                    visible: root.forecastViewMode === "daily"
                     width: parent.width
-                    height: 198
+                    height: 194
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: false
                     model: root.forecast7Days
 
                     delegate: Rectangle {
+                        readonly property bool isPreviewed: root.selectedDayIndex === index
                         width: forecastList.width
-                        height: 28
+                        height: 27
                         radius: 7
-                        color: rowMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.06) : "transparent"
+                        color: isPreviewed
+                            ? Theme.alpha(root.atmosphereColor, 0.16)
+                            : (rowMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.06) : "transparent")
+                        border.width: isPreviewed ? 1 : 0
+                        border.color: isPreviewed ? Theme.alpha(root.atmosphereColor, 0.45) : "transparent"
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         Row {
@@ -850,8 +1044,10 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     clip: true
 
-                                    readonly property real dayMin: Number(root.useFahrenheit ? modelData.temp_min_F : modelData.temp_min_C) || root.weekTempBounds.min
-                                    readonly property real dayMax: Number(root.useFahrenheit ? modelData.temp_max_F : modelData.temp_max_C) || root.weekTempBounds.max
+                                    readonly property var rawMinVal: root.useFahrenheit ? modelData.temp_min_F : modelData.temp_min_C
+                                    readonly property var rawMaxVal: root.useFahrenheit ? modelData.temp_max_F : modelData.temp_max_C
+                                    readonly property real dayMin: (rawMinVal !== undefined && rawMinVal !== null && rawMinVal !== "" && !isNaN(Number(rawMinVal))) ? Number(rawMinVal) : root.weekTempBounds.min
+                                    readonly property real dayMax: (rawMaxVal !== undefined && rawMaxVal !== null && rawMaxVal !== "" && !isNaN(Number(rawMaxVal))) ? Number(rawMaxVal) : root.weekTempBounds.max
                                     readonly property real weekSpan: Math.max(1, root.weekTempBounds.max - root.weekTempBounds.min)
                                     readonly property real startFrac: Math.max(0.0, Math.min(0.82, (dayMin - root.weekTempBounds.min) / weekSpan))
                                     readonly property real endFrac: Math.max(startFrac + 0.16, Math.min(1.0, (dayMax - root.weekTempBounds.min) / weekSpan))
@@ -889,7 +1085,269 @@ Item {
                             id: rowMouse
                             anchors.fill: parent
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.selectedDayIndex = (root.selectedDayIndex === index ? -1 : index)
                         }
+                    }
+                }
+
+                // Interactive 24h Hourly Temperature Curve + Condition Timeline
+                Item {
+                    id: hourlyView
+                    visible: root.forecastViewMode === "hourly"
+                    width: parent.width
+                    height: 194
+
+                    readonly property int activeSlotIdx: (root.selectedHourIndex >= 0 && root.selectedHourIndex < root.hourlyForecast.length) ? root.selectedHourIndex : 0
+                    readonly property var activeSlot: (root.hourlyForecast && root.hourlyForecast.length > activeSlotIdx) ? root.hourlyForecast[activeSlotIdx] : null
+
+                    // Selected Hour Telemetry Pill
+                    Rectangle {
+                        id: hourDetailPill
+                        anchors.top: parent.top
+                        anchors.topMargin: 2
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 28
+                        radius: 8
+                        color: Theme.alpha(Theme.background, 0.50)
+                        border.width: root.popupMode ? 0 : 1
+                        border.color: Theme.alpha(Theme.foreground, 0.08)
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
+
+                            Text {
+                                text: hourlyView.activeSlot ? hourlyView.activeSlot.label : "Now"
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 10
+                                font.weight: Font.Bold
+                                color: root.atmosphereColor
+                            }
+
+                            Text {
+                                text: hourlyView.activeSlot ? ((root.useFahrenheit ? hourlyView.activeSlot.temp_F : hourlyView.activeSlot.temp_C) + "°") : "--°"
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 12
+                                font.weight: Font.Bold
+                                color: Theme.foreground
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: hourlyView.activeSlot ? hourlyView.activeSlot.condition : "Hover or tap a slot below"
+                                font.family: "Outfit"
+                                font.pixelSize: 10
+                                color: Theme.alpha(Theme.foreground, 0.78)
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                visible: hourlyView.activeSlot && hourlyView.activeSlot.pop > 0
+                                text: hourlyView.activeSlot ? ("Rain " + hourlyView.activeSlot.pop + "%") : ""
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 9
+                                font.weight: Font.Medium
+                                color: "#38bdf8"
+                            }
+                        }
+                    }
+
+                    // Smooth Bezier Temperature Curve Canvas
+                    Canvas {
+                        id: hourlyCanvas
+                        anchors.top: hourDetailPill.bottom
+                        anchors.topMargin: 6
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 102
+
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            var w = width
+                            var h = height
+                            ctx.clearRect(0, 0, w, h)
+
+                            var slots = root.hourlyForecast || []
+                            if (slots.length < 2 || w <= 0 || h <= 0) return
+
+                            var temps = []
+                            var minT = 999
+                            var maxT = -999
+                            for (var i = 0; i < slots.length; i++) {
+                                var tv = Number(root.useFahrenheit ? slots[i].temp_F : slots[i].temp_C)
+                                if (isNaN(tv)) tv = 20
+                                temps.push(tv)
+                                if (tv < minT) minT = tv
+                                if (tv > maxT) maxT = tv
+                            }
+                            var span = Math.max(2, maxT - minT)
+                            var padTop = 20
+                            var padBot = 12
+                            var usableH = Math.max(12, h - padTop - padBot)
+                            var colW = w / slots.length
+
+                            // Horizontal subtle isotherm guide lines
+                            ctx.strokeStyle = "rgba(255, 255, 255, 0.06)"
+                            ctx.lineWidth = 1
+                            for (var g = 0; g < 3; g++) {
+                                var gy = padTop + (usableH * (g / 2.0))
+                                ctx.beginPath()
+                                ctx.moveTo(0, gy)
+                                ctx.lineTo(w, gy)
+                                ctx.stroke()
+                            }
+
+                            var pts = []
+                            for (var k = 0; k < temps.length; k++) {
+                                var px = (k + 0.5) * colW
+                                var norm = (temps[k] - minT) / span
+                                var py = padTop + usableH * (1.0 - norm)
+                                pts.push({ x: px, y: py, t: temps[k] })
+                            }
+
+                            // Area gradient under smooth cubic curve
+                            ctx.beginPath()
+                            ctx.moveTo(pts[0].x, h)
+                            ctx.lineTo(pts[0].x, pts[0].y)
+                            for (var j = 1; j < pts.length; j++) {
+                                var cx = (pts[j - 1].x + pts[j].x) * 0.5
+                                ctx.bezierCurveTo(cx, pts[j - 1].y, cx, pts[j].y, pts[j].x, pts[j].y)
+                            }
+                            ctx.lineTo(pts[pts.length - 1].x, h)
+                            ctx.closePath()
+
+                            var grad = ctx.createLinearGradient(0, padTop, 0, h)
+                            grad.addColorStop(0.0, Theme.alpha(root.atmosphereColor, 0.30))
+                            grad.addColorStop(1.0, "rgba(0, 0, 0, 0.0)")
+                            ctx.fillStyle = grad
+                            ctx.fill()
+
+                            // Active vertical hairline
+                            var aIdx = hourlyView.activeSlotIdx
+                            if (aIdx >= 0 && aIdx < pts.length) {
+                                ctx.strokeStyle = Theme.alpha(root.atmosphereColor, 0.35)
+                                ctx.lineWidth = 1
+                                ctx.beginPath()
+                                ctx.moveTo(pts[aIdx].x, padTop - 4)
+                                ctx.lineTo(pts[aIdx].x, h)
+                                ctx.stroke()
+                            }
+
+                            // Stroke curve
+                            ctx.beginPath()
+                            ctx.moveTo(pts[0].x, pts[0].y)
+                            for (var m = 1; m < pts.length; m++) {
+                                var cx2 = (pts[m - 1].x + pts[m].x) * 0.5
+                                ctx.bezierCurveTo(cx2, pts[m - 1].y, cx2, pts[m].y, pts[m].x, pts[m].y)
+                            }
+                            ctx.strokeStyle = root.atmosphereColor
+                            ctx.lineWidth = 2.0
+                            ctx.stroke()
+
+                            // Nodes & Temperature labels
+                            ctx.font = "bold 10px 'JetBrains Mono', monospace"
+                            ctx.textAlign = "center"
+                            for (var n = 0; n < pts.length; n++) {
+                                var isAct = (n === aIdx)
+                                ctx.beginPath()
+                                ctx.arc(pts[n].x, pts[n].y, isAct ? 4.2 : 2.6, 0, Math.PI * 2)
+                                ctx.fillStyle = isAct ? "#ffffff" : root.atmosphereColor
+                                ctx.fill()
+
+                                if (isAct) {
+                                    ctx.beginPath()
+                                    ctx.arc(pts[n].x, pts[n].y, 7.5, 0, Math.PI * 2)
+                                    ctx.strokeStyle = Theme.alpha(root.atmosphereColor, 0.50)
+                                    ctx.lineWidth = 1.5
+                                    ctx.stroke()
+                                }
+
+                                ctx.fillStyle = isAct ? "#ffffff" : "rgba(255, 255, 255, 0.72)"
+                                ctx.fillText(Math.round(pts[n].t) + "°", pts[n].x, pts[n].y - 9)
+                            }
+                        }
+                    }
+
+                    // Bottom Interactive Hourly Slots Strip
+                    Row {
+                        anchors.top: hourlyCanvas.bottom
+                        anchors.topMargin: 4
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 50
+
+                        Repeater {
+                            model: root.hourlyForecast
+
+                            Rectangle {
+                                readonly property bool isSel: hourlyView.activeSlotIdx === index
+                                width: root.hourlyForecast.length > 0 ? (parent.width / root.hourlyForecast.length) : 48
+                                height: 50
+                                radius: 7
+                                color: isSel ? Theme.alpha(root.atmosphereColor, 0.14) : "transparent"
+                                border.width: 1
+                                border.color: isSel ? Theme.alpha(root.atmosphereColor, 0.35) : "transparent"
+
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 3
+
+                                    Image {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 13
+                                        height: 13
+                                        sourceSize: Qt.size(26, 26)
+                                        source: root.getConditionIcon(modelData.weather_category, modelData.weather_code, modelData.is_day)
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: modelData.label
+                                        font.family: "JetBrains Mono"
+                                        font.pixelSize: 8
+                                        font.weight: isSel ? Font.Bold : Font.Medium
+                                        color: isSel ? Theme.foreground : Theme.alpha(Theme.foreground, 0.58)
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: modelData.pop > 0 ? (modelData.pop + "%") : " "
+                                        font.family: "JetBrains Mono"
+                                        font.pixelSize: 8
+                                        color: "#38bdf8"
+                                        opacity: modelData.pop > 0 ? 0.9 : 0.0
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        root.selectedHourIndex = index
+                                        hourlyCanvas.requestPaint()
+                                    }
+                                    onClicked: {
+                                        root.selectedHourIndex = index
+                                        hourlyCanvas.requestPaint()
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Empty Hourly State Fallback
+                    Text {
+                        anchors.centerIn: parent
+                        visible: !root.hourlyForecast || root.hourlyForecast.length === 0
+                        text: "Refreshing hourly outlook..."
+                        font.family: "Outfit"
+                        font.pixelSize: 11
+                        color: Theme.alpha(Theme.foreground, 0.55)
                     }
                 }
             }
@@ -898,30 +1356,31 @@ Item {
         // ── 4. PAGINATION DOTS PILL (3 PAGES: 1=Weather, 2=Control Center, 3=System Info) ────
         Item {
             id: paginationRow
+            visible: !root.popupMode
             width: parent.width
-            height: 24
+            height: root.popupMode ? 0 : 22
             opacity: 0.0
 
             // Centered 3 Pagination Dots
             Row {
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: 7
 
                 // Dot 1: Page 1 (Weather) - ACTIVE
                 Rectangle {
-                    width: 18
-                    height: 5
-                    radius: 2.5
+                    width: 20
+                    height: 4
+                    radius: 2
                     color: "#38bdf8"
                     Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 }
 
                 // Dot 2: Page 2 (Control Center) - Clickable
                 Rectangle {
-                    width: 6
-                    height: 5
-                    radius: 2.5
-                    color: dot2Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.35)
+                    width: 5
+                    height: 4
+                    radius: 2
+                    color: dot2Mouse.containsMouse ? Theme.foreground : Theme.alpha(Theme.foreground, 0.24)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     MouseArea {
@@ -935,10 +1394,10 @@ Item {
 
                 // Dot 3: Page 3 (System Info) - Clickable
                 Rectangle {
-                    width: 6
-                    height: 5
-                    radius: 2.5
-                    color: dot3Mouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.25)
+                    width: 5
+                    height: 4
+                    radius: 2
+                    color: dot3Mouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.24)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     MouseArea {
@@ -951,20 +1410,19 @@ Item {
                 }
             }
 
-            // Right: Next Page Arrow Button (Control Center →)
+            // Right: Ghost Next Page Button (Control Center)
             Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                height: 24
-                width: nextRow.width + 16
-                radius: 12
-                color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.6)
-                border.width: 1
-                border.color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
-                scale: nextMouse.pressed ? 0.94 : (nextMouse.containsMouse ? 1.05 : 1.0)
+                height: 22
+                width: nextRow.width + 14
+                radius: 11
+                color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                border.width: nextMouse.containsMouse ? 1 : 0
+                border.color: nextMouse.containsMouse ? Theme.alpha(Theme.accent, 0.40) : "transparent"
+                scale: nextMouse.pressed ? 0.94 : 1.0
                 Behavior on scale { NumberAnimation { duration: 120 } }
                 Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on border.color { ColorAnimation { duration: 120 } }
 
                 Row {
                     id: nextRow
@@ -976,7 +1434,7 @@ Item {
                         font.family: "Outfit"
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
-                        color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.8)
+                        color: nextMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -984,6 +1442,7 @@ Item {
                         width: 10
                         height: 10
                         source: root.arrowRightSvg
+                        opacity: nextMouse.containsMouse ? 1.0 : 0.65
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

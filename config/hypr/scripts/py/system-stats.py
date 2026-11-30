@@ -171,16 +171,93 @@ def get_system_stats():
                     except Exception:
                         pass
 
-    # 6. Battery (Optional for laptops)
+    # 6. Battery & Charging Status (High-precision weighted energy/charge calculation for laptops)
     battery_pct = -1
-    for bat_path in ["/sys/class/power_supply/BAT0/capacity", "/sys/class/power_supply/BAT1/capacity"]:
-        if os.path.exists(bat_path):
+    battery_status = "Unknown"
+    e_now_sum = 0.0
+    e_full_sum = 0.0
+    c_now_sum = 0.0
+    c_full_sum = 0.0
+    cap_vals = []
+    bat_statuses = []
+    for bat_dir in sorted(glob.glob("/sys/class/power_supply/*")):
+        try:
+            with open(os.path.join(bat_dir, "type"), "r") as tf:
+                if tf.read().strip().lower() != "battery":
+                    continue
+        except Exception:
+            continue
+        scope_path = os.path.join(bat_dir, "scope")
+        if os.path.exists(scope_path):
             try:
-                with open(bat_path, "r") as f:
-                    battery_pct = int(f.read().strip())
-                break
+                if open(scope_path).read().strip().lower() == "device":
+                    continue
             except Exception:
                 pass
+        st_path = os.path.join(bat_dir, "status")
+        if os.path.exists(st_path):
+            try:
+                bat_statuses.append(open(st_path).read().strip())
+            except Exception:
+                pass
+        try:
+            en = float(open(os.path.join(bat_dir, "energy_now")).read().strip())
+            ef_p = os.path.join(bat_dir, "energy_full")
+            if not os.path.exists(ef_p):
+                ef_p = os.path.join(bat_dir, "energy_full_design")
+            ef = float(open(ef_p).read().strip())
+            if ef > 0:
+                e_now_sum += max(0.0, en)
+                e_full_sum += ef
+        except Exception:
+            pass
+        try:
+            cn = float(open(os.path.join(bat_dir, "charge_now")).read().strip())
+            cf_p = os.path.join(bat_dir, "charge_full")
+            if not os.path.exists(cf_p):
+                cf_p = os.path.join(bat_dir, "charge_full_design")
+            cf = float(open(cf_p).read().strip())
+            if cf > 0:
+                c_now_sum += max(0.0, cn)
+                c_full_sum += cf
+        except Exception:
+            pass
+        cap_p = os.path.join(bat_dir, "capacity")
+        if os.path.exists(cap_p):
+            try:
+                cap_vals.append(max(0.0, min(100.0, float(open(cap_p).read().strip()))))
+            except Exception:
+                pass
+
+    if e_full_sum > 0:
+        battery_pct = round(max(0.0, min(100.0, (e_now_sum / e_full_sum) * 100.0)), 1)
+    elif c_full_sum > 0:
+        battery_pct = round(max(0.0, min(100.0, (c_now_sum / c_full_sum) * 100.0)), 1)
+    elif cap_vals:
+        battery_pct = round(sum(cap_vals) / len(cap_vals), 1)
+
+    if bat_statuses:
+        battery_status = next((s for s in bat_statuses if "charging" in s.lower() and "dis" not in s.lower() and "not" not in s.lower()), bat_statuses[0])
+
+    # 7. Network Interface Status (sysfs only, zero subprocesses)
+    net_online = False
+    net_type = "offline"
+    try:
+        for iface in sorted(os.listdir("/sys/class/net")):
+            if iface == "lo" or iface.startswith(("veth", "docker", "br-", "virbr", "tun", "tap")):
+                continue
+            op_path = f"/sys/class/net/{iface}/operstate"
+            if os.path.exists(op_path):
+                with open(op_path, "r") as of:
+                    if of.read().strip() == "up":
+                        net_online = True
+                        if os.path.exists(f"/sys/class/net/{iface}/wireless") or iface.startswith(("wl", "wlan")):
+                            net_type = "wifi"
+                            break
+                        else:
+                            net_type = "ethernet"
+    except Exception:
+        pass
 
     return {
         "uptime": uptime_str,
@@ -192,7 +269,10 @@ def get_system_stats():
         "disk_free_bytes": disk_free,
         "disk_total_bytes": disk_total,
         "disk_free_pct": disk_free_pct,
-        "battery_pct": battery_pct
+        "battery_pct": battery_pct,
+        "battery_status": battery_status,
+        "net_online": net_online,
+        "net_type": net_type
     }
 
 if __name__ == "__main__":

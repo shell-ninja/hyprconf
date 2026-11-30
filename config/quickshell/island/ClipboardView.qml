@@ -4,6 +4,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -11,6 +12,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: 0.85
     signal closeRequested()
 
     readonly property bool isIslandView: true
@@ -220,9 +222,17 @@ Item {
         id: islandMorphBg
         anchors.fill: parent
         radius: 18 + (24 - 18) * root.animProgress
-        color: Theme.alpha(Theme.background, 0.85)
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.accent, 0.35)
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.5
+            spotRadius: 190
+            proximityMargin: 14
+            glowColor: Theme.primary
+        }
     }
 
     // ── MAIN CONTENT (FADES IN ON EXPANSION) ─────────────────────────────────
@@ -415,7 +425,7 @@ Item {
                         width: catText.implicitWidth + 20
                         radius: 14
                         readonly property bool isSelected: root.activeCategory === modelData
-                        color: isSelected ? Theme.accent : Theme.alpha(Theme.surface, 0.60)
+                        color: isSelected ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                         border.width: 1
                         border.color: isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
 
@@ -423,7 +433,7 @@ Item {
                             id: catText
                             anchors.centerIn: parent
                             text: modelData
-                            color: parent.isSelected ? Theme.on_primary : Theme.foreground
+                            color: parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
                             font.family: "Outfit"
                             font.pixelSize: 11
                             font.weight: parent.isSelected ? Font.DemiBold : Font.Normal
@@ -482,7 +492,10 @@ Item {
                                 height: 38
                                 radius: 10
                                 color: {
-                                    if (modelData.type === "color") return modelData.preview
+                                    if (modelData.type === "color") {
+                                        var c = (modelData.preview || "").trim()
+                                        if (/^#[0-9a-fA-F]{3,8}$/.test(c) || /^(rgb|hsl)a?\(/i.test(c)) return c
+                                    }
                                     if (modelData.type === "url") return Theme.alpha("#38bdf8", 0.18)
                                     if (modelData.type === "code") return Theme.alpha("#a855f7", 0.18)
                                     return Theme.alpha(Theme.accent, 0.18)
@@ -531,7 +544,7 @@ Item {
                                         Text {
                                             id: typeText
                                             anchors.centerIn: parent
-                                            text: modelData.type.toUpperCase()
+                                            text: (modelData.type || "text").toUpperCase()
                                             color: Theme.alpha(Theme.foreground, 0.65)
                                             font.family: "Outfit"
                                             font.pixelSize: 9
@@ -559,8 +572,10 @@ Item {
                                     width: 68
                                     height: 30
                                     radius: 15
-                                    color: Theme.accent
-                                    opacity: copyMouse.containsMouse ? 0.90 : 1.0
+                                    color: copyMouse.containsMouse ? Theme.alpha(Theme.accent, 0.26) : Theme.alpha(Theme.accent, 0.16)
+                                    border.width: 1
+                                    border.color: Theme.accent
+                                    Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Row {
                                         anchors.centerIn: parent
@@ -574,7 +589,7 @@ Item {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "Copy"
-                                            color: Theme.on_primary
+                                            color: Theme.accent
                                             font.family: "Outfit"
                                             font.pixelSize: 10
                                             font.weight: Font.DemiBold

@@ -12,6 +12,14 @@ import Quickshell.Io
 Scope {
     id: root
 
+    property real wallpaperTimestamp: Date.now()
+
+    FileView {
+        id: lockscreenWallWatcher
+        path: root.homeDir + "/.hyprconf/hypr/.cache/.wallpaper"
+        onFileChanged: root.wallpaperTimestamp = Date.now()
+    }
+
     readonly property string userName: {
         var u = Quickshell.env("USER")
         return (u && u.length > 0) ? u : "user"
@@ -22,7 +30,8 @@ Scope {
         return (h && h.length > 0) ? h : ("/home/" + userName)
     }
 
-    readonly property string configPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
+    readonly property string configPath: homeDir + "/.local/share/hyprconf/lockscreen.json"
+    readonly property string fallbackConfigPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
 
     function getDefaultConfig() {
         return {
@@ -31,8 +40,8 @@ Scope {
                 alignment: "center",
                 vertical_offset: 0,
                 module_spacing: 20,
-                corner_power_buttons: true,
-                corner_session_badge: true
+                corner_power_buttons: false,
+                corner_session_badge: false
             },
             positions: {
                 clock: { x: 0.50, y: 0.18, scale: 1.0, preset: "top-center" },
@@ -45,7 +54,9 @@ Scope {
                 audio_visualizer: { x: 0.50, y: 0.72, scale: 1.0, preset: "bottom-center" },
                 weather: { x: 0.50, y: 0.84, scale: 1.0, preset: "custom" },
                 media_player: { x: 0.25, y: 0.88, scale: 1.0, preset: "bottom-left" },
-                system_stats: { x: 0.50, y: 0.92, scale: 1.0, preset: "bottom-center" }
+                system_stats: { x: 0.50, y: 0.92, scale: 1.0, preset: "bottom-center" },
+                power_controls: { x: 0.91, y: 0.07, scale: 1.0, preset: "top-right" },
+                status_pill: { x: 0.14, y: 0.92, scale: 1.0, preset: "bottom-left" }
             },
             clock: {
                 enabled: true,
@@ -61,6 +72,7 @@ Scope {
             },
             avatar: {
                 enabled: true,
+                theme: "celestial",
                 size: 116,
                 breathing_enabled: true,
                 orbit_satellites_enabled: true,
@@ -75,12 +87,31 @@ Scope {
                 input_field: true,
                 audio_visualizer: true,
                 media_player: false,
+                media_always_show: false,
                 custom_quote: false,
                 quote_text: "Crafting the digital realm.",
                 system_stats: true,
                 weather_widget: true,
                 weather_city: "",
-                weather_country: ""
+                weather_country: "",
+                power_controls: false,
+                status_pill: false
+            },
+            media_player_style: {
+                layout: "controller",
+                show_album_art: true,
+                show_controls: true,
+                show_when_paused: true
+            },
+            power_controls_style: {
+                layout: "pill",
+                safety_confirm: true,
+                show_labels: false
+            },
+            status_pill_style: {
+                show_battery: true,
+                show_network: true,
+                show_uptime: false
             },
             stats: {
                 show_uptime: true,
@@ -92,9 +123,9 @@ Scope {
                 separator: "•"
             },
             backdrop: {
-                blur: 0.65,
-                vignette: 0.60,
-                dimming: 0.20
+                blur: 0.0,
+                vignette: 0.0,
+                dimming: 0.0
             },
             widget_backgrounds: {
                 clock: false,
@@ -106,7 +137,9 @@ Scope {
                 audio_visualizer: true,
                 weather: true,
                 media_player: true,
-                system_stats: true
+                system_stats: true,
+                power_controls: true,
+                status_pill: true
             }
         }
     }
@@ -142,7 +175,7 @@ Scope {
         command: ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/system-stats.py"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         root.sysStatsData = JSON.parse(text.trim())
@@ -153,11 +186,12 @@ Scope {
     }
 
     Timer {
+        id: sysStatsTimer
         interval: 3000
         repeat: true
-        running: true
+        running: !root.unlocked
         onTriggered: {
-            if (!sysStatsProc.running) {
+            if (!root.unlocked && !sysStatsProc.running) {
                 sysStatsProc.running = true
             }
         }
@@ -229,19 +263,55 @@ Scope {
         return parts.join("  " + sep + "  ")
     }
 
+    // Live Weather State & Cache Watcher
+    property string weatherTempC: "24"
+    property string weatherCond: "Clear"
+    property string weatherCityCache: ""
+    property string weatherCountryCache: ""
+
+    FileView {
+        id: weatherCacheFile
+        path: root.homeDir + "/.local/share/hyprconf/.cache/weather.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.parseWeatherJson(text())
+    }
+    FileView {
+        id: weatherFallbackCacheFile
+        path: root.homeDir + "/.hyprconf/hypr/.cache/weather_cache.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { if (root.weatherCityCache === "") root.parseWeatherJson(text()) }
+    }
+    function parseWeatherJson(raw) {
+        if (!raw || raw.trim().length === 0) return
+        try {
+            var d = JSON.parse(raw.trim())
+            if (d.temp_C !== undefined && d.temp_C !== null) root.weatherTempC = String(d.temp_C)
+            else if (d.current && d.current.temp !== undefined) root.weatherTempC = String(Math.round(d.current.temp))
+            if (d.condition) root.weatherCond = String(d.condition).trim()
+            else if (d.current && d.current.condition) root.weatherCond = String(d.current.condition).trim()
+            if (d.city) root.weatherCityCache = String(d.city)
+            if (d.country) root.weatherCountryCache = String(d.country)
+        } catch(e) {}
+    }
+
     // Load configuration from JSON
     Process {
         id: loadCfgProc
-        command: ["cat", root.configPath]
+        command: ["sh", "-c", "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || echo '{}'", "_", root.configPath, root.fallbackConfigPath]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)
                         var base = root.getDefaultConfig()
                         root.mergeConfig(base, parsed)
                         root.cfg = base
+                        Qt.callLater(function() {
+                            if (!root.unlocked) root.requestGlassRefresh()
+                        })
                     } catch(e) {
                         console.log("[lockscreen] Failed to parse config JSON:", e)
                     }
@@ -254,9 +324,9 @@ Scope {
         id: reloadCfgTimer
         interval: 10000
         repeat: true
-        running: true
+        running: !root.unlocked
         onTriggered: {
-            if (!loadCfgProc.running) {
+            if (!root.unlocked && !loadCfgProc.running) {
                 loadCfgProc.running = true
             }
         }
@@ -269,7 +339,8 @@ Scope {
         }).join(" ")
     }
 
-    readonly property string primaryAvatar: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face"
+    property real avatarTimestamp: Date.now()
+    readonly property string primaryAvatar: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face?t=" + avatarTimestamp
     readonly property string secondaryAvatar: "file:///var/lib/AccountsService/icons/" + userName
 
     property bool avatarFallback: false
@@ -306,13 +377,14 @@ Scope {
     readonly property real islandProgress: root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress) : root.islandEntranceProgress
     property alias entranceProgress: root.islandEntranceProgress
 
-    readonly property real screenW: (typeof surface !== "undefined" && surface && surface.width > 0) ? surface.width : 1920
-    readonly property real screenH: (typeof surface !== "undefined" && surface && surface.height > 0) ? surface.height : 1080
+    readonly property real screenW: (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].width > 0) ? Quickshell.screens[0].width : 1920
+    readonly property real screenH: (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].height > 0) ? Quickshell.screens[0].height : 1080
 
     readonly property real islandCurrentWidth: islandCollapsedWidth + (screenW - islandCollapsedWidth) * islandProgress
     readonly property real islandCurrentHeight: islandCollapsedHeight + (screenH - islandCollapsedHeight) * islandProgress
     readonly property real islandCurrentY: islandTopMargin * (1.0 - islandProgress)
     readonly property real islandCurrentRadius: islandRadius * (1.0 - islandProgress)
+    readonly property real portalRimStrength: Math.sin(Math.max(0.0, Math.min(1.0, islandProgress)) * Math.PI)
 
     // Active Media Player Helpers
     readonly property var activePlayer: {
@@ -347,6 +419,8 @@ Scope {
     property real sceneFadeOut: 1.0
 
     signal clearAndFocusPassword()
+    signal requestFocusInput()
+    signal requestGlassRefresh()
 
     // Inline SVG Helper
     function svgUrl(svgContent) {
@@ -438,6 +512,54 @@ Scope {
     readonly property string musicSvg: svgUrl(
         '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
         '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' +
+        '</svg>'
+    )
+
+    readonly property string prevTrackSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/>' +
+        '</svg>'
+    )
+
+    readonly property string nextTrackSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>' +
+        '</svg>'
+    )
+
+    readonly property string playTrackSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' + Theme.on_primary + '" stroke="' + Theme.on_primary + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+        '<polygon points="6 4 20 12 6 20 6 4"/>' +
+        '</svg>'
+    )
+
+    readonly property string pauseTrackSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' + Theme.on_primary + '" stroke="' + Theme.on_primary + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+        '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>' +
+        '</svg>'
+    )
+
+    readonly property string suspendSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' +
+        '</svg>'
+    )
+
+    readonly property string wifiSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>' +
+        '</svg>'
+    )
+
+    readonly property string wifiOffSvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><line x1="2" y1="2" x2="22" y2="22"/>' +
+        '</svg>'
+    )
+
+    readonly property string batterySvg: svgUrl(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/>' +
         '</svg>'
     )
 
@@ -536,16 +658,16 @@ Scope {
 
     ParallelAnimation {
         id: unlockHaloAnim
-        NumberAnimation { target: root; property: "unlockRingScale"; from: 0.85; to: 1.75; duration: 460; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "unlockRingScale"; from: 0.85; to: 1.95; duration: 320; easing.type: Easing.OutCubic }
         SequentialAnimation {
-            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.90; duration: 60; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.0; duration: 400; easing.type: Easing.OutCubic }
+            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.95; duration: 60; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "unlockRingOpacity"; to: 0.0; duration: 260; easing.type: Easing.OutCubic }
         }
     }
 
     // Organic Avatar Breathing & Halo Glow Pulse (gated by config toggles)
     SequentialAnimation {
-        running: Boolean(root.cfg && root.cfg.avatar && (root.cfg.avatar.breathing_enabled || root.cfg.avatar.glow_enabled))
+        running: !root.unlocked && Boolean(root.cfg && root.cfg.avatar && (root.cfg.avatar.breathing_enabled || root.cfg.avatar.glow_enabled))
         loops: Animation.Infinite
         ParallelAnimation {
             NumberAnimation { target: root; property: "avatarBreath"; to: 1.0; duration: 3200; easing.type: Easing.InOutSine }
@@ -564,24 +686,26 @@ Scope {
         NumberAnimation { target: root; property: "avatarRippleOpacity"; from: 0.75; to: 0.0; duration: 380; easing.type: Easing.OutQuad }
     }
 
-    // ── EXPANSION FROM DYNAMIC ISLAND ON ENTRANCE ─────────────────────────────
+    // ── FUTURISTIC APERTURE EXPANSION ON LOCK ─────────────────────────────────
     SequentialAnimation {
         id: islandEntranceAnim
         running: true
-        PauseAnimation { duration: 25 }
         ParallelAnimation {
             NumberAnimation {
                 target: root
                 property: "islandEntranceProgress"
                 from: 0.0
                 to: 1.0
-                duration: 480
-                easing.type: Easing.OutCubic
+                duration: 460
+                easing.type: Easing.OutExpo
             }
         }
         ScriptAction {
             script: {
-                passwordField.forceActiveFocus()
+                if (!root.unlocked) {
+                    root.requestFocusInput()
+                    root.requestGlassRefresh()
+                }
             }
         }
     }
@@ -618,7 +742,7 @@ Scope {
         }
     }
 
-    // ── SHRINKING TO DYNAMIC ISLAND ON UNLOCK ────────────────────────────────
+    // ── KINETIC PORTAL COLLAPSE BACK TO DYNAMIC ISLAND ON UNLOCK ─────────────
     SequentialAnimation {
         id: unlockShrinkAnim
 
@@ -628,8 +752,8 @@ Scope {
                 property: "unlockShrinkProgress"
                 from: 0.0
                 to: 1.0
-                duration: 440
-                easing.type: Easing.InOutCubic
+                duration: 340
+                easing.type: Easing.InOutQuart
             }
         }
 
@@ -643,7 +767,7 @@ Scope {
 
     Timer {
         id: quitTimer
-        interval: 35
+        interval: 120
         repeat: false
         onTriggered: Qt.quit()
     }
@@ -681,6 +805,26 @@ Scope {
             id: surface
             color: "transparent"
 
+            function safeRefreshGlass() {
+                if (!root.unlocked && surface.visible && wallpaperImage.status === Image.Ready && glassCapture && glassCapture.sourceItem) {
+                    glassCapture.scheduleUpdate()
+                }
+            }
+
+            Connections {
+                target: root
+                function onRequestFocusInput() {
+                    if (!root.unlocked && passwordField) passwordField.forceActiveFocus()
+                }
+                function onRequestGlassRefresh() {
+                    surface.safeRefreshGlass()
+                }
+            }
+
+            Component.onCompleted: {
+                if (!root.unlocked) passwordField.forceActiveFocus()
+            }
+
             Item {
                 id: scene
                 anchors.fill: parent
@@ -706,8 +850,36 @@ Scope {
                         anchors.fill: parent
                         radius: root.islandCurrentRadius
                         color: Theme.alpha(Theme.surface, 0.96)
-                        opacity: Math.max(0.0, 1.0 - root.islandProgress * 3.0)
+                        opacity: Math.max(0.0, 1.0 - root.islandProgress * 2.6)
                         antialiasing: true
+                    }
+
+                    // Futuristic Luminous Aperture Rim + Optical Horizon Sweep during morph
+                    Rectangle {
+                        z: 20
+                        anchors.fill: parent
+                        radius: root.islandCurrentRadius
+                        color: "transparent"
+                        border.width: root.portalRimStrength > 0.02 ? 1.8 : 0
+                        border.color: Theme.alpha(Theme.accent, 0.72 * root.portalRimStrength)
+                        visible: root.portalRimStrength > 0.02
+                        antialiasing: true
+
+                        // Subtle horizontal optical scanner line gliding along the leading aperture edge
+                        Rectangle {
+                            width: parent.width
+                            height: 2
+                            y: Math.round((parent.height - height) * (root.unlocked ? (1.0 - root.unlockShrinkProgress) : root.islandEntranceProgress))
+                            visible: root.portalRimStrength > 0.05
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: "transparent" }
+                                GradientStop { position: 0.25; color: Theme.alpha(Theme.accent, 0.55 * root.portalRimStrength) }
+                                GradientStop { position: 0.50; color: Theme.alpha(Theme.primary, 0.90 * root.portalRimStrength) }
+                                GradientStop { position: 0.75; color: Theme.alpha(Theme.accent, 0.55 * root.portalRimStrength) }
+                                GradientStop { position: 1.0; color: "transparent" }
+                            }
+                        }
                     }
 
                     // Content viewport anchored to full screen coordinate space
@@ -715,14 +887,13 @@ Scope {
                         id: contentWrapper
                         x: -islandMorphCard.x
                         y: -islandMorphCard.y
-                        width: (typeof surface !== "undefined" && surface && surface.width > 0) ? surface.width : 1920
-                        height: (typeof surface !== "undefined" && surface && surface.height > 0) ? surface.height : 1080
+                        width: (surface && surface.width > 0) ? surface.width : 1920
+                        height: (surface && surface.height > 0) ? surface.height : 1080
 
-                        // Cached Static Wallpaper Backdrop with subtle zoom and dynamic blur
+                        // Cached Static Wallpaper Backdrop with smooth dynamic blur
                         Item {
                             id: backdrop
                             anchors.fill: parent
-                            layer.enabled: true
                             opacity: root.unlocked
                                 ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 2.2)
                                 : root.islandProgress
@@ -735,186 +906,68 @@ Scope {
                             Image {
                                 id: wallpaperImage
                                 anchors.fill: parent
-                                source: "file://" + root.homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png"
+                                source: "file://" + root.homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + root.wallpaperTimestamp
+                                cache: false
                                 fillMode: Image.PreserveAspectCrop
                                 smooth: true
                                 asynchronous: true
-                                scale: 1.05 - (root.entranceProgress * 0.05)
-                                Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                                sourceSize: Qt.size((surface && surface.width > 0) ? surface.width : 1920, (surface && surface.height > 0) ? surface.height : 1080)
 
                                 onStatusChanged: {
                                     if (status === Image.Ready) {
-                                        glassCapture.scheduleUpdate()
+                                        surface.safeRefreshGlass()
                                     }
                                 }
 
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
-                                    saturation: -0.20
-                                    blurEnabled: true
-                                    blur: ((root.cfg && root.cfg.backdrop && root.cfg.backdrop.blur !== undefined) ? root.cfg.backdrop.blur : 0.55) * root.islandProgress
-                                    blurMax: 42
-                                    brightness: -0.15
-                                    contrast: 0.08
+                                    readonly property real blurVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.blur !== undefined) ? root.cfg.backdrop.blur : 0.0
+                                    readonly property real dimVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.dimming !== undefined) ? root.cfg.backdrop.dimming : 0.0
+
+                                    blurEnabled: blurVal > 0.001
+                                    blur: blurVal
+                                    blurMax: 32
+                                    brightness: -dimVal
+                                    saturation: 0.0
+                                    contrast: 0.0
+                                    onBlurChanged: surface.safeRefreshGlass()
+                                    onBrightnessChanged: surface.safeRefreshGlass()
                                 }
                             }
 
-                            // Multi-stop cinematic dark vignette
+                            // Optional subtle dark vignette (only visible when vignette > 0)
                             Rectangle {
                                 anchors.fill: parent
+                                readonly property real vigVal: (root.cfg && root.cfg.backdrop && root.cfg.backdrop.vignette !== undefined) ? root.cfg.backdrop.vignette : 0.0
+                                visible: vigVal > 0.001
+                                opacity: root.islandProgress
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.40) }
-                                    GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.12) }
-                                    GradientStop {
-                                        position: 1.0
-                                        color: Qt.rgba(0, 0, 0, (root.cfg && root.cfg.backdrop && root.cfg.backdrop.vignette !== undefined) ? root.cfg.backdrop.vignette : 0.60)
-                                    }
+                                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, vigVal * 0.40) }
+                                    GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.0) }
+                                    GradientStop { position: 0.6; color: Qt.rgba(0, 0, 0, 0.0) }
+                                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, vigVal * 0.60) }
                                 }
                             }
                         }
-
-                // Bottom-Left Session Badge
-                Row {
-                    anchors.bottom: parent.bottom
-                    anchors.left: parent.left
-                    anchors.margins: 32
-                    spacing: 8
-                    visible: (root.cfg && root.cfg.layout) ? root.cfg.layout.corner_session_badge : true
-                    opacity: (1.0 - root.uiHideProgress) * (root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 3.5) : root.islandEntranceProgress)
-
-                    Rectangle {
-                        height: 32
-                        width: sessionRow.implicitWidth + 24
-                        radius: 16
-                        color: Theme.alpha(Theme.surface, 0.50)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.30)
-
-                        Row {
-                            id: sessionRow
-                            anchors.centerIn: parent
-                            spacing: 8
-
-                            Image {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 13
-                                height: 13
-                                source: root.lockBodySvg
-                                sourceSize: Qt.size(26, 26)
-                                opacity: 0.85
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Hyprland  •  Wayland"
-                                color: Theme.alpha(Theme.foreground, 0.75)
-                                font.family: "Outfit"
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                                font.letterSpacing: 1.2
-                            }
-                        }
-                    }
-                }
-
-                // Bottom-Right Power & Restart Buttons
-                Row {
-                    anchors.bottom: parent.bottom
-                    anchors.right: parent.right
-                    anchors.margins: 32
-                    spacing: 12
-                    visible: (root.cfg && root.cfg.layout) ? root.cfg.layout.corner_power_buttons : true
-                    opacity: (1.0 - root.uiHideProgress) * (root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 3.5) : root.islandEntranceProgress)
-
-                    // Reboot Button
-                    Rectangle {
-                        width: 42
-                        height: 42
-                        radius: 21
-                        color: restartMouse.containsMouse
-                            ? Theme.alpha(Theme.accent, 0.35)
-                            : Theme.alpha(Theme.surface, 0.45)
-                        border.width: 1
-                        border.color: restartMouse.containsMouse
-                            ? Theme.alpha(Theme.accent, 0.70)
-                            : Theme.alpha(Theme.accent, 0.25)
-                        scale: restartMouse.pressed ? 0.94 : (restartMouse.containsMouse ? 1.06 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 18
-                            height: 18
-                            source: root.restartSvg
-                            sourceSize: Qt.size(36, 36)
-                            opacity: 0.9
-                        }
-
-                        MouseArea {
-                            id: restartMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/uptime-tracker.py", "--reboot"])
-                        }
-                    }
-
-                    // Power Button
-                    Rectangle {
-                        width: 42
-                        height: 42
-                        radius: 21
-                        color: powerMouse.containsMouse
-                            ? Theme.alpha(Theme.error, 0.40)
-                            : Theme.alpha(Theme.surface, 0.45)
-                        border.width: 1
-                        border.color: powerMouse.containsMouse
-                            ? Theme.alpha(Theme.error, 0.85)
-                            : Theme.alpha(Theme.accent, 0.25)
-                        scale: powerMouse.pressed ? 0.94 : (powerMouse.containsMouse ? 1.06 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 18
-                            height: 18
-                            source: root.powerSvg
-                            sourceSize: Qt.size(36, 36)
-                            opacity: 0.9
-                        }
-
-                        MouseArea {
-                            id: powerMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/uptime-tracker.py", "--shutdown"])
-                        }
-                    }
-                }
 
                 // Modules Area Container (Freeform & Reactive Placement)
                 Item {
                     id: modulesContainer
                     anchors.fill: parent
-                    opacity: (1.0 - root.uiHideProgress) * (root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 2.5) : Math.max(0.0, (root.islandEntranceProgress - 0.15) / 0.85))
+                    opacity: (1.0 - root.uiHideProgress) * (root.unlocked ? Math.max(0.0, 1.0 - root.unlockShrinkProgress * 2.1) : Math.max(0.0, (root.islandEntranceProgress - 0.12) / 0.88))
                     visible: opacity > 0.01
 
                     transform: [
                         Translate {
                             y: root.unlocked
-                                ? (-root.unlockShrinkProgress * 120)
-                                : ((1.0 - root.islandEntranceProgress) * -40)
+                                ? (-root.unlockShrinkProgress * 140)
+                                : ((1.0 - root.islandEntranceProgress) * -28)
                         },
                         Scale {
                             origin.x: ((typeof surface !== "undefined" && surface && surface.width > 0) ? surface.width : 1920) / 2
                             origin.y: root.islandCollapsedHeight / 2 + root.islandTopMargin
-                            xScale: root.unlocked ? Math.max(0.60, 1.0 - root.unlockShrinkProgress * 0.40) : (0.92 + root.islandEntranceProgress * 0.08)
-                            yScale: root.unlocked ? Math.max(0.60, 1.0 - root.unlockShrinkProgress * 0.40) : (0.92 + root.islandEntranceProgress * 0.08)
+                            xScale: root.unlocked ? Math.max(0.58, 1.0 - root.unlockShrinkProgress * 0.42) : (0.90 + root.islandEntranceProgress * 0.10)
+                            yScale: root.unlocked ? Math.max(0.58, 1.0 - root.unlockShrinkProgress * 0.42) : (0.90 + root.islandEntranceProgress * 0.10)
                         }
                     ]
 
@@ -924,13 +977,13 @@ Scope {
                     function getModuleX(key, defaultNormX, itemWidth) {
                         var p = (root.cfg && root.cfg.positions && root.cfg.positions[key]) ? root.cfg.positions[key] : null
                         var nx = (p && p.x !== undefined) ? p.x : defaultNormX
-                        return Math.max(16, Math.min(containerW - itemWidth - 16, Math.round(nx * containerW - itemWidth / 2)))
+                        return Math.round(nx * containerW - itemWidth / 2)
                     }
 
                     function getModuleY(key, defaultNormY, itemHeight) {
                         var p = (root.cfg && root.cfg.positions && root.cfg.positions[key]) ? root.cfg.positions[key] : null
                         var ny = (p && p.y !== undefined) ? p.y : defaultNormY
-                        return Math.max(16, Math.min(containerH - itemHeight - 16, Math.round(ny * containerH - itemHeight / 2)))
+                        return Math.round(ny * containerH - itemHeight / 2)
                     }
 
                     function getModuleScale(key, defaultScale) {
@@ -939,39 +992,151 @@ Scope {
                         return Math.max(0.4, Math.min(3.0, sc))
                     }
 
-                    // 1. Clock & AM/PM & Date Module (4 Editorial Presets)
+                    function parseFontWeight(w, fallback) {
+                        if (!w) return fallback !== undefined ? fallback : Font.Normal
+                        var s = String(w).toLowerCase()
+                        if (s === "thin" || s === "100") return Font.Thin
+                        if (s === "extralight" || s === "200") return Font.ExtraLight
+                        if (s === "light" || s === "300") return Font.Light
+                        if (s === "medium" || s === "500") return Font.Medium
+                        if (s === "demibold" || s === "semibold" || s === "600") return Font.DemiBold
+                        if (s === "bold" || s === "700") return Font.Bold
+                        if (s === "extrabold" || s === "800") return Font.ExtraBold
+                        if (s === "black" || s === "900") return Font.Black
+                        return Font.Normal
+                    }
+
+                    function parseToneColor(tone, fallback) {
+                        if (!tone) return fallback
+                        var t = String(tone).toLowerCase()
+                        if (t === "accent") return Theme.accent
+                        if (t === "primary") return Theme.primary
+                        if (t === "foreground") return Theme.foreground
+                        if (t === "muted") return Theme.muted || Theme.alpha(Theme.foreground, 0.60)
+                        if (t === "on_primary") return Theme.on_primary
+                        if (t.startsWith("#")) return t
+                        return fallback
+                    }
+
+                    // 1. Clock & AM/PM & Date Module (Granular Adobe Studio Presets)
                     Item {
                         id: clockModule
+
+                        property real sepBlinkOpacity: 1.0
+
+                        SequentialAnimation on sepBlinkOpacity {
+                            loops: Animation.Infinite
+                            running: Boolean(root.cfg && root.cfg.clock && root.cfg.clock.separator_blinking)
+                            NumberAnimation { from: 1.0; to: 0.20; duration: 500; easing.type: Easing.InOutQuad }
+                            NumberAnimation { from: 0.20; to: 1.0; duration: 500; easing.type: Easing.InOutQuad }
+                        }
+
+                        function parseFontWeight(w, fallback) {
+                            if (!w) return fallback !== undefined ? fallback : Font.Normal
+                            var s = String(w).toLowerCase()
+                            if (s === "thin" || s === "100") return Font.Thin
+                            if (s === "extralight" || s === "200") return Font.ExtraLight
+                            if (s === "light" || s === "300") return Font.Light
+                            if (s === "medium" || s === "500") return Font.Medium
+                            if (s === "demibold" || s === "semibold" || s === "600") return Font.DemiBold
+                            if (s === "bold" || s === "700") return Font.Bold
+                            if (s === "extrabold" || s === "800") return Font.ExtraBold
+                            if (s === "black" || s === "900") return Font.Black
+                            return Font.Normal
+                        }
+
+                        function parseToneColor(tone, fallback) {
+                            if (!tone) return fallback
+                            var t = String(tone).toLowerCase()
+                            if (t === "accent") return Theme.accent
+                            if (t === "primary") return Theme.primary
+                            if (t === "foreground") return Theme.foreground
+                            if (t === "muted") return Theme.muted || Theme.alpha(Theme.foreground, 0.60)
+                            if (t === "on_primary") return Theme.on_primary
+                            if (t.startsWith("#")) return t
+                            return fallback
+                        }
+
                         readonly property real clockPx: (root.cfg && root.cfg.clock && root.cfg.clock.size) ? root.cfg.clock.size : 84
-                        readonly property int clockWt: (root.cfg && root.cfg.clock && root.cfg.clock.weight === "Bold") ? Font.Bold : ((root.cfg && root.cfg.clock && root.cfg.clock.weight === "Medium") ? Font.Medium : Font.Light)
+
+                        // Granular Properties
+                        readonly property string hFont: (root.cfg && root.cfg.clock && root.cfg.clock.hours_font_family) ? root.cfg.clock.hours_font_family : (root.clockPreset === "mono_telemetry" ? "JetBrainsMono Nerd Font" : "Outfit")
+                        readonly property int hWeight: parseFontWeight((root.cfg && root.cfg.clock && root.cfg.clock.hours_weight) ? root.cfg.clock.hours_weight : (root.clockPreset === "editorial_split" ? "Black" : (root.clockPreset === "classic" ? (root.cfg.clock.weight || "Bold") : "Bold")), Font.Bold)
+                        readonly property color hColor: parseToneColor((root.cfg && root.cfg.clock && root.cfg.clock.hours_color_mode) ? root.cfg.clock.hours_color_mode : (root.clockPreset === "classic" ? "accent" : "foreground"), Theme.foreground)
+                        readonly property real hSpacing: (root.cfg && root.cfg.clock && root.cfg.clock.hours_letter_spacing !== undefined) ? root.cfg.clock.hours_letter_spacing : (root.clockPreset === "editorial_split" ? -1.5 : (root.clockPreset === "classic" ? 2.0 : 1.0))
+
+                        readonly property string mFont: (root.cfg && root.cfg.clock && root.cfg.clock.minutes_font_family) ? root.cfg.clock.minutes_font_family : hFont
+                        readonly property int mWeight: parseFontWeight((root.cfg && root.cfg.clock && root.cfg.clock.minutes_weight) ? root.cfg.clock.minutes_weight : (root.clockPreset === "editorial_split" ? "Light" : (root.clockPreset === "classic" ? (root.cfg.clock.weight || "Light") : "Light")), Font.Light)
+                        readonly property color mColor: parseToneColor((root.cfg && root.cfg.clock && root.cfg.clock.minutes_color_mode) ? root.cfg.clock.minutes_color_mode : "accent", Theme.accent)
+                        readonly property real mRatio: (root.cfg && root.cfg.clock && root.cfg.clock.minutes_size_ratio !== undefined) ? root.cfg.clock.minutes_size_ratio : 1.0
+                        readonly property real mSpacing: (root.cfg && root.cfg.clock && root.cfg.clock.minutes_letter_spacing !== undefined) ? root.cfg.clock.minutes_letter_spacing : (root.clockPreset === "editorial_split" ? 0.5 : 1.0)
+
+                        readonly property string sepGlyph: (root.cfg && root.cfg.clock && root.cfg.clock.separator_glyph !== undefined) ? root.cfg.clock.separator_glyph : ":"
+                        readonly property real sepRatio: (root.cfg && root.cfg.clock && root.cfg.clock.separator_size_ratio !== undefined) ? root.cfg.clock.separator_size_ratio : 0.85
+                        readonly property color sepColor: parseToneColor((root.cfg && root.cfg.clock && root.cfg.clock.separator_color_mode) ? root.cfg.clock.separator_color_mode : (root.clockPreset === "mono_telemetry" ? "foreground" : "accent"), Theme.accent)
+
+                        readonly property bool hasLine: (root.cfg && root.cfg.clock && root.cfg.clock.show_line !== undefined) ? root.cfg.clock.show_line : (root.clockPreset === "editorial_split" || root.clockPreset === "mono_telemetry")
+                        readonly property string lineOrient: (root.cfg && root.cfg.clock && root.cfg.clock.line_orientation) ? root.cfg.clock.line_orientation : (root.clockPreset === "mono_telemetry" ? "horizontal" : "vertical")
+                        readonly property real lineThick: (root.cfg && root.cfg.clock && root.cfg.clock.line_thickness !== undefined) ? root.cfg.clock.line_thickness : (root.clockPreset === "mono_telemetry" ? 1 : 2)
+                        readonly property real lineLen: (root.cfg && root.cfg.clock && root.cfg.clock.line_length !== undefined) ? root.cfg.clock.line_length : (root.clockPreset === "mono_telemetry" ? 180 : Math.max(36, clockPx * 0.72))
+                        readonly property real lineRad: (root.cfg && root.cfg.clock && root.cfg.clock.line_radius !== undefined) ? root.cfg.clock.line_radius : 1
+                        readonly property string lineStyle: (root.cfg && root.cfg.clock && root.cfg.clock.line_style) ? root.cfg.clock.line_style : "gradient"
+                        readonly property color lineColor: parseToneColor((root.cfg && root.cfg.clock && root.cfg.clock.line_color_mode) ? root.cfg.clock.line_color_mode : "accent", Theme.accent)
+
+                        readonly property bool hasCircle: (root.cfg && root.cfg.clock && root.cfg.clock.show_circle !== undefined) ? root.cfg.clock.show_circle : (root.clockPreset === "minimal_pill")
+                        readonly property real circleSize: (root.cfg && root.cfg.clock && root.cfg.clock.circle_size !== undefined) ? root.cfg.clock.circle_size : 8
+                        readonly property string circleStyle: (root.cfg && root.cfg.clock && root.cfg.clock.circle_style) ? root.cfg.clock.circle_style : "solid"
+                        readonly property color circleColor: parseToneColor((root.cfg && root.cfg.clock && root.cfg.clock.circle_color_mode) ? root.cfg.clock.circle_color_mode : "accent", Theme.accent)
+                        readonly property string circlePos: (root.cfg && root.cfg.clock && root.cfg.clock.circle_position) ? root.cfg.clock.circle_position : "left"
+
+                        readonly property string ampmStyle: (root.cfg && root.cfg.clock && root.cfg.clock.am_pm_style) ? root.cfg.clock.am_pm_style : (root.clockPreset === "mono_telemetry" ? "bracketed" : "text")
+                        readonly property string ampmFont: (root.cfg && root.cfg.clock && root.cfg.clock.am_pm_font_family) ? root.cfg.clock.am_pm_font_family : (root.clockPreset === "mono_telemetry" ? "JetBrainsMono Nerd Font" : "Outfit")
+                        readonly property int ampmWeight: parseFontWeight((root.cfg && root.cfg.clock && root.cfg.clock.am_pm_weight) ? root.cfg.clock.am_pm_weight : "Bold", Font.Bold)
+                        readonly property real ampmSize: (root.cfg && root.cfg.clock && root.cfg.clock.am_pm_size !== undefined) ? root.cfg.clock.am_pm_size : (root.clockPreset === "classic" ? 18 : 12)
+                        readonly property color ampmColor: parseToneColor((root.cfg && root.cfg.clock && root.cfg.clock.am_pm_color_mode) ? root.cfg.clock.am_pm_color_mode : "accent", Theme.accent)
+
+                        readonly property string dFmt: (root.cfg && root.cfg.date && root.cfg.date.format) ? root.cfg.date.format : (root.clockPreset === "editorial_split" ? "split_lines" : (root.clockPreset === "mono_telemetry" ? "iso" : (root.clockPreset === "minimal_pill" ? "compact" : "long")))
+                        readonly property string dFont: (root.cfg && root.cfg.date && root.cfg.date.font_family) ? root.cfg.date.font_family : (root.clockPreset === "mono_telemetry" ? "JetBrainsMono Nerd Font" : "Outfit")
+                        readonly property int dWeight: parseFontWeight((root.cfg && root.cfg.date && root.cfg.date.weight) ? root.cfg.date.weight : "Medium", Font.Medium)
+                        readonly property real dSize: (root.cfg && root.cfg.date && root.cfg.date.size !== undefined) ? root.cfg.date.size : (root.clockPreset === "minimal_pill" ? 15 : 13)
+                        readonly property real dSpacing: (root.cfg && root.cfg.date && root.cfg.date.letter_spacing !== undefined) ? root.cfg.date.letter_spacing : (root.clockPreset === "editorial_split" ? 2.2 : (root.clockPreset === "classic" ? 4.0 : 1.8))
+                        readonly property bool dUpper: (root.cfg && root.cfg.date && root.cfg.date.uppercase !== undefined) ? root.cfg.date.uppercase : (root.clockPreset !== "minimal_pill")
+                        readonly property color dColor: parseToneColor((root.cfg && root.cfg.date && root.cfg.date.color_mode) ? root.cfg.date.color_mode : "foreground", Theme.alpha(Theme.foreground, 0.75))
+
+                        readonly property real surfRad: (root.cfg && root.cfg.clock && root.cfg.clock.surface_radius !== undefined) ? root.cfg.clock.surface_radius : (root.clockPreset === "minimal_pill" ? height / 2 : 20)
+                        readonly property real surfOp: Theme.hyprBlurEnabled ? (((root.cfg && root.cfg.clock && root.cfg.clock.surface_opacity !== undefined) ? root.cfg.clock.surface_opacity : 0.55) * Theme.hyprOpacity) : Theme.hyprOpacity
+                        readonly property real surfBw: (root.cfg && root.cfg.clock && root.cfg.clock.surface_border_width !== undefined) ? root.cfg.clock.surface_border_width : 1
+                        readonly property bool surfSpec: (root.cfg && root.cfg.clock && root.cfg.clock.surface_specular !== undefined) ? root.cfg.clock.surface_specular : true
+
                         width: {
-                            if (root.clockPreset === "editorial_split") return splitLockRow.implicitWidth + 12
-                            if (root.clockPreset === "mono_telemetry") return monoLockCol.implicitWidth + 16
+                            if (root.clockPreset === "editorial_split") return splitLockRow.implicitWidth + 20
+                            if (root.clockPreset === "mono_telemetry") return monoLockCol.implicitWidth + 24
                             if (root.clockPreset === "minimal_pill") return minimalLockRow.implicitWidth + 44
-                            return Math.max(timeRow.implicitWidth, dateText.implicitWidth)
+                            return Math.max(timeRow.implicitWidth, dateText.implicitWidth) + 16
                         }
                         height: {
-                            if (root.clockPreset === "editorial_split") return splitLockRow.implicitHeight + 8
-                            if (root.clockPreset === "mono_telemetry") return monoLockCol.implicitHeight + 8
+                            if (root.clockPreset === "editorial_split") return splitLockRow.implicitHeight + 16
+                            if (root.clockPreset === "mono_telemetry") return monoLockCol.implicitHeight + 16
                             if (root.clockPreset === "minimal_pill") return minimalLockRow.implicitHeight + 22
-                            return timeRow.implicitHeight + (dateText.visible ? (dateText.implicitHeight + 4) : 0)
+                            return clockCol.implicitHeight + 12
                         }
                         x: modulesContainer.getModuleX("clock", 0.50, width)
                         y: modulesContainer.getModuleY("clock", 0.18, height)
                         scale: modulesContainer.getModuleScale("clock", 1.0)
                         transformOrigin: Item.Center
-                        visible: (root.cfg && root.cfg.clock) ? root.cfg.clock.enabled : true
+                        visible: (root.cfg && root.cfg.clock) ? (root.cfg.clock.enabled !== false) : true
 
+                        // Obsidian Glass Surface Plate
                         Rectangle {
                             anchors.fill: parent
-                            anchors.margins: root.clockPreset === "minimal_pill" ? 0 : -12
-                            radius: root.clockPreset === "minimal_pill" ? height / 2 : 20
+                            anchors.margins: root.clockPreset === "minimal_pill" ? 0 : -10
+                            radius: clockModule.surfRad
                             clip: true
                             visible: root.clockPreset === "minimal_pill"
                                      ? (Boolean(root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.clock !== false))
                                      : Boolean(root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.clock)
-                            color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.55), 0.55)
-                            border.width: 1
+                            color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.55), clockModule.surfOp)
+                            border.width: clockModule.surfBw
                             border.color: Theme.alpha(Theme.foreground, 0.16)
                             z: -1
 
@@ -979,9 +1144,10 @@ Scope {
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.leftMargin: 18
-                                anchors.rightMargin: 18
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 16
                                 height: 1
+                                visible: clockModule.surfSpec
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
                                     GradientStop { position: 0.0; color: "transparent" }
@@ -991,11 +1157,11 @@ Scope {
                             }
                         }
 
-                        // Preset 1: Classic
+                        // ── PRESET 1: CLASSIC ────────────────────────────────
                         Column {
                             id: clockCol
                             anchors.centerIn: parent
-                            spacing: 4
+                            spacing: 6
                             visible: root.clockPreset === "classic"
 
                             Row {
@@ -1003,26 +1169,101 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 spacing: 8
 
-                                Text {
-                                    id: timeText
-                                    text: root.timeStr
-                                    color: Theme.accent
-                                    font.family: "Outfit"
-                                    font.pixelSize: clockModule.clockPx
-                                    font.weight: clockModule.clockWt
-                                    font.letterSpacing: 2
+                                // Left Accent Circle
+                                Rectangle {
+                                    visible: clockModule.hasCircle && clockModule.circlePos === "left"
+                                    width: clockModule.circleSize; height: clockModule.circleSize
+                                    radius: width / 2
+                                    color: clockModule.circleStyle === "outline" ? "transparent" : clockModule.circleColor
+                                    border.width: clockModule.circleStyle === "outline" ? 1.5 : 0
+                                    border.color: clockModule.circleColor
+                                    anchors.verticalCenter: parent.verticalCenter
                                 }
 
                                 Text {
-                                    anchors.bottom: timeText.bottom
-                                    anchors.bottomMargin: 14
-                                    text: root.amPmStr
+                                    id: timeText
+                                    text: root.hoursStr
+                                    color: clockModule.hColor
+                                    font.family: clockModule.hFont
+                                    font.pixelSize: clockModule.clockPx
+                                    font.weight: clockModule.hWeight
+                                    font.letterSpacing: clockModule.hSpacing
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: clockModule.sepGlyph
+                                    color: clockModule.sepColor
+                                    font.family: clockModule.hFont
+                                    font.pixelSize: Math.round(clockModule.clockPx * clockModule.sepRatio)
+                                    font.weight: Font.Light
+                                    opacity: clockModule.sepBlinkOpacity
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.verticalCenterOffset: -2
+                                    visible: clockModule.sepGlyph.length > 0
+                                }
+
+                                Text {
+                                    text: root.minutesStr
+                                    color: clockModule.mColor
+                                    font.family: clockModule.mFont
+                                    font.pixelSize: Math.round(clockModule.clockPx * clockModule.mRatio)
+                                    font.weight: clockModule.mWeight
+                                    font.letterSpacing: clockModule.mSpacing
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                // Right Accent Circle
+                                Rectangle {
+                                    visible: clockModule.hasCircle && clockModule.circlePos === "right"
+                                    width: clockModule.circleSize; height: clockModule.circleSize
+                                    radius: width / 2
+                                    color: clockModule.circleStyle === "outline" ? "transparent" : clockModule.circleColor
+                                    border.width: clockModule.circleStyle === "outline" ? 1.5 : 0
+                                    border.color: clockModule.circleColor
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                // AM/PM Marker
+                                Rectangle {
                                     visible: (root.cfg && root.cfg.clock) ? (!root.cfg.clock.format_24h && root.cfg.clock.show_am_pm) : true
-                                    color: Theme.alpha(Theme.accent, 0.90)
-                                    font.family: "Outfit"
-                                    font.pixelSize: 18
-                                    font.weight: Font.DemiBold
-                                    font.letterSpacing: 2
+                                    anchors.bottom: timeText.bottom
+                                    anchors.bottomMargin: 12
+                                    height: clockModule.ampmStyle === "pill" ? 22 : ampmClassicLiveTxt.implicitHeight
+                                    width: clockModule.ampmStyle === "pill" ? (ampmClassicLiveTxt.implicitWidth + 14) : ampmClassicLiveTxt.implicitWidth
+                                    radius: 11
+                                    color: clockModule.ampmStyle === "pill" ? Theme.alpha(clockModule.ampmColor, 0.20) : "transparent"
+                                    border.width: clockModule.ampmStyle === "pill" ? 1 : 0
+                                    border.color: Theme.alpha(clockModule.ampmColor, 0.50)
+
+                                    Text {
+                                        id: ampmClassicLiveTxt
+                                        anchors.centerIn: parent
+                                        text: clockModule.ampmStyle === "bracketed" ? ("[ " + root.amPmStr + " ]") : root.amPmStr
+                                        color: clockModule.ampmColor
+                                        font.family: clockModule.ampmFont
+                                        font.pixelSize: clockModule.ampmSize
+                                        font.weight: clockModule.ampmWeight
+                                        font.letterSpacing: 1.5
+                                    }
+                                }
+                            }
+
+                            // Divider Line (horizontal)
+                            Rectangle {
+                                visible: clockModule.hasLine && clockModule.lineOrient === "horizontal"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: clockModule.lineLen
+                                height: clockModule.lineThick
+                                radius: clockModule.lineRad
+                                color: clockModule.lineStyle === "solid" ? clockModule.lineColor : "transparent"
+                                gradient: clockModule.lineStyle === "gradient" ? classicLineLiveGrad : null
+                                Gradient {
+                                    id: classicLineLiveGrad
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "transparent" }
+                                    GradientStop { position: 0.5; color: clockModule.lineColor }
+                                    GradientStop { position: 1.0; color: "transparent" }
                                 }
                             }
 
@@ -1030,109 +1271,174 @@ Scope {
                             Text {
                                 id: dateText
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                visible: (root.cfg && root.cfg.date) ? root.cfg.date.enabled : true
-                                text: root.dateStr.toUpperCase()
-                                color: Theme.alpha(Theme.foreground, 0.75)
-                                font.family: "Outfit"
-                                font.pixelSize: 13
-                                font.weight: Font.Medium
-                                font.letterSpacing: 4
+                                visible: (root.cfg && root.cfg.date) ? (root.cfg.date.enabled !== false) : true
+                                text: {
+                                    var d = root.now
+                                    var isUp = clockModule.dUpper
+                                    var fmt = clockModule.dFmt
+                                    var str = ""
+                                    if (fmt === "compact") str = Qt.formatDateTime(d, "ddd, MMM d")
+                                    else if (fmt === "iso") str = Qt.formatDateTime(d, "yyyy-MM-dd") + " // " + Qt.formatDateTime(d, "ddd").toUpperCase()
+                                    else if (fmt === "minimal") str = Qt.formatDateTime(d, "MMM d")
+                                    else str = Qt.formatDateTime(d, "dddd, MMMM d")
+                                    return isUp ? str.toUpperCase() : str
+                                }
+                                color: clockModule.dColor
+                                font.family: clockModule.dFont
+                                font.pixelSize: clockModule.dSize
+                                font.weight: clockModule.dWeight
+                                font.letterSpacing: clockModule.dSpacing
                             }
                         }
 
-                        // Preset 2: Editorial Split
+                        // ── PRESET 2: EDITORIAL SPLIT ────────────────────────
                         Row {
                             id: splitLockRow
                             anchors.centerIn: parent
                             spacing: 16
                             visible: root.clockPreset === "editorial_split"
 
+                            // Left Circle
+                            Rectangle {
+                                visible: clockModule.hasCircle && clockModule.circlePos === "left"
+                                width: clockModule.circleSize; height: clockModule.circleSize
+                                radius: width / 2
+                                color: clockModule.circleStyle === "outline" ? "transparent" : clockModule.circleColor
+                                border.width: clockModule.circleStyle === "outline" ? 1.5 : 0
+                                border.color: clockModule.circleColor
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
                             Row {
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 3
+                                spacing: 4
 
                                 Text {
                                     text: root.hoursStr
-                                    color: Theme.foreground
-                                    font.family: "Outfit"
+                                    color: clockModule.hColor
+                                    font.family: clockModule.hFont
                                     font.pixelSize: clockModule.clockPx
-                                    font.weight: Font.Black
-                                    font.letterSpacing: -1.5
+                                    font.weight: clockModule.hWeight
+                                    font.letterSpacing: clockModule.hSpacing
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
                                 Text {
-                                    text: ":"
-                                    color: Theme.alpha(Theme.accent, 0.70)
-                                    font.family: "Outfit"
-                                    font.pixelSize: Math.round(clockModule.clockPx * 0.85)
+                                    text: clockModule.sepGlyph
+                                    color: clockModule.sepColor
+                                    font.family: clockModule.hFont
+                                    font.pixelSize: Math.round(clockModule.clockPx * clockModule.sepRatio)
                                     font.weight: Font.Light
+                                    opacity: clockModule.sepBlinkOpacity
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.verticalCenterOffset: -3
+                                    visible: clockModule.sepGlyph.length > 0
                                 }
 
                                 Text {
                                     text: root.minutesStr
-                                    color: Theme.accent
-                                    font.family: "Outfit"
-                                    font.pixelSize: clockModule.clockPx
-                                    font.weight: Font.Light
-                                    font.letterSpacing: 0.5
+                                    color: clockModule.mColor
+                                    font.family: clockModule.mFont
+                                    font.pixelSize: Math.round(clockModule.clockPx * clockModule.mRatio)
+                                    font.weight: clockModule.mWeight
+                                    font.letterSpacing: clockModule.mSpacing
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
 
+                            // Divider Line (vertical)
                             Rectangle {
-                                width: 2
-                                height: Math.max(36, clockModule.clockPx * 0.72)
-                                radius: 1
+                                visible: clockModule.hasLine
+                                width: clockModule.lineOrient === "vertical" ? clockModule.lineThick : clockModule.lineLen
+                                height: clockModule.lineOrient === "vertical" ? clockModule.lineLen : clockModule.lineThick
+                                radius: clockModule.lineRad
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: ((root.cfg && root.cfg.date) ? root.cfg.date.enabled : true) || ((root.cfg && root.cfg.clock) ? (!root.cfg.clock.format_24h && root.cfg.clock.show_am_pm) : true)
-                                gradient: Gradient {
+                                color: clockModule.lineStyle === "solid" ? clockModule.lineColor : "transparent"
+                                gradient: clockModule.lineStyle === "gradient" ? splitLiveVertGrad : null
+                                Gradient {
+                                    id: splitLiveVertGrad
                                     orientation: Gradient.Vertical
-                                    GradientStop { position: 0.0; color: Theme.accent }
-                                    GradientStop { position: 1.0; color: Theme.alpha(Theme.primary, 0.25) }
+                                    GradientStop { position: 0.0; color: clockModule.lineColor }
+                                    GradientStop { position: 1.0; color: Theme.alpha(clockModule.lineColor, 0.20) }
                                 }
                             }
 
+                            // Stacked Side Metadata (AM/PM & Date)
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 3
-                                visible: ((root.cfg && root.cfg.date) ? root.cfg.date.enabled : true) || ((root.cfg && root.cfg.clock) ? (!root.cfg.clock.format_24h && root.cfg.clock.show_am_pm) : true)
+                                visible: ((root.cfg && root.cfg.date) ? (root.cfg.date.enabled !== false) : true) || ((root.cfg && root.cfg.clock) ? (!root.cfg.clock.format_24h && root.cfg.clock.show_am_pm) : true)
 
-                                Text {
+                                // AM/PM
+                                Rectangle {
                                     visible: (root.cfg && root.cfg.clock) ? (!root.cfg.clock.format_24h && root.cfg.clock.show_am_pm) : true
-                                    text: root.amPmStr
-                                    color: Theme.accent
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.5
+                                    height: clockModule.ampmStyle === "pill" ? 20 : ampmLiveSplitTxt.implicitHeight
+                                    width: clockModule.ampmStyle === "pill" ? (ampmLiveSplitTxt.implicitWidth + 12) : ampmLiveSplitTxt.implicitWidth
+                                    radius: 10
+                                    color: clockModule.ampmStyle === "pill" ? Theme.alpha(clockModule.ampmColor, 0.20) : "transparent"
+                                    border.width: clockModule.ampmStyle === "pill" ? 1 : 0
+                                    border.color: Theme.alpha(clockModule.ampmColor, 0.50)
+
+                                    Text {
+                                        id: ampmLiveSplitTxt
+                                        anchors.centerIn: parent
+                                        text: clockModule.ampmStyle === "bracketed" ? ("[ " + root.amPmStr + " ]") : root.amPmStr
+                                        color: clockModule.ampmColor
+                                        font.family: clockModule.ampmFont
+                                        font.pixelSize: clockModule.ampmSize
+                                        font.weight: clockModule.ampmWeight
+                                        font.letterSpacing: 1.5
+                                    }
                                 }
 
+                                // Date Part 1 (Day)
                                 Text {
-                                    visible: (root.cfg && root.cfg.date) ? root.cfg.date.enabled : true
-                                    text: root.dayUpperStr
-                                    color: Theme.foreground
-                                    font.family: "Outfit"
-                                    font.pixelSize: 13
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 2.2
+                                    visible: (root.cfg && root.cfg.date) ? (root.cfg.date.enabled !== false) : true
+                                    text: {
+                                        var d = root.now
+                                        var isUp = clockModule.dUpper
+                                        var fmt = clockModule.dFmt
+                                        if (fmt === "split_lines") {
+                                            return isUp ? root.dayUpperStr : Qt.formatDateTime(d, "dddd")
+                                        }
+                                        return isUp ? Qt.formatDateTime(d, "dddd, MMM d").toUpperCase() : Qt.formatDateTime(d, "dddd, MMM d")
+                                    }
+                                    color: clockModule.dColor
+                                    font.family: clockModule.dFont
+                                    font.pixelSize: clockModule.dSize
+                                    font.weight: clockModule.dWeight
+                                    font.letterSpacing: clockModule.dSpacing
                                 }
 
+                                // Date Part 2 (Month & Day, for split_lines)
                                 Text {
-                                    visible: (root.cfg && root.cfg.date) ? root.cfg.date.enabled : true
-                                    text: root.monthDayStr
-                                    color: Theme.alpha(Theme.foreground, 0.68)
-                                    font.family: "Outfit"
-                                    font.pixelSize: 12
+                                    visible: ((root.cfg && root.cfg.date) ? (root.cfg.date.enabled !== false) : true) && clockModule.dFmt === "split_lines"
+                                    text: {
+                                        var d = root.now
+                                        var isUp = clockModule.dUpper
+                                        return isUp ? root.monthDayStr : Qt.formatDateTime(d, "dd MMM")
+                                    }
+                                    color: Theme.alpha(clockModule.dColor, 0.70)
+                                    font.family: clockModule.dFont
+                                    font.pixelSize: Math.max(10, clockModule.dSize - 1)
                                     font.weight: Font.Medium
-                                    font.letterSpacing: 2.0
+                                    font.letterSpacing: clockModule.dSpacing
                                 }
+                            }
+
+                            // Right Circle
+                            Rectangle {
+                                visible: clockModule.hasCircle && clockModule.circlePos === "right"
+                                width: clockModule.circleSize; height: clockModule.circleSize
+                                radius: width / 2
+                                color: clockModule.circleStyle === "outline" ? "transparent" : clockModule.circleColor
+                                border.width: clockModule.circleStyle === "outline" ? 1.5 : 0
+                                border.color: clockModule.circleColor
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                         }
 
-                        // Preset 3: Mono Telemetry
+                        // ── PRESET 3: MONO TELEMETRY ─────────────────────────
                         Column {
                             id: monoLockCol
                             anchors.centerIn: parent
@@ -1143,32 +1449,58 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 visible: (root.cfg && root.cfg.clock) ? (!root.cfg.clock.format_24h && root.cfg.clock.show_am_pm) : true
                                 text: "[ LOCAL // " + root.amPmStr + " ]"
-                                color: Theme.alpha(Theme.accent, 0.88)
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                color: Theme.alpha(clockModule.ampmColor, 0.88)
+                                font.family: clockModule.ampmFont
+                                font.pixelSize: clockModule.ampmSize
                                 font.weight: Font.Bold
                                 font.letterSpacing: 1.8
                             }
 
-                            Text {
+                            Row {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: root.timeStr
-                                color: Theme.foreground
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: clockModule.clockPx
-                                font.weight: Font.DemiBold
-                                font.letterSpacing: 1.5
+                                spacing: 2
+
+                                Text {
+                                    text: root.hoursStr
+                                    color: clockModule.hColor
+                                    font.family: clockModule.hFont
+                                    font.pixelSize: clockModule.clockPx
+                                    font.weight: clockModule.hWeight
+                                    font.letterSpacing: clockModule.hSpacing
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: clockModule.sepGlyph
+                                    color: clockModule.sepColor
+                                    font.family: clockModule.hFont
+                                    font.pixelSize: Math.round(clockModule.clockPx * clockModule.sepRatio)
+                                    font.weight: clockModule.hWeight
+                                    opacity: clockModule.sepBlinkOpacity
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: clockModule.sepGlyph.length > 0
+                                }
+
+                                Text {
+                                    text: root.minutesStr
+                                    color: clockModule.mColor
+                                    font.family: clockModule.mFont
+                                    font.pixelSize: Math.round(clockModule.clockPx * clockModule.mRatio)
+                                    font.weight: clockModule.mWeight
+                                    font.letterSpacing: clockModule.mSpacing
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
                             }
 
                             Rectangle {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: Math.max(180, monoDateTxt.implicitWidth + 32)
-                                height: 1
-                                visible: (root.cfg && root.cfg.date) ? root.cfg.date.enabled : true
+                                width: clockModule.lineLen
+                                height: clockModule.lineThick
+                                visible: clockModule.hasLine
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
                                     GradientStop { position: 0.0; color: "transparent" }
-                                    GradientStop { position: 0.5; color: Theme.alpha(Theme.accent, 0.65) }
+                                    GradientStop { position: 0.5; color: clockModule.lineColor }
                                     GradientStop { position: 1.0; color: "transparent" }
                                 }
                             }
@@ -1176,53 +1508,76 @@ Scope {
                             Text {
                                 id: monoDateTxt
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                visible: (root.cfg && root.cfg.date) ? root.cfg.date.enabled : true
+                                visible: (root.cfg && root.cfg.date) ? (root.cfg.date.enabled !== false) : true
                                 text: root.isoDateStr
-                                color: Theme.alpha(Theme.foreground, 0.72)
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                font.letterSpacing: 1.8
+                                color: clockModule.dColor
+                                font.family: clockModule.dFont
+                                font.pixelSize: clockModule.dSize
+                                font.weight: clockModule.dWeight
+                                font.letterSpacing: clockModule.dSpacing
                             }
                         }
 
-                        // Preset 4: Minimal Pill
+                        // ── PRESET 4: MINIMAL PILL ───────────────────────────
                         Row {
                             id: minimalLockRow
                             anchors.centerIn: parent
-                            spacing: 14
+                            spacing: 12
                             visible: root.clockPreset === "minimal_pill"
 
                             Rectangle {
-                                width: 8
-                                height: 8
-                                radius: 4
-                                color: Theme.accent
+                                width: clockModule.circleSize; height: clockModule.circleSize
+                                radius: width / 2
+                                color: clockModule.circleColor
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
-                            Text {
-                                text: root.timeStr
-                                color: Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: Math.max(28, Math.round(clockModule.clockPx * 0.52))
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.0
+                            Row {
                                 anchors.verticalCenter: parent.verticalCenter
+                                spacing: 2
+
+                                Text {
+                                    text: root.hoursStr
+                                    color: clockModule.hColor
+                                    font.family: clockModule.hFont
+                                    font.pixelSize: Math.max(26, Math.round(clockModule.clockPx * 0.52))
+                                    font.weight: clockModule.hWeight
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: clockModule.sepGlyph
+                                    color: clockModule.sepColor
+                                    font.family: clockModule.hFont
+                                    font.pixelSize: Math.max(24, Math.round(clockModule.clockPx * 0.48))
+                                    font.weight: Font.Light
+                                    opacity: clockModule.sepBlinkOpacity
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: clockModule.sepGlyph.length > 0
+                                }
+
+                                Text {
+                                    text: root.minutesStr
+                                    color: clockModule.mColor
+                                    font.family: clockModule.mFont
+                                    font.pixelSize: Math.max(26, Math.round(clockModule.clockPx * 0.52 * clockModule.mRatio))
+                                    font.weight: clockModule.mWeight
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
                             }
 
                             Text {
                                 visible: (root.cfg && root.cfg.clock) ? (!root.cfg.clock.format_24h && root.cfg.clock.show_am_pm) : true
                                 text: root.amPmStr
-                                color: Theme.accent
-                                font.family: "Outfit"
-                                font.pixelSize: 13
+                                color: clockModule.ampmColor
+                                font.family: clockModule.ampmFont
+                                font.pixelSize: clockModule.ampmSize
                                 font.weight: Font.Bold
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
                             Rectangle {
-                                visible: (root.cfg && root.cfg.date) ? root.cfg.date.enabled : true
+                                visible: (root.cfg && root.cfg.date) ? (root.cfg.date.enabled !== false) : true
                                 width: 4
                                 height: 4
                                 radius: 2
@@ -1231,23 +1586,26 @@ Scope {
                             }
 
                             Text {
-                                visible: (root.cfg && root.cfg.date) ? root.cfg.date.enabled : true
+                                visible: (root.cfg && root.cfg.date) ? (root.cfg.date.enabled !== false) : true
                                 text: root.compactDateStr
-                                color: Theme.alpha(Theme.foreground, 0.78)
-                                font.family: "Outfit"
-                                font.pixelSize: 15
-                                font.weight: Font.Medium
+                                color: clockModule.dColor
+                                font.family: clockModule.dFont
+                                font.pixelSize: clockModule.dSize
+                                font.weight: clockModule.dWeight
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
                     }
 
-                    // 2a. User Avatar Module (Continuous Breathing, Glowing Halo & Celestial Orbit)
+                    // 2a. User Avatar Module (5 Selectable Avatar Themes + Reactive Animations)
                     Item {
                         id: userAvatarModule
                         readonly property real baseSize: (root.cfg && root.cfg.avatar && root.cfg.avatar.size) ? root.cfg.avatar.size : 116
-                        width: baseSize + 40
-                        height: baseSize + 40
+                        readonly property string avTheme: (root.cfg && root.cfg.avatar && root.cfg.avatar.theme) ? root.cfg.avatar.theme : "celestial"
+                        readonly property bool avShowBg: !(root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.user_avatar === false)
+                        readonly property color stateAccent: root.authError ? Theme.error : (root.verifying ? Theme.secondary : Theme.accent)
+                        width: baseSize + 52
+                        height: baseSize + 52
                         x: modulesContainer.getModuleX("user_avatar", 0.50, width)
                         y: modulesContainer.getModuleY("user_avatar", 0.38, height)
                         scale: modulesContainer.getModuleScale("user_avatar", 1.0)
@@ -1258,19 +1616,19 @@ Scope {
                         Item {
                             id: avatarSection
                             anchors.centerIn: parent
-                            width: userAvatarModule.baseSize + 40
-                            height: userAvatarModule.baseSize + 40
+                            width: userAvatarModule.baseSize + 52
+                            height: userAvatarModule.baseSize + 52
                             scale: (0.88 + root.entranceProgress * 0.12) * (avatarHoverArea.containsMouse ? 1.04 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
 
-                            // Layer 1: Ethereal Aurora Bloom (Breathing Glow Halo)
+                            // Layer 1: Ethereal Aurora Bloom (Shared subtle backing glow when enabled)
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: userAvatarModule.baseSize + 20 + (root.ringGlowPulse * 20)
-                                height: userAvatarModule.baseSize + 20 + (root.ringGlowPulse * 20)
-                                radius: width / 2
+                                width: userAvatarModule.baseSize + (userAvatarModule.avTheme === "pulse_wave" ? 30 : 20) + (root.ringGlowPulse * 20)
+                                height: width
+                                radius: userAvatarModule.avTheme === "monolith" ? 30 : width / 2
                                 visible: (root.cfg && root.cfg.avatar) ? root.cfg.avatar.glow_enabled : true
-                                opacity: 0.35 + (root.ringGlowPulse * 0.35)
+                                opacity: userAvatarModule.avTheme === "monolith" ? (0.20 + root.ringGlowPulse * 0.18) : (0.32 + root.ringGlowPulse * 0.30)
                                 color: root.authError
                                     ? Theme.alpha(Theme.error, 0.35 + root.errorFlash * 0.30)
                                     : (root.verifying ? Theme.secondary : Theme.accent)
@@ -1282,7 +1640,7 @@ Scope {
                                 anchors.centerIn: parent
                                 width: userAvatarModule.baseSize + 16
                                 height: userAvatarModule.baseSize + 16
-                                radius: width / 2
+                                radius: userAvatarModule.avTheme === "monolith" ? 26 : width / 2
                                 scale: root.avatarRippleScale
                                 opacity: root.avatarRippleOpacity
                                 color: "transparent"
@@ -1302,22 +1660,21 @@ Scope {
                                 border.color: Theme.accent
                             }
 
-                            // Layer 3: Rotating Celestial Orbit Ring with Dual Plasma Satellites
+                            // Theme Variant A: Celestial Orbit Satellites
                             Item {
                                 anchors.centerIn: parent
                                 width: userAvatarModule.baseSize + 24
                                 height: userAvatarModule.baseSize + 24
-                                visible: (root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled : true
+                                visible: userAvatarModule.avTheme === "celestial" && ((root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled : true)
 
                                 RotationAnimation on rotation {
                                     from: 0
                                     to: 360
                                     duration: root.verifying ? 1000 : (avatarHoverArea.containsMouse ? 2800 : 6500)
                                     loops: Animation.Infinite
-                                    running: Boolean(root.cfg && root.cfg.avatar && root.cfg.avatar.orbit_satellites_enabled)
+                                    running: visible
                                 }
 
-                                // Concentric Orbit Guide Ring
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: width / 2
@@ -1329,45 +1686,179 @@ Scope {
                                     Behavior on border.color { ColorAnimation { duration: 200 } }
                                 }
 
-                                // Satellite 1 (North Pole)
                                 Rectangle {
-                                    width: 8
-                                    height: 8
-                                    radius: 4
+                                    width: 8; height: 8; radius: 4
                                     x: (parent.width - width) / 2
                                     y: -height / 2
                                     color: root.authError ? Theme.error : Theme.accent
-                                    border.width: 1.5
-                                    border.color: "#ffffff"
+                                    border.width: 1.5; border.color: "#ffffff"
                                 }
 
-                                // Satellite 2 (South Pole)
                                 Rectangle {
-                                    width: 6
-                                    height: 6
-                                    radius: 3
+                                    width: 6; height: 6; radius: 3
                                     x: (parent.width - width) / 2
                                     y: parent.height - height / 2
                                     color: root.authError ? Theme.error : Theme.secondary
-                                    border.width: 1
-                                    border.color: "#ffffff"
+                                    border.width: 1; border.color: "#ffffff"
                                 }
                             }
 
-                            // Layer 4: Outer Concentric Glass Ring
+                            // Theme Variant B: Cyber HUD Tactical Reticle
+                            Item {
+                                anchors.centerIn: parent
+                                width: userAvatarModule.baseSize + 36
+                                height: userAvatarModule.baseSize + 36
+                                visible: userAvatarModule.avTheme === "cyber_hud"
+
+                                Canvas {
+                                    id: cyberOuterArc
+                                    anchors.fill: parent
+                                    readonly property color arcColor: userAvatarModule.stateAccent
+                                    onArcColorChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    RotationAnimation on rotation {
+                                        from: 0; to: 360
+                                        duration: root.verifying ? 1400 : 9000
+                                        loops: Animation.Infinite
+                                        running: userAvatarModule.visible && userAvatarModule.avTheme === "cyber_hud" && ((root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled !== false : true)
+                                    }
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        var cx = width / 2, cy = height / 2, r = width / 2 - 4
+                                        ctx.strokeStyle = arcColor
+                                        ctx.lineWidth = 2.0
+                                        ctx.lineCap = "round"
+                                        for (var i = 0; i < 4; i++) {
+                                            var a0 = i * (Math.PI / 2) + 0.16
+                                            ctx.beginPath()
+                                            ctx.arc(cx, cy, r, a0, a0 + 0.92)
+                                            ctx.stroke()
+                                        }
+                                    }
+                                }
+
+                                Canvas {
+                                    id: cyberInnerTicks
+                                    anchors.centerIn: parent
+                                    width: userAvatarModule.baseSize + 20
+                                    height: userAvatarModule.baseSize + 20
+                                    readonly property color tickColor: Theme.alpha(userAvatarModule.stateAccent, 0.55)
+                                    onTickColorChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    RotationAnimation on rotation {
+                                        from: 360; to: 0
+                                        duration: root.verifying ? 1800 : 14000
+                                        loops: Animation.Infinite
+                                        running: userAvatarModule.visible && userAvatarModule.avTheme === "cyber_hud" && ((root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled !== false : true)
+                                    }
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        var cx = width / 2, cy = height / 2, r = width / 2 - 2
+                                        ctx.strokeStyle = tickColor
+                                        ctx.lineWidth = 1.4
+                                        for (var i = 0; i < 24; i++) {
+                                            var ang = i * (Math.PI * 2 / 24)
+                                            var len = (i % 6 === 0) ? 6 : 3
+                                            ctx.beginPath()
+                                            ctx.moveTo(cx + Math.cos(ang) * (r - len), cy + Math.sin(ang) * (r - len))
+                                            ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r)
+                                            ctx.stroke()
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Theme Variant C: Prism Hexagon Geometric Frame
+                            Item {
+                                anchors.centerIn: parent
+                                width: userAvatarModule.baseSize + 34
+                                height: userAvatarModule.baseSize + 34
+                                visible: userAvatarModule.avTheme === "prism_hex"
+
+                                Canvas {
+                                    id: prismHexCanvas
+                                    anchors.fill: parent
+                                    readonly property color hexColor: userAvatarModule.stateAccent
+                                    onHexColorChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    RotationAnimation on rotation {
+                                        from: 0; to: 360
+                                        duration: root.verifying ? 2000 : 18000
+                                        loops: Animation.Infinite
+                                        running: userAvatarModule.visible && userAvatarModule.avTheme === "prism_hex" && ((root.cfg && root.cfg.avatar) ? root.cfg.avatar.orbit_satellites_enabled !== false : true)
+                                    }
+                                    onPaint: {
+                                        var ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        var cx = width / 2, cy = height / 2, r = width / 2 - 4
+                                        ctx.strokeStyle = hexColor
+                                        ctx.lineWidth = 2.0
+                                        ctx.beginPath()
+                                        for (var i = 0; i < 6; i++) {
+                                            var a = i * Math.PI / 3 - Math.PI / 2
+                                            var px = cx + Math.cos(a) * r
+                                            var py = cy + Math.sin(a) * r
+                                            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py)
+                                        }
+                                        ctx.closePath()
+                                        ctx.stroke()
+                                    }
+                                }
+                            }
+
+                            // Theme Variant D: Pulse Wave Sonar Rings
+                            Item {
+                                anchors.centerIn: parent
+                                width: userAvatarModule.baseSize + 44
+                                height: userAvatarModule.baseSize + 44
+                                visible: userAvatarModule.avTheme === "pulse_wave"
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: userAvatarModule.baseSize + 18 + root.ringGlowPulse * 14
+                                    height: width
+                                    radius: width / 2
+                                    color: "transparent"
+                                    border.width: 1.5
+                                    border.color: Theme.alpha(userAvatarModule.stateAccent, 0.55 - root.ringGlowPulse * 0.25)
+                                }
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: userAvatarModule.baseSize + 32 + root.ringGlowPulse * 18
+                                    height: width
+                                    radius: width / 2
+                                    color: "transparent"
+                                    border.width: 1.0
+                                    border.color: Theme.alpha(userAvatarModule.stateAccent, 0.30 - root.ringGlowPulse * 0.20)
+                                }
+                            }
+
+                            // Layer 4: Outer Concentric Frame / Monolith Card Bezel
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: userAvatarModule.baseSize + 14
-                                height: userAvatarModule.baseSize + 14
-                                radius: width / 2
-                                color: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.user_avatar === false)
+                                width: userAvatarModule.avTheme === "monolith" ? (userAvatarModule.baseSize + 22) : (userAvatarModule.baseSize + 14)
+                                height: width
+                                radius: userAvatarModule.avTheme === "monolith" ? 26 : width / 2
+                                color: !userAvatarModule.avShowBg
                                     ? "transparent"
-                                    : Theme.alpha(Theme.surface, 0.40)
-                                border.width: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.user_avatar === false) ? 0 : 1.5
+                                    : (userAvatarModule.avTheme === "monolith" ? Theme.alpha(Theme.surface, 0.72) : Theme.alpha(Theme.surface, 0.40))
+                                border.width: !userAvatarModule.avShowBg ? 0 : (userAvatarModule.avTheme === "monolith" ? 1.5 : 1.5)
                                 border.color: root.authError
                                     ? Theme.alpha(Theme.error, 0.80)
-                                    : (root.verifying ? Theme.alpha(Theme.accent, 0.90) : Theme.alpha(Theme.accent, 0.50))
+                                    : (root.verifying ? Theme.alpha(Theme.accent, 0.90) : Theme.alpha(Theme.accent, userAvatarModule.avTheme === "monolith" ? 0.42 : 0.50))
                                 Behavior on border.color { ColorAnimation { duration: 200 } }
+
+                                // Monolith corner status indicator dot
+                                Rectangle {
+                                    visible: userAvatarModule.avTheme === "monolith"
+                                    width: 7; height: 7; radius: 3.5
+                                    anchors.top: parent.top; anchors.right: parent.right
+                                    anchors.topMargin: 8; anchors.rightMargin: 8
+                                    color: userAvatarModule.stateAccent
+                                }
                             }
 
                             // Layer 5: Inner Circular Avatar Container with Breathing Zoom
@@ -1481,6 +1972,15 @@ Scope {
                     // 2b. Separated Username Module
                     Item {
                         id: usernameModule
+
+                        readonly property var unStyle: (root.cfg && root.cfg.username_style) ? root.cfg.username_style : {}
+                        readonly property string unFont: unStyle.font_family || "Outfit"
+                        readonly property int unWeight: modulesContainer.parseFontWeight(unStyle.weight, Font.DemiBold)
+                        readonly property color unColor: modulesContainer.parseToneColor(unStyle.color_mode, Theme.foreground)
+                        readonly property real unSize: (unStyle.size !== undefined ? unStyle.size : 18)
+                        readonly property real unSpacing: (unStyle.letter_spacing !== undefined ? unStyle.letter_spacing : 2)
+                        readonly property bool unUpper: Boolean(unStyle.uppercase)
+
                         width: usernameText.implicitWidth + 24
                         height: usernameText.implicitHeight + 8
                         x: modulesContainer.getModuleX("username", 0.50, width)
@@ -1503,20 +2003,26 @@ Scope {
                         Text {
                             id: usernameText
                             anchors.centerIn: parent
-                            text: root.displayName
-                            color: Theme.foreground
-                            font.family: "Outfit"
-                            font.pixelSize: 18
-                            font.weight: Font.DemiBold
-                            font.letterSpacing: 2
+                            text: parent.unUpper ? root.displayName.toUpperCase() : root.displayName
+                            color: parent.unColor
+                            font.family: parent.unFont
+                            font.pixelSize: parent.unSize
+                            font.weight: parent.unWeight
+                            font.letterSpacing: parent.unSpacing
                         }
                     }
 
                     // 2c. Separated Session Lock Status Module
                     Item {
                         id: sessionLockModule
-                        width: sessionStatusRow.implicitWidth + 20
-                        height: sessionStatusRow.implicitHeight + 8
+
+                        readonly property var slStyle: (root.cfg && root.cfg.session_lock_style) ? root.cfg.session_lock_style : {}
+                        readonly property string slBadge: slStyle.badge_style || "pill"
+                        readonly property bool slShowIcon: slStyle.show_icon !== false
+                        readonly property string slText: slStyle.text || "Session Locked"
+
+                        width: sessionStatusRow.implicitWidth + (slBadge === "text" ? 8 : 22)
+                        height: sessionStatusRow.implicitHeight + (slBadge === "text" ? 4 : 10)
                         x: modulesContainer.getModuleX("session_lock", 0.50, width)
                         y: modulesContainer.getModuleY("session_lock", 0.53, height)
                         scale: modulesContainer.getModuleScale("session_lock", 1.0)
@@ -1526,8 +2032,8 @@ Scope {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: height / 2
-                            visible: Boolean(root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.session_lock !== false)
+                            radius: parent.slBadge === "bracketed" ? 4 : height / 2
+                            visible: (parent.slBadge !== "text") && Boolean(root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.session_lock !== false)
                             color: Theme.alpha(Theme.surface, 0.40)
                             border.width: 1
                             border.color: Theme.alpha(Theme.accent, 0.25)
@@ -1545,6 +2051,7 @@ Scope {
                                 width: 6
                                 height: 6
                                 radius: 3
+                                visible: sessionLockModule.slShowIcon && (sessionLockModule.slBadge !== "bracketed")
                                 color: root.authError
                                     ? Theme.error
                                     : (root.verifying ? Theme.secondary : Theme.accent)
@@ -1562,7 +2069,11 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.authError
                                     ? "Locked (Authentication Failed)"
-                                    : (root.verifying ? "Verifying..." : "Session Locked")
+                                    : (root.verifying
+                                        ? "Verifying..."
+                                        : (sessionLockModule.slBadge === "bracketed"
+                                            ? ("[ " + sessionLockModule.slText.toUpperCase() + " ]")
+                                            : sessionLockModule.slText))
                                 color: root.authError
                                     ? Theme.error
                                     : (root.verifying ? Theme.secondary : Theme.alpha(Theme.foreground, 0.70))
@@ -1578,27 +2089,36 @@ Scope {
                     // 2d. Separated Password Input Field Module (Optical Glass Capsule + Error Badge)
                     Item {
                         id: inputFieldModule
-                        width: 380
-                        height: 52 + (errorBadgeContainer.visible ? 34 : 0)
+
+                        readonly property var inStyle: (root.cfg && root.cfg.input_field_style) ? root.cfg.input_field_style : {}
+                        readonly property real inW: (inStyle.width !== undefined ? inStyle.width : 380)
+                        readonly property real inH: (inStyle.height !== undefined ? inStyle.height : 52)
+                        readonly property real inRad: (inStyle.radius !== undefined ? inStyle.radius : 26)
+                        readonly property real inOp: (inStyle.glass_opacity !== undefined ? inStyle.glass_opacity : 0.34)
+                        readonly property bool inIcon: (inStyle.show_icon !== false)
+                        readonly property bool inAccentBorder: (inStyle.border_accent !== false)
+
+                        width: inW
+                        height: inH + (errorBadgeContainer.visible ? 34 : 0)
                         x: modulesContainer.getModuleX("input_field", 0.50, width)
                         y: modulesContainer.getModuleY("input_field", 0.60, height)
                         scale: modulesContainer.getModuleScale("input_field", 1.0)
                         transformOrigin: Item.Center
                         visible: (root.cfg && root.cfg.modules) ? (root.cfg.modules.input_field !== false) : true
 
-                        onXChanged: glassCapture.scheduleUpdate()
-                        onYChanged: glassCapture.scheduleUpdate()
+                        onXChanged: surface.safeRefreshGlass()
+                        onYChanged: surface.safeRefreshGlass()
+                        onWidthChanged: surface.safeRefreshGlass()
+                        onHeightChanged: surface.safeRefreshGlass()
+                        onScaleChanged: surface.safeRefreshGlass()
 
                         // Clear Optical iOS Liquid Glass Capsule
                         Item {
                             id: pillWrapper
-                            width: 380
-                            height: 52
+                            width: inputFieldModule.inW
+                            height: inputFieldModule.inH
                             anchors.top: parent.top
                             anchors.horizontalCenter: parent.horizontalCenter
-
-                            onXChanged: glassCapture.scheduleUpdate()
-                            onYChanged: glassCapture.scheduleUpdate()
 
                             transform: [
                                 Scale {
@@ -1612,21 +2132,24 @@ Scope {
 
                             ShaderEffectSource {
                                 id: glassCapture
-                                sourceItem: backdrop
+                                sourceItem: (!root.unlocked && surface.visible && wallpaperImage.status === Image.Ready) ? backdrop : null
                                 anchors.fill: parent
                                 visible: false
                                 live: false
                                 hideSource: false
                                 sourceRect: {
-                                    var p = pillWrapper.mapToItem(backdrop, 0, 0)
-                                    var insetX = pillWrapper.width * 0.05
-                                    var insetY = pillWrapper.height * 0.10
-                                    return Qt.rect(
-                                        p.x + insetX,
-                                        p.y + insetY,
-                                        pillWrapper.width - insetX * 2,
-                                        pillWrapper.height - insetY * 2
-                                    )
+                                    var sc = inputFieldModule.scale || 1.0
+                                    var modCenterX = inputFieldModule.x + inputFieldModule.width * 0.5
+                                    var modCenterY = inputFieldModule.y + inputFieldModule.height * 0.5
+                                    var w = pillWrapper.width * sc
+                                    var h = pillWrapper.height * sc
+                                    var rx = modCenterX - w * 0.5
+                                    var ry = modCenterY + (inputFieldModule.y - modCenterY) * sc
+                                    var bw = backdrop.width > 0 ? backdrop.width : root.screenW
+                                    var bh = backdrop.height > 0 ? backdrop.height : root.screenH
+                                    rx = Math.max(0, Math.min(Math.max(0, bw - w), rx))
+                                    ry = Math.max(0, Math.min(Math.max(0, bh - h), ry))
+                                    return Qt.rect(rx, ry, Math.max(1, w), Math.max(1, h))
                                 }
                             }
 
@@ -1638,7 +2161,7 @@ Scope {
 
                                 Rectangle {
                                     anchors.fill: parent
-                                    radius: height / 2
+                                    radius: inputFieldModule.inRad
                                     color: "white"
                                     antialiasing: true
                                 }
@@ -1649,37 +2172,37 @@ Scope {
                                 source: glassCapture
                                 autoPaddingEnabled: false
                                 blurEnabled: true
-                                blurMax: 24
-                                blur: 0.35
-                                saturation: 0.55
-                                contrast: 0.20
-                                brightness: 0.08
+                                blurMax: 28
+                                blur: 0.48
+                                saturation: 0.45
+                                contrast: 0.12
+                                brightness: -0.04
                                 maskEnabled: true
                                 maskSource: pillMask
                                 maskThresholdMin: 0.5
                                 maskSpreadAtMin: 1.0
-                                visible: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.input_field !== false : true)
+                                visible: !root.unlocked && glassCapture.sourceItem !== null && Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.input_field !== false : true)
                             }
 
                             // Glass tint
                             Rectangle {
                                 anchors.fill: parent
-                                radius: height / 2
+                                radius: inputFieldModule.inRad
                                 antialiasing: true
                                 color: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.input_field === false)
                                     ? "transparent"
                                     : (root.authError
-                                        ? Theme.alpha(Theme.error, 0.18 + root.errorFlash * 0.20)
+                                        ? Theme.alpha(Theme.error, 0.22 + root.errorFlash * 0.20)
                                         : (passwordField.activeFocus
-                                            ? Theme.alpha(Theme.accent, 0.12)
-                                            : Theme.alpha(Theme.surface, 0.40)))
+                                            ? Theme.alpha(Theme.surface, Math.max(0.24, inputFieldModule.inOp * 0.85))
+                                            : Theme.alpha(Theme.surface, inputFieldModule.inOp)))
                                 Behavior on color { ColorAnimation { duration: 150 } }
                             }
 
                             // Vertical specular highlights
                             Rectangle {
                                 anchors.fill: parent
-                                radius: height / 2
+                                radius: inputFieldModule.inRad
                                 antialiasing: true
                                 gradient: Gradient {
                                     orientation: Gradient.Vertical
@@ -1694,7 +2217,7 @@ Scope {
                             // Outer border
                             Rectangle {
                                 anchors.fill: parent
-                                radius: height / 2
+                                radius: inputFieldModule.inRad
                                 antialiasing: true
                                 color: "transparent"
                                 border.width: root.unlocked ? 2.0 : (root.authError ? 1.6 : (passwordField.activeFocus ? 1.4 : 1.1))
@@ -1702,7 +2225,7 @@ Scope {
                                     ? Theme.accent
                                     : (root.authError
                                         ? Theme.alpha(Theme.error, 0.88)
-                                        : (passwordField.activeFocus ? Theme.alpha(Theme.accent, 0.55 + root.keystrokeFlare * 0.45) : Theme.alpha(Theme.foreground, 0.30)))
+                                        : (passwordField.activeFocus ? Theme.alpha(Theme.accent, 0.55 + root.keystrokeFlare * 0.45) : (inputFieldModule.inAccentBorder ? Theme.alpha(Theme.accent, 0.45) : Theme.alpha(Theme.foreground, 0.30))))
                                 Behavior on border.color { ColorAnimation { duration: 120 } }
                                 Behavior on border.width { NumberAnimation { duration: 150 } }
                             }
@@ -1711,7 +2234,7 @@ Scope {
                             Rectangle {
                                 anchors.fill: parent
                                 anchors.margins: 1.2
-                                radius: height / 2
+                                radius: Math.max(0, inputFieldModule.inRad - 1)
                                 antialiasing: true
                                 color: "transparent"
                                 border.width: 1
@@ -1728,6 +2251,7 @@ Scope {
                                 Item {
                                     Layout.preferredWidth: 22
                                     Layout.preferredHeight: 22
+                                    visible: inputFieldModule.inIcon
                                     rotation: root.lockRotation
 
                                     transform: Translate {
@@ -1956,6 +2480,14 @@ Scope {
                     // 3. Audio Visualizer Widget (Rounded Bars & Symmetrical CAVA Pattern)
                     Item {
                         id: audioVisualizerModule
+
+                        readonly property var vStyle: (root.cfg && root.cfg.visualizer_style) ? root.cfg.visualizer_style : {}
+                        readonly property int vCount: (vStyle.bar_count !== undefined ? vStyle.bar_count : 16)
+                        readonly property real vBarW: (vStyle.bar_width !== undefined ? vStyle.bar_width : 6)
+                        readonly property real vBarSpacing: (vStyle.bar_spacing !== undefined ? vStyle.bar_spacing : 4)
+                        readonly property real vBarRad: (vStyle.bar_radius !== undefined ? vStyle.bar_radius : 3)
+                        readonly property color vColor: modulesContainer.parseToneColor(vStyle.color_mode, Theme.accent)
+
                         width: 280
                         height: 52
                         x: modulesContainer.getModuleX("audio_visualizer", 0.50, width)
@@ -1967,7 +2499,11 @@ Scope {
                         LockscreenAudioVisualizer {
                             anchors.centerIn: parent
                             previewMode: false
-                            barCount: 16
+                            barCount: parent.vCount
+                            barWidth: parent.vBarW
+                            barSpacing: parent.vBarSpacing
+                            barRadius: parent.vBarRad
+                            barColor: parent.vColor
                             showBackground: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.audio_visualizer !== false : true)
                         }
                     }
@@ -1975,13 +2511,21 @@ Scope {
                     // 4. Weather Forecast Capsule Module
                     Rectangle {
                         id: weatherModule
-                        height: 32
+
+                        readonly property var wStyle: (root.cfg && root.cfg.weather_style) ? root.cfg.weather_style : {}
+                        readonly property string wLayout: wStyle.layout || "capsule"
+                        readonly property real wTempSize: (wStyle.temp_size !== undefined ? wStyle.temp_size : 12)
+                        readonly property bool wShowCity: (wStyle.show_city !== false)
+                        readonly property string wUnit: wStyle.unit || "C"
+                        readonly property string wFont: wStyle.font_family || "Outfit"
+
+                        height: wLayout === "stacked" ? 44 : 32
                         width: weatherRow.implicitWidth + 28
-                        radius: 16
-                        color: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.weather === false)
+                        radius: wLayout === "minimal" ? 0 : (height / 2)
+                        color: (wLayout === "minimal" || (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.weather === false))
                             ? "transparent"
                             : Theme.alpha(Theme.surface, 0.50)
-                        border.width: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.weather === false) ? 0 : 1
+                        border.width: (wLayout === "minimal" || (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.weather === false)) ? 0 : 1
                         border.color: Theme.alpha(Theme.accent, 0.35)
                         x: modulesContainer.getModuleX("weather", 0.50, width)
                         y: modulesContainer.getModuleY("weather", 0.84, height)
@@ -2002,14 +2546,18 @@ Scope {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: {
-                                    var city = (root.cfg && root.cfg.modules && root.cfg.modules.weather_city) ? root.cfg.modules.weather_city : ""
-                                    var country = (root.cfg && root.cfg.modules && root.cfg.modules.weather_country) ? root.cfg.modules.weather_country : ""
-                                    var loc = (city.length > 0 && country.length > 0) ? (city + ", " + country) : (city.length > 0 ? city : (country.length > 0 ? country : "Weather"))
-                                    return "24°C  •  " + loc
+                                    var cVal = parseFloat(root.weatherTempC)
+                                    var tempVal = isNaN(cVal)
+                                        ? (weatherModule.wUnit.toLowerCase() === "f" ? "75°F" : "24°C")
+                                        : (weatherModule.wUnit.toLowerCase() === "f" ? (Math.round(cVal * 9.0 / 5.0 + 32.0) + "°F") : (Math.round(cVal) + "°C"))
+                                    var city = (root.cfg && root.cfg.modules && root.cfg.modules.weather_city) ? root.cfg.modules.weather_city : root.weatherCityCache
+                                    var country = (root.cfg && root.cfg.modules && root.cfg.modules.weather_country) ? root.cfg.modules.weather_country : root.weatherCountryCache
+                                    var loc = (city.length > 0 && country.length > 0) ? (city + ", " + country) : (city.length > 0 ? city : (country.length > 0 ? country : root.weatherCond))
+                                    return weatherModule.wShowCity ? (tempVal + "  •  " + loc) : tempVal
                                 }
                                 color: Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 12
+                                font.family: weatherModule.wFont
+                                font.pixelSize: weatherModule.wTempSize
                                 font.weight: Font.Medium
                             }
                         }
@@ -2018,6 +2566,14 @@ Scope {
                     // 5. Dynamic Custom Quote / Status Message Module
                     Rectangle {
                         id: quoteModule
+
+                        readonly property var qStyle: (root.cfg && root.cfg.quote_style) ? root.cfg.quote_style : {}
+                        readonly property string qFont: qStyle.font_family || "Outfit"
+                        readonly property bool qItalic: qStyle.italic !== false
+                        readonly property real qSize: (qStyle.size !== undefined ? qStyle.size : 12)
+                        readonly property bool qDecorations: qStyle.show_decorations !== false
+                        readonly property string qText: (root.cfg && root.cfg.modules && root.cfg.modules.quote_text) ? root.cfg.modules.quote_text : ""
+
                         height: 32
                         width: quoteRow.implicitWidth + 28
                         radius: 16
@@ -2040,95 +2596,427 @@ Scope {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "“"
+                                visible: quoteModule.qDecorations
                                 color: Theme.accent
-                                font.family: "Outfit"
-                                font.pixelSize: 14
+                                font.family: quoteModule.qFont
+                                font.pixelSize: quoteModule.qSize + 2
                                 font.weight: Font.Bold
                             }
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: (root.cfg && root.cfg.modules && root.cfg.modules.quote_text) ? root.cfg.modules.quote_text : ""
+                                text: quoteModule.qText
                                 color: Theme.alpha(Theme.foreground, 0.85)
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.italic: true
+                                font.family: quoteModule.qFont
+                                font.pixelSize: quoteModule.qSize
+                                font.italic: quoteModule.qItalic
                                 font.letterSpacing: 0.8
                             }
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "”"
+                                visible: quoteModule.qDecorations
                                 color: Theme.accent
-                                font.family: "Outfit"
-                                font.pixelSize: 14
+                                font.family: quoteModule.qFont
+                                font.pixelSize: quoteModule.qSize + 2
                                 font.weight: Font.Bold
                             }
                         }
                     }
 
-                    // 6. Media Player Widget Module
+                    // 6. Interactive Media Player Controller Module
                     Rectangle {
                         id: mediaModule
-                        width: 320
-                        height: 48
-                        radius: 24
-                        color: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.media_player === false)
-                            ? "transparent"
-                            : Theme.alpha(Theme.surface, 0.45)
-                        border.width: (root.cfg && root.cfg.widget_backgrounds && root.cfg.widget_backgrounds.media_player === false) ? 0 : 1
+                        readonly property var mpStyle: (root.cfg && root.cfg.media_player_style) ? root.cfg.media_player_style : {}
+                        readonly property string mpLayout: mpStyle.layout || "controller"
+                        readonly property bool mpShowArt: mpStyle.show_album_art !== false
+                        readonly property bool mpShowControls: mpStyle.show_controls !== false
+                        readonly property bool mpShowPaused: mpStyle.show_when_paused !== false
+                        readonly property bool mpAlwaysShow: Boolean(root.cfg && root.cfg.modules && root.cfg.modules.media_always_show)
+                        readonly property bool mpShowBg: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.media_player !== false : true)
+                        readonly property bool mpHasPlayer: Boolean(root.activePlayer && root.activePlayer.trackTitle && root.activePlayer.trackTitle.trim().length > 0 && root.activePlayer.trackTitle !== "No Media Playing")
+                        readonly property string mpArtUrl: (root.activePlayer && root.activePlayer.trackArtUrl) ? root.activePlayer.trackArtUrl : ""
+
+                        width: mpLayout === "compact" ? 304 : (mpLayout === "card" ? 320 : 344)
+                        height: mpLayout === "compact" ? 50 : (mpLayout === "card" ? 102 : 66)
+                        radius: mpLayout === "card" ? 18 : (height / 2)
+                        color: mpShowBg ? Theme.alpha(Theme.surface, 0.52) : "transparent"
+                        border.width: mpShowBg ? 1 : 0
                         border.color: Theme.alpha(Theme.accent, 0.35)
                         x: modulesContainer.getModuleX("media_player", 0.25, width)
                         y: modulesContainer.getModuleY("media_player", 0.88, height)
                         scale: modulesContainer.getModuleScale("media_player", 1.0)
                         transformOrigin: Item.Center
-                        visible: Boolean(root.cfg && root.cfg.modules && root.cfg.modules.media_player && root.isMediaPlaying)
+                        visible: Boolean(
+                            root.cfg && root.cfg.modules && root.cfg.modules.media_player &&
+                            (root.isMediaPlaying || (mpHasPlayer && mpShowPaused) || mpAlwaysShow)
+                        )
 
-                        Row {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 10
+                        Column {
+                            anchors.fill: parent
+                            anchors.margins: mediaModule.mpLayout === "card" ? 12 : 9
+                            spacing: mediaModule.mpLayout === "card" ? 8 : 0
 
-                            Rectangle {
-                                width: 28
-                                height: 28
-                                radius: 14
-                                color: Theme.alpha(Theme.accent, 0.25)
-                                border.width: 1
-                                border.color: Theme.alpha(Theme.accent, 0.50)
+                            RowLayout {
+                                width: parent.width
+                                height: mediaModule.mpLayout === "card" ? 44 : parent.height
+                                spacing: 10
 
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 14
-                                    height: 14
-                                    source: root.musicSvg
-                                    sourceSize: Qt.size(28, 28)
+                                // Album Art / Music Icon
+                                Rectangle {
+                                    visible: mediaModule.mpShowArt
+                                    Layout.preferredWidth: mediaModule.mpLayout === "compact" ? 32 : 44
+                                    Layout.preferredHeight: mediaModule.mpLayout === "compact" ? 32 : 44
+                                    radius: mediaModule.mpLayout === "card" ? 10 : (width / 2)
+                                    color: Theme.alpha(Theme.accent, 0.20)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.48)
+                                    clip: true
+
+                                    Image {
+                                        id: mediaArtImg
+                                        anchors.fill: parent
+                                        source: mediaModule.mpArtUrl
+                                        fillMode: Image.PreserveAspectCrop
+                                        smooth: true
+                                        visible: source.toString().length > 0 && status === Image.Ready
+                                    }
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 16; height: 16
+                                        source: root.musicSvg
+                                        sourceSize: Qt.size(32, 32)
+                                        visible: !mediaArtImg.visible
+                                    }
+                                }
+
+                                // Track Title & Artist
+                                Column {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 1
+
+                                    Text {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: mediaModule.mpHasPlayer ? root.activeTrackTitle : "No Media Playing"
+                                        color: Theme.foreground
+                                        font.family: "Outfit"
+                                        font.pixelSize: mediaModule.mpLayout === "compact" ? 11 : 12
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: mediaModule.mpHasPlayer ? (root.activeTrackArtist + (root.isMediaPlaying ? "" : " • Paused")) : "Idle"
+                                        color: Theme.alpha(Theme.foreground, 0.65)
+                                        font.family: "Outfit"
+                                        font.pixelSize: 10
+                                    }
+                                }
+
+                                // Inline Transport Controls (controller & compact layouts)
+                                Row {
+                                    visible: mediaModule.mpShowControls && mediaModule.mpLayout !== "card"
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 4
+
+                                    Rectangle {
+                                        width: 26; height: 26; radius: 13
+                                        color: mpPrevMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+                                        scale: mpPrevMouse.pressed ? 0.88 : 1.0
+                                        opacity: (root.activePlayer && root.activePlayer.canGoPrevious !== false) ? 1.0 : 0.40
+                                        Image { anchors.centerIn: parent; width: 12; height: 12; source: root.prevTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        MouseArea {
+                                            id: mpPrevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.previous()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 30; height: 30; radius: 15
+                                        color: Theme.accent
+                                        scale: mpPlayMouse.pressed ? 0.90 : (mpPlayMouse.containsMouse ? 1.07 : 1.0)
+                                        opacity: root.activePlayer ? 1.0 : 0.50
+                                        Behavior on scale { NumberAnimation { duration: 120 } }
+                                        Image {
+                                            anchors.centerIn: parent; width: 13; height: 13
+                                            source: root.isMediaPlaying ? root.pauseTrackSvg : root.playTrackSvg
+                                            sourceSize: Qt.size(26, 26)
+                                        }
+                                        MouseArea {
+                                            id: mpPlayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.togglePlaying()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 26; height: 26; radius: 13
+                                        color: mpNextMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+                                        scale: mpNextMouse.pressed ? 0.88 : 1.0
+                                        opacity: (root.activePlayer && root.activePlayer.canGoNext !== false) ? 1.0 : 0.40
+                                        Image { anchors.centerIn: parent; width: 12; height: 12; source: root.nextTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        MouseArea {
+                                            id: mpNextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.next()
+                                        }
+                                    }
                                 }
                             }
 
-                            Column {
+                            // Card Layout Bottom Control Strip
+                            RowLayout {
+                                visible: mediaModule.mpLayout === "card"
+                                width: parent.width
+                                height: 28
+
+                                Row {
+                                    spacing: 6
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Rectangle {
+                                        width: 6; height: 6; radius: 3
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: root.isMediaPlaying ? Theme.accent : Theme.alpha(Theme.foreground, 0.35)
+                                    }
+                                    Text {
+                                        text: root.isMediaPlaying ? "PLAYING" : (mediaModule.mpHasPlayer ? "PAUSED" : "IDLE")
+                                        color: Theme.alpha(Theme.foreground, 0.65)
+                                        font.family: "Outfit"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.0
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Row {
+                                    visible: mediaModule.mpShowControls
+                                    spacing: 6
+                                    Layout.alignment: Qt.AlignVCenter
+
+                                    Rectangle {
+                                        width: 26; height: 26; radius: 13
+                                        color: cardPrevMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+                                        Image { anchors.centerIn: parent; width: 12; height: 12; source: root.prevTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        MouseArea {
+                                            id: cardPrevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.previous()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 28; height: 28; radius: 14
+                                        color: Theme.accent
+                                        Image {
+                                            anchors.centerIn: parent; width: 12; height: 12
+                                            source: root.isMediaPlaying ? root.pauseTrackSvg : root.playTrackSvg
+                                            sourceSize: Qt.size(24, 24)
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.togglePlaying()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 26; height: 26; radius: 13
+                                        color: cardNextMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.14) : "transparent"
+                                        Image { anchors.centerIn: parent; width: 12; height: 12; source: root.nextTrackSvg; sourceSize: Qt.size(24, 24) }
+                                        MouseArea {
+                                            id: cardNextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.next()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 7. Quick Power Controls Pill Module (Suspend / Reboot / Shutdown with Confirm)
+                    Rectangle {
+                        id: powerControlsModule
+                        readonly property var pwStyle: (root.cfg && root.cfg.power_controls_style) ? root.cfg.power_controls_style : {}
+                        readonly property string pwLayout: pwStyle.layout || "pill"
+                        readonly property bool pwConfirm: pwStyle.safety_confirm !== false
+                        readonly property bool pwLabels: Boolean(pwStyle.show_labels)
+                        readonly property bool pwShowBg: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.power_controls !== false : true)
+                        property string pendingAction: ""
+
+                        Timer {
+                            id: pwConfirmTimer
+                            interval: 2600
+                            repeat: false
+                            onTriggered: powerControlsModule.pendingAction = ""
+                        }
+
+                        function triggerPowerAction(actionKey, cmdArgs) {
+                            if (pwConfirm && pendingAction !== actionKey) {
+                                pendingAction = actionKey
+                                pwConfirmTimer.restart()
+                                return
+                            }
+                            pendingAction = ""
+                            pwConfirmTimer.stop()
+                            Quickshell.execDetached(cmdArgs)
+                        }
+
+                        width: pwRow.implicitWidth + 16
+                        height: 40
+                        radius: 20
+                        color: pwShowBg ? Theme.alpha(Theme.surface, 0.50) : "transparent"
+                        border.width: pwShowBg ? 1 : 0
+                        border.color: pendingAction.length > 0 ? Theme.error : Theme.alpha(Theme.accent, 0.35)
+                        x: modulesContainer.getModuleX("power_controls", 0.91, width)
+                        y: modulesContainer.getModuleY("power_controls", 0.07, height)
+                        scale: modulesContainer.getModuleScale("power_controls", 1.0)
+                        transformOrigin: Item.Center
+                        visible: Boolean(root.cfg && root.cfg.modules && root.cfg.modules.power_controls)
+
+                        Row {
+                            id: pwRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Repeater {
+                                model: [
+                                    { key: "suspend", label: "Sleep", icon: root.suspendSvg, cmd: ["systemctl", "suspend"] },
+                                    { key: "reboot", label: "Reboot", icon: root.restartSvg, cmd: ["systemctl", "reboot"] },
+                                    { key: "shutdown", label: "Power", icon: root.powerSvg, cmd: ["systemctl", "poweroff"] }
+                                ]
+
+                                Rectangle {
+                                    readonly property bool isArmed: powerControlsModule.pendingAction === modelData.key
+                                    readonly property bool showText: isArmed || powerControlsModule.pwLabels
+                                    height: 28
+                                    radius: 14
+                                    width: showText ? (pwBtnInner.implicitWidth + 14) : 28
+                                    color: isArmed
+                                        ? Theme.alpha(Theme.error, 0.32)
+                                        : (pwBtnMouse.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.background, 0.35))
+                                    border.width: 1
+                                    border.color: isArmed ? Theme.error : (pwBtnMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.foreground, 0.14))
+                                    Behavior on width { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+                                    Row {
+                                        id: pwBtnInner
+                                        anchors.centerIn: parent
+                                        spacing: 5
+                                        Image {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 13; height: 13
+                                            source: modelData.icon
+                                            sourceSize: Qt.size(26, 26)
+                                        }
+                                        Text {
+                                            visible: isArmed || powerControlsModule.pwLabels
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: isArmed ? ("Confirm " + modelData.label + "?") : modelData.label
+                                            color: isArmed ? Theme.error : Theme.foreground
+                                            font.family: "Outfit"; font.pixelSize: 10; font.weight: Font.DemiBold
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: pwBtnMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: powerControlsModule.triggerPowerAction(modelData.key, modelData.cmd)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 8. Connectivity & Power Status Pill Module
+                    Rectangle {
+                        id: statusPillModule
+                        readonly property var stStyle: (root.cfg && root.cfg.status_pill_style) ? root.cfg.status_pill_style : {}
+                        readonly property bool stBat: stStyle.show_battery !== false
+                        readonly property bool stNet: stStyle.show_network !== false
+                        readonly property bool stUp: Boolean(stStyle.show_uptime)
+                        readonly property bool stShowBg: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.status_pill !== false : true)
+                        readonly property var sd: root.sysStatsData
+                        readonly property real batPct: (sd && sd.battery_pct !== undefined) ? sd.battery_pct : -1
+                        readonly property string batPctText: (batPct >= 99.95 ? "100" : (batPct <= 0.05 ? "0" : (Math.round(batPct * 10) / 10).toFixed(1))) + "%"
+                        readonly property bool isOnline: Boolean(sd && sd.net_online)
+                        readonly property string netKind: (sd && sd.net_type) ? sd.net_type : "offline"
+
+                        width: Math.max(120, stRow.implicitWidth + 24)
+                        height: 34
+                        radius: 17
+                        color: stShowBg ? Theme.alpha(Theme.surface, 0.48) : "transparent"
+                        border.width: stShowBg ? 1 : 0
+                        border.color: Theme.alpha(Theme.accent, 0.32)
+                        x: modulesContainer.getModuleX("status_pill", 0.14, width)
+                        y: modulesContainer.getModuleY("status_pill", 0.92, height)
+                        scale: modulesContainer.getModuleScale("status_pill", 1.0)
+                        transformOrigin: Item.Center
+                        visible: Boolean(root.cfg && root.cfg.modules && root.cfg.modules.status_pill)
+
+                        Row {
+                            id: stRow
+                            anchors.centerIn: parent
+                            spacing: 12
+
+                            Row {
+                                visible: statusPillModule.stNet
+                                spacing: 5
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 2
-
+                                Image {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 13; height: 13
+                                    source: statusPillModule.isOnline ? root.wifiSvg : root.wifiOffSvg
+                                    sourceSize: Qt.size(26, 26)
+                                }
                                 Text {
-                                    width: 250
-                                    elide: Text.ElideRight
-                                    text: root.activeTrackTitle
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: statusPillModule.isOnline
+                                        ? (statusPillModule.netKind === "wifi" ? "Wi-Fi" : "Ethernet")
+                                        : "Offline"
+                                    color: statusPillModule.isOnline ? Theme.foreground : Theme.alpha(Theme.foreground, 0.55)
+                                    font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium
+                                }
+                            }
+
+                            Rectangle {
+                                visible: statusPillModule.stNet && (statusPillModule.stBat && statusPillModule.batPct >= 0 || statusPillModule.stUp)
+                                width: 1; height: 12; color: Theme.alpha(Theme.foreground, 0.18)
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Row {
+                                visible: statusPillModule.stBat && statusPillModule.batPct >= 0
+                                spacing: 5
+                                anchors.verticalCenter: parent.verticalCenter
+                                Image {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 14; height: 14
+                                    source: root.batterySvg
+                                    sourceSize: Qt.size(28, 28)
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: statusPillModule.batPctText + (statusPillModule.sd && statusPillModule.sd.battery_status === "Charging" ? "+" : "")
                                     color: Theme.foreground
-                                    font.family: "Outfit"
-                                    font.pixelSize: 12
-                                    font.weight: Font.DemiBold
+                                    font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium
                                 }
+                            }
 
-                                Text {
-                                    width: 250
-                                    elide: Text.ElideRight
-                                    text: root.activeTrackArtist
-                                    color: Theme.alpha(Theme.foreground, 0.65)
-                                    font.family: "Outfit"
-                                    font.pixelSize: 10
-                                }
+                            Rectangle {
+                                visible: statusPillModule.stBat && statusPillModule.batPct >= 0 && statusPillModule.stUp
+                                width: 1; height: 12; color: Theme.alpha(Theme.foreground, 0.18)
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                visible: statusPillModule.stUp
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Up " + (statusPillModule.sd && statusPillModule.sd.uptime ? statusPillModule.sd.uptime : "1h 12m")
+                                color: Theme.alpha(Theme.foreground, 0.80)
+                                font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium
                             }
                         }
                     }
@@ -2136,6 +3024,11 @@ Scope {
                     // 7. System Stats Graph Module (CPU, GPU, RAM Smooth Area Graphs)
                     Item {
                         id: statsModule
+
+                        readonly property var ssStyle: (root.cfg && root.cfg.system_stats_style) ? root.cfg.system_stats_style : {}
+                        readonly property string ssMode: ssStyle.display_mode || "graphs"
+                        readonly property real ssThick: (ssStyle.graph_thickness !== undefined ? ssStyle.graph_thickness : 2)
+
                         width: 320
                         height: 76
                         x: modulesContainer.getModuleX("system_stats", 0.50, width)
@@ -2148,6 +3041,8 @@ Scope {
                             anchors.fill: parent
                             statsData: root.sysStatsData
                             previewMode: false
+                            displayMode: parent.ssMode
+                            graphThickness: parent.ssThick
                             showBackground: Boolean(root.cfg && root.cfg.widget_backgrounds ? root.cfg.widget_backgrounds.system_stats !== false : true)
                         }
                     }
@@ -2211,12 +3106,14 @@ Scope {
                 } // close islandMorphCard
 
                 Timer {
-                    interval: 40
-                    running: true
+                    interval: 500
+                    running: !root.unlocked
                     repeat: false
                     onTriggered: {
-                        passwordField.forceActiveFocus()
-                        glassCapture.scheduleUpdate()
+                        if (!root.unlocked) {
+                            passwordField.forceActiveFocus()
+                            surface.safeRefreshGlass()
+                        }
                     }
                 }
             }

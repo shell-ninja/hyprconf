@@ -97,7 +97,7 @@ execute_action() {
         *"Toggle Pseudo-Tiling"*) hyprctl dispatch pseudo ;;
         *"Toggle 3D Window Tilt"*|*"hyprtilt"*) hyprctl repl 'hl.plugin.hyprtilt.toggle()' & ;;
         *"Open Power Menu"*) "$sh_dir/qs-power.sh" & ;;
-        *"Lock Screen"*) qs -c lockscreen & ;;
+        *"Lock Screen"*) "$HOME/.hyprconf/hypr/scripts/sh/qs-lock.sh" & ;;
         *"Open IDE ("*|*"Open Code Editor ("*) "$sh_dir/ide.sh" & ;;
         *"Open Default Browser"*) "$sh_dir/browser.sh" op & ;;
         *"Open Brave (Incognito)"*) brave --incognito & ;;

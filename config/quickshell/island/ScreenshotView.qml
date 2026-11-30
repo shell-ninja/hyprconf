@@ -4,6 +4,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -11,6 +12,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: 0.84
     signal closeRequested()
     signal startTimerScreenshot(int seconds, string targetMode, bool useSatty, bool playSound)
 
@@ -143,8 +145,12 @@ Item {
     }
 
     function captureMode(mode) {
-        var delaySec = (mode === "timer") ? 5 : (root.delaySeconds > 0 ? root.delaySeconds : 0.25)
-        var target = (mode === "timer") ? "screen" : (mode === "active" ? "active" : (mode === "screen" ? "screen" : "area"))
+        if (mode === "timer") {
+            root.startTimerScreenshot(5, "screen", root.useSatty, root.playSound)
+            return
+        }
+        var delaySec = (root.delaySeconds > 0) ? root.delaySeconds : 0.35
+        var target = (mode === "active") ? "active" : (mode === "screen" ? "screen" : "area")
 
         var args = ["bash", root.homeDir + "/.hyprconf/hypr/scripts/sh/screenshot.sh", "--delay", delaySec.toString()]
         if (!root.useSatty) args.push("--no-satty")
@@ -175,9 +181,17 @@ Item {
         id: islandMorphBg
         anchors.fill: parent
         radius: 18 + (24 - 18) * root.animProgress
-        color: Theme.alpha(Theme.background, 0.82)
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.accent, 0.35)
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.5
+            spotRadius: 185
+            proximityMargin: 14
+            glowColor: Theme.primary
+        }
     }
 
     // ── CONTENT CONTAINER ────────────────────────────────────────────────────

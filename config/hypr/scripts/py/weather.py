@@ -4,17 +4,22 @@ Dynamic Weather Fetcher & Cache Manager for Hyprland / Quickshell
 Fetches live weather and astronomy data from Open-Meteo (with wttr.in fallback)
 using configured City and Country. Generates current conditions and 7-day forecast.
 """
-import sys
-import os
 import json
+import os
+import sys
+import tempfile
 import time
-import urllib.request
 import urllib.parse
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 HOME = Path(os.environ.get("HOME", str(Path.home())))
-CONFIG_FILE = HOME / ".hyprconf/quickshell/lockscreen.json"
+USER_LOCKSCREEN = HOME / ".local/share/hyprconf/lockscreen.json"
+LEGACY_LOCKSCREEN = HOME / ".hyprconf/quickshell/lockscreen.json"
+CONFIG_FILE = USER_LOCKSCREEN if USER_LOCKSCREEN.exists() else LEGACY_LOCKSCREEN
+WEATHER_LOC_FILE = HOME / ".local/share/hyprconf/weather_location.json"
+LOCAL_CACHE_FILE = HOME / ".local/share/hyprconf/.cache/weather.json"
 CACHE_FILE = HOME / ".hyprconf/hypr/.cache/weather_cache.json"
 CACHE_TTL = 900  # 15 minutes
 
@@ -60,71 +65,174 @@ def deg_to_compass(deg: float) -> str:
         return "N"
 
 
-def load_location_config():
-    """Load weather_city and weather_country from lockscreen.json."""
-    city = ""
-    country = ""
+_INVALID_LOC_TOKENS = {"", "offline", "local", "loading...", "unknown", "location not configured", "location not set"}
+
+
+def _is_valid_loc_token(val: str) -> bool:
+    return bool(val and val.strip().lower() not in _INVALID_LOC_TOKENS)
+
+
+def _split_city_country(city: str, country: str):
+    c = (city or "").strip()
+    co = (country or "").strip()
+    if "," in c and not co:
+        parts = [p.strip() for p in c.split(",", 1)]
+        c, co = parts[0], parts[1]
+    if not _is_valid_loc_token(c):
+        c = ""
+    if not _is_valid_loc_token(co):
+        co = ""
+    return c, co
+
+
+def _atomic_write_json(path: Path, payload: dict) -> bool:
     try:
-        if CONFIG_FILE.exists():
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                modules = data.get("modules", {})
-                city = modules.get("weather_city", "") or ""
-                country = modules.get("weather_country", "") or ""
-    except Exception:
-        pass
-
-    # If city has a comma, split into city and country
-    if "," in city and not country:
-        parts = [p.strip() for p in city.split(",", 1)]
-        city = parts[0]
-        country = parts[1]
-
-    return city.strip(), country.strip()
-
-
-def save_location_config(city: str, country: str):
-    """Save weather_city and weather_country into lockscreen.json."""
-    try:
-        CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
-        data = {}
-        if CONFIG_FILE.exists():
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-        if "modules" not in data:
-            data["modules"] = {}
-        data["modules"]["weather_city"] = city.strip()
-        data["modules"]["weather_country"] = country.strip()
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=4)
+        target = Path(os.path.realpath(path))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=f".{target.stem}_", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=4)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, target)
         return True
-    except Exception as e:
-        print(f"Error saving location config: {e}", file=sys.stderr)
+    except Exception:
         return False
 
 
-def get_cached_weather(max_age=CACHE_TTL):
-    """Return cached weather data if still valid."""
+def _is_offline_payload(data: dict) -> bool:
+    if not isinstance(data, dict) or not data:
+        return True
+    if data.get("offline") is True:
+        return True
+    cond = str(data.get("condition", "")).strip().lower()
+    loc = str(data.get("location", "")).strip().lower()
+    return cond.startswith("offline") or loc == "offline"
+
+
+def _read_lockscreen_location(path: Path):
     try:
-        if CACHE_FILE.exists():
-            with open(CACHE_FILE, "r", encoding="utf-8") as f:
+        if path.exists():
+            with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                age = time.time() - data.get("timestamp", 0)
-                if age < max_age:
-                    return data
+                modules = data.get("modules", {})
+                return _split_city_country(modules.get("weather_city", ""), modules.get("weather_country", ""))
     except Exception:
         pass
+    return "", ""
+
+
+def load_location_config():
+    """Load saved weather city and country from dedicated store, lockscreen.json, or cache."""
+    # 1. Dedicated durable user location file (immune to lockscreen resets/presets)
+    try:
+        if WEATHER_LOC_FILE.exists():
+            with open(WEATHER_LOC_FILE, "r", encoding="utf-8") as f:
+                loc_data = json.load(f)
+                c, co = _split_city_country(loc_data.get("city", ""), loc_data.get("country", ""))
+                if c or co:
+                    # Keep lockscreen.json in sync if it was wiped/empty
+                    ls_c, ls_co = _read_lockscreen_location(USER_LOCKSCREEN)
+                    if not ls_c and not ls_co:
+                        save_location_config(c, co)
+                    return c, co
+    except Exception:
+        pass
+
+    # 2. User / legacy lockscreen.json
+    for cfg_path in (USER_LOCKSCREEN, LEGACY_LOCKSCREEN):
+        c, co = _read_lockscreen_location(cfg_path)
+        if c or co:
+            _atomic_write_json(WEATHER_LOC_FILE, {"city": c, "country": co})
+            return c, co
+
+    # 3. Auto-recover from non-offline weather cache if lockscreen.json was reset
+    for cache_path in (LOCAL_CACHE_FILE, CACHE_FILE):
+        try:
+            if cache_path.exists():
+                with open(cache_path, "r", encoding="utf-8") as f:
+                    cdata = json.load(f)
+                    if cdata.get("configured", True) is False:
+                        continue
+                    c, co = _split_city_country(cdata.get("city", ""), cdata.get("country", ""))
+                    if c or co:
+                        save_location_config(c, co)
+                        return c, co
+        except Exception:
+            pass
+
+    return "", ""
+
+
+def save_location_config(city: str, country: str):
+    """Save weather_city and weather_country atomically to durable config and lockscreen.json."""
+    c, co = _split_city_country(city, country)
+    if not c and not co:
+        return False
+
+    ok_loc = _atomic_write_json(WEATHER_LOC_FILE, {"city": c, "country": co})
+    ok_ls = False
+    try:
+        target = Path(os.path.realpath(USER_LOCKSCREEN if USER_LOCKSCREEN.parent.exists() else CONFIG_FILE))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = {}
+        if target.exists():
+            with open(target, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        if "modules" not in data or not isinstance(data["modules"], dict):
+            data["modules"] = {}
+        data["modules"]["weather_city"] = c
+        data["modules"]["weather_country"] = co
+        ok_ls = _atomic_write_json(target, data)
+    except Exception as e:
+        print(f"Error saving location config: {e}", file=sys.stderr)
+    return ok_loc or ok_ls
+
+
+def _location_matches(cached: dict, city: str, country: str) -> bool:
+    if not cached:
+        return False
+    tc, tco = _split_city_country(city, country)
+    cc, cco = _split_city_country(cached.get("city", ""), cached.get("country", ""))
+    if not tc and not tco:
+        return False
+    if tc and cc.lower() != tc.lower():
+        return False
+    if tco and cco and cco.lower() != tco.lower():
+        return False
+    return True
+
+
+def get_cached_weather(max_age=CACHE_TTL, city: str = "", country: str = "", allow_offline: bool = False):
+    """Return cached weather data if still valid and matching location."""
+    for path in (CACHE_FILE, LOCAL_CACHE_FILE):
+        try:
+            if not path.exists():
+                continue
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not allow_offline and _is_offline_payload(data):
+                continue
+            if max_age is not None:
+                age = time.time() - data.get("timestamp", 0)
+                if age >= max_age:
+                    continue
+            if (city or country) and not _location_matches(data, city, country):
+                continue
+            return data
+        except Exception:
+            pass
     return None
 
 
-def save_weather_cache(data):
-    """Save weather data to cache file."""
-    try:
-        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        with open(CACHE_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-    except Exception:
-        pass
+def save_weather_cache(data, overwrite_with_offline: bool = False):
+    """Save weather data atomically to both cache locations."""
+    if _is_offline_payload(data) and not overwrite_with_offline:
+        existing = get_cached_weather(max_age=None, allow_offline=False)
+        if existing:
+            return
+    _atomic_write_json(CACHE_FILE, data)
+    _atomic_write_json(LOCAL_CACHE_FILE, data)
 
 
 def classify_condition(desc: str, code: str = "") -> str:
@@ -242,6 +350,7 @@ def fetch_open_meteo(city: str, country: str):
     fc_url = (
         f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
         f"&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure"
+        f"&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=24"
         f"&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum"
         f"&timezone=auto"
     )
@@ -251,6 +360,7 @@ def fetch_open_meteo(city: str, country: str):
         fc = json.loads(resp.read().decode("utf-8"))
 
     cur = fc.get("current", {})
+    hourly = fc.get("hourly", {})
     daily = fc.get("daily", {})
 
     temp_c_val = cur.get("temperature_2m", 20.0)
@@ -339,6 +449,40 @@ def fetch_open_meteo(city: str, country: str):
     location_display = f"{res_city}, {res_country}" if (res_city and res_country) else (res_city or query)
     summary_text = f"{temp_c}°C • {desc}"
 
+    # Parse 8 evenly spaced 3-hour outlook points across next 24h
+    hourly_list = []
+    h_time_arr = hourly.get("time", [])
+    h_temp_arr = hourly.get("temperature_2m", [])
+    h_code_arr = hourly.get("weather_code", [])
+    h_pop_arr = hourly.get("precipitation_probability", [])
+    h_day_arr = hourly.get("is_day", [])
+    for idx in range(0, min(24, len(h_time_arr)), 3):
+        t_raw = h_time_arr[idx]
+        if idx == 0:
+            label = "Now"
+        else:
+            try:
+                dt_h = datetime.fromisoformat(t_raw)
+                label = dt_h.strftime("%I %p").lstrip("0")
+            except Exception:
+                label = t_raw[-5:]
+        h_tc = round(h_temp_arr[idx]) if idx < len(h_temp_arr) and h_temp_arr[idx] is not None else round(temp_c_val)
+        h_tf = round(h_tc * 9 / 5 + 32)
+        h_wcode = h_code_arr[idx] if idx < len(h_code_arr) and h_code_arr[idx] is not None else wmo_code
+        h_desc, h_cat = WMO_MAP.get(h_wcode, (desc, cat))
+        h_pop = round(h_pop_arr[idx]) if idx < len(h_pop_arr) and h_pop_arr[idx] is not None else 0
+        h_is_day = bool(h_day_arr[idx]) if idx < len(h_day_arr) else is_day
+        hourly_list.append({
+            "label": label,
+            "temp_C": int(h_tc),
+            "temp_F": int(h_tf),
+            "condition": h_desc,
+            "weather_category": h_cat,
+            "weather_code": str(h_wcode),
+            "pop": int(h_pop),
+            "is_day": h_is_day,
+        })
+
     return {
         "configured": True,
         "city": res_city,
@@ -364,6 +508,7 @@ def fetch_open_meteo(city: str, country: str):
         "day_progress": day_progress,
         "is_day": is_day,
         "forecast_7days": forecast_list,
+        "hourly": hourly_list,
         "timestamp": time.time()
     }
 
@@ -445,11 +590,40 @@ def fetch_wttr(city: str, country: str):
                 "uv": int(w.get("uvIndex", 3)),
             })
 
+        hourly_list = []
+        raw_hours = []
+        for wd in weather_days[:2]:
+            raw_hours.extend(wd.get("hourly", []))
+        for idx, slot in enumerate(raw_hours[:8]):
+            hh = int(slot.get("time", "0")) // 100
+            if idx == 0:
+                lbl = "Now"
+            elif hh == 0:
+                lbl = "12 AM"
+            elif hh < 12:
+                lbl = f"{hh} AM"
+            elif hh == 12:
+                lbl = "12 PM"
+            else:
+                lbl = f"{hh - 12} PM"
+            s_desc = slot.get("weatherDesc", [{}])[0].get("value", desc)
+            s_cat = classify_condition(s_desc, str(slot.get("weatherCode", code)))
+            hourly_list.append({
+                "label": lbl,
+                "temp_C": int(round(float(slot.get("tempC", temp_c) or 20))),
+                "temp_F": int(round(float(slot.get("tempF", temp_f) or 68))),
+                "condition": s_desc,
+                "weather_category": s_cat,
+                "weather_code": str(slot.get("weatherCode", "113")),
+                "pop": int(slot.get("chanceofrain", "0") or 0),
+                "is_day": 6 <= hh < 18,
+            })
+
         return {
             "configured": True,
             "city": city,
             "country": country,
-            "location": location_display,
+            "location": loc_display if "loc_display" in locals() else location_display,
             "text": summary_text,
             "temp_C": temp_c,
             "temp_F": temp_f,
@@ -470,13 +644,18 @@ def fetch_wttr(city: str, country: str):
             "day_progress": day_progress,
             "is_day": is_day,
             "forecast_7days": forecast_list,
+            "hourly": hourly_list,
             "timestamp": time.time()
         }
 
 
 def make_offline_data(city: str, country: str):
     """Generate structured fallback data when network is unavailable."""
-    loc_display = f"{city}, {country}" if (city and country) else (city or country or "Offline")
+    c, co = _split_city_country(city, country)
+    configured = bool(c or co)
+    loc_display = f"{c}, {co}" if (c and co) else (c or co or "Location Not Set")
+    cond = "Offline / Cache Unavailable" if configured else "Location Not Configured"
+    text_str = f"20°C • Offline ({loc_display})" if configured else "Location Not Configured"
     days = ["Today", "Tomorrow", "Thu", "Fri", "Sat", "Sun", "Mon"]
     forecast = []
     for i, d in enumerate(days):
@@ -497,16 +676,17 @@ def make_offline_data(city: str, country: str):
         })
 
     return {
-        "configured": bool(city or country),
-        "city": city,
-        "country": country,
+        "configured": configured,
+        "offline": True,
+        "city": c,
+        "country": co,
         "location": loc_display,
-        "text": f"20°C • Offline ({loc_display})",
+        "text": text_str,
         "temp_C": "20",
         "temp_F": "68",
         "feels_like_C": "20",
         "feels_like_F": "68",
-        "condition": "Offline / Cache Unavailable",
+        "condition": cond,
         "weather_category": "cloudy",
         "weather_code": "2",
         "humidity": "50",
@@ -521,34 +701,42 @@ def make_offline_data(city: str, country: str):
         "day_progress": 0.5,
         "is_day": True,
         "forecast_7days": forecast,
+        "hourly": [],
         "timestamp": time.time()
     }
 
 
 def fetch_weather(city: str, country: str, persist_offline: bool = False):
-    """Fetch live weather data from Open-Meteo with wttr.in and same-city cache fallback."""
-    if not city and not country:
+    """Fetch live weather data from Open-Meteo with wttr.in and persistent same-city cache fallback."""
+    c, co = _split_city_country(city, country)
+    if not c and not co:
         data = make_offline_data("", "")
-        if persist_offline:
-            save_weather_cache(data)
+        data["offline"] = True
         return data
 
     try:
-        data = fetch_open_meteo(city, country)
+        data = fetch_open_meteo(c, co)
+        data["offline"] = False
         save_weather_cache(data)
         return data
     except Exception:
         try:
-            data = fetch_wttr(city, country)
+            data = fetch_wttr(c, co)
+            data["offline"] = False
             save_weather_cache(data)
             return data
         except Exception:
-            cached = get_cached_weather(max_age=86400 * 7)
-            if cached and (cached.get("city", "").strip().lower() == city.strip().lower()):
-                return cached
-            data = make_offline_data(city, country)
+            # Reuse last known real weather for this city regardless of age during offline boot
+            cached = get_cached_weather(max_age=None, city=c, country=co, allow_offline=False)
+            if cached:
+                stale_data = dict(cached)
+                stale_data["offline"] = True
+                stale_data["stale"] = True
+                return stale_data
+            data = make_offline_data(c, co)
+            data["offline"] = True
             if persist_offline:
-                save_weather_cache(data)
+                save_weather_cache(data, overwrite_with_offline=False)
             return data
 
 
@@ -560,10 +748,7 @@ def _parse_location_args(args, idx: int):
         c = args[idx + 1].strip()
         if idx + 2 < len(args) and not args[idx + 2].startswith("--"):
             co = args[idx + 2].strip()
-    if "," in c and not co:
-        parts = [p.strip() for p in c.split(",", 1)]
-        c, co = parts[0], parts[1]
-    return c, co
+    return _split_city_country(c, co)
 
 
 def main():
@@ -574,12 +759,16 @@ def main():
     if "--set-location" in sys.argv:
         idx = sys.argv.index("--set-location")
         c, co = _parse_location_args(sys.argv, idx)
+        if not c and not co:
+            print(json.dumps(make_offline_data("", "")) if as_json else "Location Not Configured")
+            return
         save_location_config(c, co)
-        data = fetch_weather(c, co, persist_offline=True)
-        resolved_city = (data.get("city") or c).strip()
-        resolved_country = (data.get("country") or co).strip()
-        if resolved_city and (resolved_city != c or (not co and resolved_country)):
-            save_location_config(resolved_city if not c else c, co or resolved_country)
+        data = fetch_weather(c, co, persist_offline=False)
+        if not _is_offline_payload(data):
+            resolved_city = (data.get("city") or c).strip()
+            resolved_country = (data.get("country") or co).strip()
+            if resolved_city and (resolved_city != c or (not co and resolved_country)):
+                save_location_config(c or resolved_city, co or resolved_country)
         print(json.dumps(data) if as_json else data.get("text", ""))
         return
 
@@ -594,11 +783,15 @@ def main():
         if idx + 1 < len(sys.argv):
             country = sys.argv[idx + 1]
 
+    city, country = _split_city_country(city, country)
+
     data = None
     if not force:
-        cached = get_cached_weather(CACHE_TTL)
-        if cached and cached.get("city") == city and cached.get("country") == country and cached.get("forecast_7days"):
+        cached = get_cached_weather(CACHE_TTL, city=city, country=country, allow_offline=False)
+        if cached and cached.get("forecast_7days"):
             data = cached
+            if not LOCAL_CACHE_FILE.exists():
+                save_weather_cache(data)
 
     if not data:
         data = fetch_weather(city, country)

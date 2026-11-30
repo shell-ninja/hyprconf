@@ -15,14 +15,15 @@ Item {
     property string lastCheckedStr: "Just now"
     property var updateInfo: ({
         "status": "idle",
-        "local": "v1.0.2",
-        "remote": "v1.0.2",
+        "local": "v1.0.3",
+        "remote": "v1.0.3",
         "has_update": false,
-        "release_name": "v1.0.2",
+        "release_name": "v1.0.3",
         "published_at": "",
         "title": "What's New in Hyprconf",
         "subtitle": "Performance enhancements, updated obsidian aesthetics, and system refinements.",
         "keybinds_notice": "",
+        "added_keybinds": [],
         "features": []
     })
     property string errorMessage: ""
@@ -57,7 +58,7 @@ Item {
         id: checkProc
         command: ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/check-update-info.py"]
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 root.isChecking = false
                 try {
@@ -84,8 +85,72 @@ Item {
         checkProc.running = true
     }
 
+    // ── System Health Doctor & Profile Snapshots State ────────────────────────
+    readonly property string backendPy: root.homeDir + "/.hyprconf/hypr/scripts/py/hypr-settings-backend.py"
+    property var healthData: ({ score: 0, passed: 0, total: 0, checks: [] })
+    property bool isHealthRunning: false
+    property var snapshotsList: []
+    property string snapshotDir: root.homeDir + "/Documents/hyprconf-snapshots"
+    property string snapshotNotice: ""
+
+    Process {
+        id: healthProc
+        command: ["python3", root.backendPy, "health-check"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.isHealthRunning = false
+                if (!text || !text.trim()) return
+                try { root.healthData = JSON.parse(text.trim()) } catch (e) {}
+            }
+        }
+        onExited: root.isHealthRunning = false
+    }
+
+    Process {
+        id: snapListProc
+        command: ["python3", root.backendPy, "snapshot-list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text || !text.trim()) return
+                try {
+                    var res = JSON.parse(text.trim())
+                    if (res.snapshots) root.snapshotsList = res.snapshots
+                    if (res.dir) root.snapshotDir = res.dir
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: snapExportProc
+        command: ["python3", root.backendPy, "snapshot-export"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text || !text.trim()) return
+                try {
+                    var res = JSON.parse(text.trim())
+                    root.snapshotNotice = "Exported " + (res.name || "snapshot") + " (" + (res.count || 0) + " configs)"
+                } catch (e) {}
+                snapListProc.running = true
+            }
+        }
+    }
+
+    Process {
+        id: snapRestoreProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.snapshotNotice = "Snapshot restored — reloading desktop..."
+                Quickshell.execDetached([root.homeDir + "/.hyprconf/hypr/scripts/sh/qs-reload.sh"])
+            }
+        }
+    }
+
     Component.onCompleted: {
         checkUpdatesNow()
+        root.isHealthRunning = true
+        healthProc.running = true
+        snapListProc.running = true
     }
 
     // ── MAIN SCROLL AREA ─────────────────────────────────────────────────────
@@ -610,35 +675,112 @@ Item {
                                     color: Theme.alpha(Theme.foreground, 0.75)
                                     wrapMode: Text.WordWrap
                                 }
+
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+                                    visible: root.updateInfo.added_keybinds && root.updateInfo.added_keybinds.length > 0
+
+                                    Repeater {
+                                        model: root.updateInfo.added_keybinds || []
+
+                                        Rectangle {
+                                            required property var modelData
+                                            height: 22
+                                            implicitWidth: updKbChipRow.implicitWidth + 12
+                                            radius: 6
+                                            color: Theme.alpha(Theme.surface, 0.70)
+                                            border.width: 1
+                                            border.color: Theme.alpha(Theme.accent, 0.30)
+
+                                            RowLayout {
+                                                id: updKbChipRow
+                                                anchors.centerIn: parent
+                                                spacing: 6
+
+                                                Text {
+                                                    text: modelData.keys || ""
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                    font.family: "JetBrains Mono, monospace"
+                                                    color: Theme.accent
+                                                }
+
+                                                Text {
+                                                    text: modelData.action || ""
+                                                    font.pixelSize: 9
+                                                    font.family: "Outfit"
+                                                    color: Theme.alpha(Theme.foreground, 0.80)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
-                            Rectangle {
-                                implicitWidth: openKbText.implicitWidth + 18
-                                height: 28
-                                radius: 7
-                                color: openKbMa.containsMouse ? Theme.alpha(Theme.accent, 0.30) : Theme.alpha(Theme.accent, 0.16)
-                                border.width: 1
-                                border.color: Theme.alpha(Theme.accent, 0.40)
+                            ColumnLayout {
+                                spacing: 6
 
-                                Text {
-                                    id: openKbText
-                                    anchors.centerIn: parent
-                                    text: "Open Keybinds"
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                    font.family: "Outfit"
-                                    color: Theme.accent
+                                Rectangle {
+                                    implicitWidth: Math.max(openKbText.implicitWidth, openWnText.implicitWidth) + 20
+                                    height: 28
+                                    radius: 7
+                                    color: openKbMa.containsMouse ? Theme.alpha(Theme.accent, 0.30) : Theme.alpha(Theme.accent, 0.16)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.40)
+
+                                    Text {
+                                        id: openKbText
+                                        anchors.centerIn: parent
+                                        text: "Open Keybinds"
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        font.family: "Outfit"
+                                        color: Theme.accent
+                                    }
+
+                                    MouseArea {
+                                        id: openKbMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (typeof window !== "undefined") {
+                                                window.activeRootNav = 0
+                                                window.activeSection = 6
+                                            }
+                                        }
+                                    }
                                 }
 
-                                MouseArea {
-                                    id: openKbMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (typeof window !== "undefined") {
-                                            window.activeRootNav = 0
-                                            window.activeSection = 6
+                                Rectangle {
+                                    implicitWidth: Math.max(openKbText.implicitWidth, openWnText.implicitWidth) + 20
+                                    height: 28
+                                    radius: 7
+                                    color: openWnMa.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.50)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.foreground, 0.14)
+
+                                    Text {
+                                        id: openWnText
+                                        anchors.centerIn: parent
+                                        text: "What's New Guide"
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        font.family: "Outfit"
+                                        color: Theme.foreground
+                                    }
+
+                                    MouseArea {
+                                        id: openWnMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Quickshell.execDetached([
+                                                root.homeDir + "/.hyprconf/hypr/scripts/sh/qs-welcome.sh",
+                                                "--whats-new"
+                                            ])
                                         }
                                     }
                                 }
@@ -912,6 +1054,264 @@ Item {
                                     "xdg-open",
                                     "https://github.com/shell-ninja/hyprconf/releases"
                                 ])
+                            }
+                        }
+                    }
+                }
+            }
+
+            // =================================================================
+            // 4. SYSTEM HEALTH & DEPENDENCY DOCTOR
+            // =================================================================
+            SettingCard {
+                title: "System Health & Dependency Doctor"
+                description: "Verify required Wayland packages, PipeWire audio, Python virtual environment, and XDG dotfile symlinks."
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.preferredHeight: 28
+                        implicitWidth: healthBadgeTxt.implicitWidth + 20
+                        radius: 8
+                        color: root.healthData.score >= 85 ? Theme.alpha("#22c55e", 0.16) : Theme.alpha("#f59e0b", 0.16)
+                        border.width: 1
+                        border.color: root.healthData.score >= 85 ? Theme.alpha("#22c55e", 0.40) : Theme.alpha("#f59e0b", 0.40)
+
+                        Text {
+                            id: healthBadgeTxt
+                            anchors.centerIn: parent
+                            text: root.isHealthRunning ? "Scanning..." : (root.healthData.passed + " / " + root.healthData.total + " Checks Passed (" + root.healthData.score + "%)")
+                            font.family: "Outfit"
+                            font.pixelSize: 11
+                            font.weight: Font.Bold
+                            color: root.healthData.score >= 85 ? "#22c55e" : "#f59e0b"
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        Layout.preferredHeight: 30
+                        implicitWidth: rescanHealthTxt.implicitWidth + 20
+                        radius: 8
+                        color: rescanHealthMa.containsMouse ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.70)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.accent, 0.38)
+                        Text {
+                            id: rescanHealthTxt
+                            anchors.centerIn: parent
+                            text: "Run Health Check"
+                            font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.accent
+                        }
+                        MouseArea {
+                            id: rescanHealthMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!healthProc.running) {
+                                    root.isHealthRunning = true
+                                    healthProc.running = true
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: root.healthData.checks || []
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: parent.width
+                        implicitHeight: chkRow.implicitHeight + 12
+                        radius: 9
+                        color: Theme.alpha(Theme.background, 0.45)
+                        border.width: 1
+                        border.color: modelData.status === "ok"
+                            ? Theme.alpha(Theme.foreground, 0.08)
+                            : (modelData.status === "warn" ? Theme.alpha("#f59e0b", 0.35) : Theme.alpha(Theme.error, 0.45))
+
+                        RowLayout {
+                            id: chkRow
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 10
+
+                            Rectangle {
+                                width: 8; height: 8; radius: 4
+                                color: modelData.status === "ok" ? "#22c55e" : (modelData.status === "warn" ? "#f59e0b" : Theme.error)
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                Text {
+                                    text: modelData.name + "  •  " + modelData.category
+                                    font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.DemiBold; color: Theme.foreground
+                                }
+                                Text {
+                                    text: modelData.detail || ""
+                                    font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 10; color: Theme.muted
+                                }
+                            }
+
+                            Rectangle {
+                                visible: modelData.status !== "ok" && modelData.fix && modelData.fix.length > 0
+                                Layout.preferredHeight: 24
+                                implicitWidth: fixBtnTxt.implicitWidth + 14
+                                radius: 6
+                                color: fixMa.containsMouse ? Theme.accent : Theme.alpha(Theme.accent, 0.16)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.40)
+                                Text {
+                                    id: fixBtnTxt
+                                    anchors.centerIn: parent
+                                    text: "Copy Fix"
+                                    font.family: "Outfit"; font.pixelSize: 10; font.bold: true
+                                    color: fixMa.containsMouse ? Theme.on_primary : Theme.accent
+                                }
+                                MouseArea {
+                                    id: fixMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        Quickshell.execDetached(["wl-copy", modelData.fix])
+                                        root.snapshotNotice = "Copied fix command: " + modelData.fix
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // =================================================================
+            // 5. DOTFILES SNAPSHOT BACKUP & RESTORE
+            // =================================================================
+            SettingCard {
+                title: "Profile Backup & Dotfiles Snapshots"
+                description: "Export or restore all user preferences (Bar, Island, Dock, Lockscreen, Displays & Keybinds) in one archive."
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 10
+
+                    Rectangle {
+                        Layout.preferredHeight: 34
+                        implicitWidth: expBtnTxt.implicitWidth + 24
+                        radius: 10
+                        color: expMa.containsMouse ? Theme.accent : Theme.alpha(Theme.accent, 0.20)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.accent, 0.45)
+                        Text {
+                            id: expBtnTxt
+                            anchors.centerIn: parent
+                            text: "Export Profile Snapshot"
+                            font.family: "Outfit"; font.pixelSize: 12; font.bold: true
+                            color: expMa.containsMouse ? Theme.on_primary : Theme.accent
+                        }
+                        MouseArea {
+                            id: expMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (!snapExportProc.running) snapExportProc.running = true
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredHeight: 34
+                        implicitWidth: openSnapTxt.implicitWidth + 20
+                        radius: 10
+                        color: openSnapMa.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.55)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.foreground, 0.14)
+                        Text {
+                            id: openSnapTxt
+                            anchors.centerIn: parent
+                            text: "Open Backups Folder"
+                            font.family: "Outfit"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.foreground
+                        }
+                        MouseArea {
+                            id: openSnapMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Quickshell.execDetached(["xdg-open", root.snapshotDir])
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Text {
+                        visible: root.snapshotNotice.length > 0
+                        text: root.snapshotNotice
+                        font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: "#22c55e"
+                    }
+                }
+
+                Text {
+                    visible: !root.snapshotsList || root.snapshotsList.length === 0
+                    text: "No profile snapshots exported yet. Click 'Export Profile Snapshot' above to create your first backup."
+                    font.family: "Outfit"; font.pixelSize: 11; color: Theme.muted
+                }
+
+                Repeater {
+                    model: root.snapshotsList || []
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: parent.width
+                        implicitHeight: snapRow.implicitHeight + 14
+                        radius: 10
+                        color: Theme.alpha(Theme.background, 0.48)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.foreground, 0.10)
+
+                        RowLayout {
+                            id: snapRow
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            spacing: 12
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                Text {
+                                    text: modelData.name
+                                    font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 11; font.bold: true; color: Theme.foreground
+                                }
+                                Text {
+                                    text: modelData.modified + "  •  " + modelData.size_kb + " KB"
+                                    font.family: "Outfit"; font.pixelSize: 10; color: Theme.muted
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredHeight: 26
+                                implicitWidth: rstTxt.implicitWidth + 16
+                                radius: 7
+                                color: rstMa.containsMouse ? Theme.alpha(Theme.accent, 0.25) : Theme.alpha(Theme.surface, 0.70)
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.40)
+                                Text {
+                                    id: rstTxt
+                                    anchors.centerIn: parent
+                                    text: "Restore"
+                                    font.family: "Outfit"; font.pixelSize: 10; font.bold: true; color: Theme.accent
+                                }
+                                MouseArea {
+                                    id: rstMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        snapRestoreProc.command = ["python3", root.backendPy, "snapshot-restore", modelData.path]
+                                        snapRestoreProc.running = true
+                                    }
+                                }
                             }
                         }
                     }

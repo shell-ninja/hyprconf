@@ -1,12 +1,56 @@
 {
-  "latest": "qs-v1.0.2",
+  "latest": "v1.0.3",
   "versions": [
     {
-      "version": "qs-v1.0.2",
+      "version": "v1.0.3",
       "badge": "LATEST RELEASE",
+      "title": "What's New in v1.0.3",
+      "subtitle": "Fastfetch Studio, dynamic Kvantum glass theming, lockscreen media controls, and smart version notices.",
+      "keybindsNotice": "Existing users: ~/.local/share/hyprconf/keybinds.lua is preserved during upgrades. Copy new v1.0.3 binds from ~/.hyprconf/hypr/configs/keybinds-updated.lua into your keybinds.lua to activate them.",
+      "addedKeybinds": [
+        { "keys": "SUPER + Y", "action": "Media Downloader Studio (Island / Modal)" },
+        { "keys": "SUPER + SHIFT + Tab", "action": "Workspace Window Overview" },
+        { "keys": "ALT + Tab", "action": "Live Visual Window Switcher" }
+      ],
+      "features": [
+        {
+          "title": "Fastfetch Studio",
+          "tag": "Settings -> Fastfetch",
+          "icon": "sliders",
+          "description": "Live interactive Fastfetch customizer with preset library, custom image crop/sizing, geometry alignment, and per-module ANSI preview directly in Settings."
+        },
+        {
+          "title": "Dynamic Kvantum Obsidian Glass",
+          "tag": "Wallpaper + Blur Sync",
+          "icon": "spark",
+          "description": "Custom Hyprconf Kvantum theme automatically re-tinted on every wallpaper or color variant change, matching Hyprland active opacity and blur strength."
+        },
+        {
+          "title": "Lockscreen Studio & Music",
+          "tag": "Interactive Canvas",
+          "icon": "clipboard",
+          "description": "Refined liquid glass password input, backdrop blur layering, lockscreen media playback controller, and expanded ninja avatar preset themes."
+        },
+        {
+          "title": "Window Switcher & Media Studio",
+          "tag": "SUPER+SHIFT+Tab • SUPER+Y",
+          "icon": "speed",
+          "description": "Live Alt+Tab window switcher and workspace overview across Island and Top Bar, plus a built-in Media Downloader and precision battery indicator."
+        }
+      ]
+    },
+    {
+      "version": "qs-v1.0.2",
+      "badge": "PREVIOUS RELEASE",
       "title": "What's New in qs-v1.0.2",
       "subtitle": "Cursor Quick Paste, tri-state desktop modes, obsidian glass blur controls, and tuned physics.",
       "keybindsNotice": "Existing users: your ~/.local/share/hyprconf/keybinds.lua is preserved across updates. Manually copy new qs-v1.0.2 binds (Super+V Quick Paste, Super+Shift+V Float, Super+Alt+M Mode Cycle, Super+Ctrl+B Bar Toggle) from ~/.hyprconf/hypr/configs/keybinds-updated.lua into your keybinds.lua to use them.",
+      "addedKeybinds": [
+        { "keys": "SUPER + V", "action": "Cursor Quick Paste Tooltip" },
+        { "keys": "SUPER + SHIFT + V", "action": "Toggle Floating Window" },
+        { "keys": "SUPER + ALT + M", "action": "Cycle Desktop Mode (Normal / Game / Class)" },
+        { "keys": "SUPER + CTRL + B", "action": "Switch Island / Top Bar" }
+      ],
       "features": [
         {
           "title": "Cursor Quick Paste (SUPER + V)",

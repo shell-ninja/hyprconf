@@ -11,13 +11,34 @@ import Quickshell.Services.Mpris
 import "."
 import "./dock_mod" as DockMod
 import "./widgets_mod" as WidgetsMod
+import "./effects_mod" as Effects
 
 ShellRoot {
     id: shellRoot
 
     DockMod.DockLayer {}
     WidgetsMod.DesktopWidgetsLayer {}
+    Effects.WindowSpotlightLayer {}
     WallpaperFx {}
+
+    // ── DYNAMIC ISLAND WORKSPACE RESERVED ZONE ──────────────────────────────
+    PanelWindow {
+        id: islandReserve
+        screen: root.screen
+        anchors {
+            top: root.activeIslandPosition !== "bottom"
+            bottom: root.activeIslandPosition === "bottom"
+            left: true
+            right: true
+        }
+        implicitWidth: 1
+        implicitHeight: 1
+        exclusiveZone: (!root.hasFullscreenWindow && !root.islandAutoHide) ? 48 : 0
+        color: "transparent"
+        mask: Region {}
+        WlrLayershell.layer: WlrLayer.Bottom
+        WlrLayershell.namespace: "island-reserve"
+    }
 
     // Lightweight one-shot package update notification check (avoids 19 MB idle Python daemon)
     Process {
@@ -42,9 +63,9 @@ ShellRoot {
 PanelWindow {
     id: root
 
-    // Dynamic layer shell window (top notch or bottom dock)
-    anchors.top: root.islandPosition === "top"
-    anchors.bottom: root.islandPosition === "bottom"
+    // Full-screen overlay layer shell window to allow perimeter rail transit
+    anchors.top: true
+    anchors.bottom: true
     anchors.left: true
     anchors.right: true
     color: "transparent"
@@ -52,8 +73,8 @@ PanelWindow {
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-island"
-    WlrLayershell.keyboardFocus: root.expanded ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusiveZone: (root.hasFullscreenWindow || root.islandAutoHide) ? 0 : 48
+    WlrLayershell.keyboardFocus: (root.expanded && (!expandedContent || expandedContent.currentView !== 11 || (expandedContent.switcherView && expandedContent.switcherView.mode === "overview"))) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusiveZone: -1
 
     screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
 
@@ -176,8 +197,12 @@ PanelWindow {
             }
         } else if (root.osdType === "system_mode" || root.osdType === "mode") {
             root.osdValue = numVal
+            var modeInt = Math.round(numVal)
+            if (typeof collapsedBar !== "undefined" && collapsedBar) {
+                collapsedBar.systemMode = modeInt
+            }
             if (expandedContent && expandedContent.homePage && expandedContent.homePage.profileBanner) {
-                expandedContent.homePage.profileBanner.systemMode = Math.round(numVal)
+                expandedContent.homePage.profileBanner.systemMode = modeInt
             }
         } else {
             root.osdValue = (numVal > 0.0 && numVal < 1.0) ? numVal : Math.max(0.0, Math.min(1.0, numVal / 100.0))
@@ -238,51 +263,244 @@ PanelWindow {
 
     // ── DYNAMIC ISLAND & VISUALIZER CONFIGURATION ───────────────────────────
     property string islandPosition: "top"
-    readonly property bool isBottom: (root.islandPosition === "bottom")
+    property string activeIslandPosition: "top"
+    readonly property bool isBottom: (root.activeIslandPosition === "bottom")
+    property bool isInitialized: false
+    property bool isTrainRunning: false
     property bool islandAutoHide: false
     property string islandStyle: "prism_blade"
+    property real islandOpacity: 0.84
+    property bool islandBlurEnabled: true
+    property real islandBlurIgnoreAlpha: 0.20
+    property string _lastAppliedBlurKey: ""
     property bool visualizerEnabled: true
     property int visualizerBarCount: 8
     property string visualizerStyle: "wave"
     property bool visualizerMoveOnHover: true
     property bool matrixStreamEnabled: false
     property bool isMinimalClockHovered: false
+    property var controlCenterConfig: null
+    property int controlCenterRevision: 0
+
+    readonly property bool isCcHeaderEnabled: {
+        var _rev = root.controlCenterRevision
+        if (!root.controlCenterConfig || !root.controlCenterConfig.sections) return true
+        for (var i = 0; i < root.controlCenterConfig.sections.length; i++) {
+            var s = root.controlCenterConfig.sections[i]
+            if (s && s.id === "header") {
+                return s.enabled !== false
+            }
+        }
+        return true
+    }
+
+    readonly property bool isCcHeaderAtTop: {
+        var _rev = root.controlCenterRevision
+        if (!root.controlCenterConfig || !root.controlCenterConfig.sections) return true
+        var list = root.controlCenterConfig.sections
+        var enabledIdx = 0
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].enabled !== false) {
+                if (list[i].id === "header") return enabledIdx === 0
+                enabledIdx++
+            }
+        }
+        return true
+    }
+
+    function syncIslandLayerBlur() {
+        var b = root.islandBlurEnabled ? "true" : "false"
+        var ia = Math.max(0.0, Math.min(0.95, root.islandBlurIgnoreAlpha)).toFixed(2)
+        var key = b + "|" + ia
+        if (key === root._lastAppliedBlurKey) return
+        root._lastAppliedBlurKey = key
+        var luaExpr = 'hl.layer_rule({ match = { namespace = "^quickshell-island$" }, blur = ' + b + ', blur_popups = ' + b + ', ignore_alpha = ' + ia + ' })'
+        Quickshell.execDetached(["hyprctl", "eval", luaExpr])
+    }
+
+    function parseHyprConfigsLua(raw) {
+        if (!raw || raw.trim().length === 0) return
+        var m = raw.match(/opacity_act\s*=\s*([0-9]+(?:\.[0-9]+)?)/)
+        if (m && m[1]) {
+            var val = parseFloat(m[1])
+            if (!isNaN(val)) root.islandOpacity = Math.max(0.05, Math.min(1.0, val))
+        }
+    }
+
+    function parseHyprDecorationLua(raw) {
+        if (!raw || raw.trim().length === 0) return
+        var mBlock = raw.match(/blur\s*=\s*\{[\s\S]*?enabled\s*=\s*(true|false)/)
+        if (mBlock && mBlock[1]) {
+            root.islandBlurEnabled = (mBlock[1] === "true")
+            root.syncIslandLayerBlur()
+        }
+    }
+
+    FileView {
+        id: hyprConfigsFileView
+        path: (Quickshell.env("HOME") || "/home") + "/.hyprconf/hypr/configs/configs.lua"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.parseHyprConfigsLua(text())
+    }
+
+    FileView {
+        id: hyprDecorationFileView
+        path: (Quickshell.env("HOME") || "/home") + "/.hyprconf/hypr/configs/decoration.lua"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.parseHyprDecorationLua(text())
+    }
+
+    function parseIslandConfigText(raw) {
+        if (!raw || raw.trim().length === 0) return
+        try {
+            var cfg = JSON.parse(raw.trim())
+            if (cfg.position) {
+                var p = cfg.position
+                if (p !== "top" && p !== "bottom") p = "top"
+                if (!root.isInitialized) {
+                    root.islandPosition = p
+                    root.activeIslandPosition = p
+                    root.isInitialized = true
+                } else if (p !== root.activeIslandPosition && !root.isTrainRunning) {
+                    root.setIslandPositionWithAnimation(p)
+                }
+            }
+            if (cfg.auto_hide !== undefined) root.islandAutoHide = cfg.auto_hide
+            if (cfg.style) {
+                var s = cfg.style
+                if (s !== "orbital" && s !== "minimal_rail" && s !== "prism_blade") s = "prism_blade"
+                root.islandStyle = s
+            }
+            if (cfg.matrix_stream !== undefined) root.matrixStreamEnabled = cfg.matrix_stream
+            if (cfg.visualizer) {
+                if (cfg.visualizer.enabled !== undefined) root.visualizerEnabled = cfg.visualizer.enabled
+                if (cfg.visualizer.bar_count !== undefined) root.visualizerBarCount = cfg.visualizer.bar_count
+                if (cfg.visualizer.style) root.visualizerStyle = cfg.visualizer.style
+                if (cfg.visualizer.move_to_bottom_on_hover !== undefined) root.visualizerMoveOnHover = cfg.visualizer.move_to_bottom_on_hover
+            }
+            if (cfg.control_center !== undefined) {
+                root.controlCenterConfig = cfg.control_center
+                root.controlCenterRevision++
+            }
+        } catch(e) {
+            console.log("[Island] Error parsing island.json:", e)
+        }
+    }
+
+    FileView {
+        id: islandConfigFileView
+        path: (Quickshell.env("HOME") || "/home") + "/.local/share/hyprconf/island.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.parseIslandConfigText(text())
+    }
 
     Process {
         id: configLoader
         command: ["python3", "-c", "import json, os; p1=os.path.expanduser('~/.local/share/hyprconf/island.json'); p2=os.path.expanduser('~/.hyprconf/quickshell/island/config.json'); p=p1 if os.path.exists(p1) else p2; print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
         running: true
         stdout: StdioCollector {
+            onStreamFinished: root.parseIslandConfigText(text)
             onTextChanged: {
-                if (!text || text.trim().length === 0) return
-                try {
-                    var cfg = JSON.parse(text.trim())
-                    if (cfg.position) root.islandPosition = cfg.position
-                    if (cfg.auto_hide !== undefined) root.islandAutoHide = cfg.auto_hide
-                    if (cfg.style) {
-                        var s = cfg.style
-                        if (s !== "orbital" && s !== "minimal_rail" && s !== "prism_blade") s = "prism_blade"
-                        root.islandStyle = s
-                    }
-                    if (cfg.matrix_stream !== undefined) root.matrixStreamEnabled = cfg.matrix_stream
-                    if (cfg.visualizer) {
-                        if (cfg.visualizer.enabled !== undefined) root.visualizerEnabled = cfg.visualizer.enabled
-                        if (cfg.visualizer.bar_count !== undefined) root.visualizerBarCount = cfg.visualizer.bar_count
-                        if (cfg.visualizer.style) root.visualizerStyle = cfg.visualizer.style
-                        if (cfg.visualizer.move_to_bottom_on_hover !== undefined) root.visualizerMoveOnHover = cfg.visualizer.move_to_bottom_on_hover
-                    }
-                } catch(e) {
-                    console.log("[Island] Error parsing config.json:", e)
-                }
+                if (text && text.trim().length > 0) root.parseIslandConfigText(text)
             }
         }
     }
 
     function reloadConfig() {
+        islandConfigFileView.reload()
+        hyprConfigsFileView.reload()
+        hyprDecorationFileView.reload()
         configLoader.running = false
         configLoader.running = true
         barModeChecker.running = false
         barModeChecker.running = true
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WATER-DROP PERIMETER TRAVEL
+    // ═════════════════════════════════════════════════════════════════════════
+    // The island becomes a gel drop for the trip around the screen edge,
+    // driven by IslandTravel with explicit NumberAnimations:
+    //   docked pill ─► stretch to the corner ─► squeeze into a ball
+    //   ─► bounce off the departure corner ─► stretch into a hanging drip
+    //   ─► free fall down the bezel ─► impact, hop and second squash on the
+    //      arrival surface ─► hold ─► glide home ─► jelly wobble into the pill
+    //   (a velocity-driven ghost trail smears the body while it moves)
+    // The controller owns body geometry so shapeContainer's resting bindings
+    // are never overwritten by an animation.
+    IslandTravel {
+        id: travel
+    }
+
+    Connections {
+        target: travel
+
+        // The droplet has reformed on the exact resting geometry, so the new
+        // docked position can be committed before the content fades back in.
+        function onSettled(destinationBottom) {
+            root.activeIslandPosition = destinationBottom ? "bottom" : "top"
+            root.islandPosition = root.activeIslandPosition
+        }
+
+        function onFinished(destinationBottom) {
+            root.isTrainRunning = false
+        }
+    }
+
+    function setIslandPositionWithAnimation(newPos) {
+        if (!newPos || (newPos !== "top" && newPos !== "bottom")) return
+        if (newPos === root.activeIslandPosition && !root.isTrainRunning) {
+            root.islandPosition = newPos
+            return
+        }
+
+        if (!root.isInitialized) {
+            root.islandPosition = newPos
+            root.activeIslandPosition = newPos
+            root.isInitialized = true
+            return
+        }
+
+        if (root.expanded) {
+            root.closeIsland()
+        }
+
+        if (newPos === "bottom") {
+            startTrainToBottom()
+        } else {
+            startTrainToTop()
+        }
+    }
+
+    function startTrainToBottom() {
+        beginWaterDropTravel(true)
+    }
+
+    function startTrainToTop() {
+        beginWaterDropTravel(false)
+    }
+
+    // Seeds the travel controller with the current resting geometry and hands
+    // the body over to it for the duration of the trip.
+    function beginWaterDropTravel(destinationBottom) {
+        if (root.isTrainRunning) travel.stop()
+
+        travel.screenW = root.width > 0 ? root.width : 1920
+        travel.screenH = root.height > 0 ? root.height : 1080
+        travel.margin = root.topMargin
+        travel.baseWidth = root.activeCollapsedWidth
+        travel.baseHeight = root.activeCollapsedHeight
+        travel.restRadius = Math.min(root.activeCollapsedWidth, root.activeCollapsedHeight) / 2
+
+        root.isTrainRunning = true
+        if (!travel.start(destinationBottom)) {
+            root.activeIslandPosition = destinationBottom ? "bottom" : "top"
+            root.islandPosition = root.activeIslandPosition
+            root.isTrainRunning = false
+        }
     }
 
     Process {
@@ -380,12 +598,12 @@ PanelWindow {
     property bool screenshotTimerSound: true
 
     readonly property real defaultExpandedWidth: 480
-    readonly property real wallpaperExpandedWidth: 920
+    readonly property real wallpaperExpandedWidth: 960
     readonly property real screenshotExpandedWidth: 620
     readonly property real polkitExpandedWidth: 520
     readonly property real clipboardExpandedWidth: 780
     readonly property real defaultExpandedHeight: 560
-    readonly property real wallpaperExpandedHeight: 380
+    readonly property real wallpaperExpandedHeight: 395
     readonly property real screenshotExpandedHeight: 380
     readonly property real polkitExpandedHeight: 370
     readonly property real clipboardExpandedHeight: 520
@@ -403,6 +621,8 @@ PanelWindow {
         if (v === 7) return clipboardExpandedWidth
         if (v === 8) return (expandedContent && expandedContent.emojiView ? expandedContent.emojiView.preferredWidth : 620)
         if (v === 9) return (expandedContent && expandedContent.keybindsView ? expandedContent.keybindsView.preferredWidth : 780)
+        if (v === 10) return (expandedContent && expandedContent.mediaView ? expandedContent.mediaView.preferredWidth : 620)
+        if (v === 11) return (expandedContent && expandedContent.switcherView ? expandedContent.switcherView.preferredWidth : 740)
         return defaultExpandedWidth
     }
     readonly property real activeExpandedHeight: {
@@ -415,6 +635,13 @@ PanelWindow {
         if (v === 7) return clipboardExpandedHeight
         if (v === 8) return (expandedContent && expandedContent.emojiView ? expandedContent.emojiView.preferredHeight : 460)
         if (v === 9) return (expandedContent && expandedContent.keybindsView ? expandedContent.keybindsView.preferredHeight : 520)
+        if (v === 10) return (expandedContent && expandedContent.mediaView ? expandedContent.mediaView.preferredHeight : 460)
+        if (v === 11) return (expandedContent && expandedContent.switcherView ? expandedContent.switcherView.preferredHeight : 280)
+        if (v === 0 && expandedContent && expandedContent.implicitHeight > 0) {
+            var padTop = ((expandedContent.dashboardPage === 1 && (!root.isCcHeaderEnabled || !root.isCcHeaderAtTop)) ? 14 : 48)
+            var targetH = expandedContent.implicitHeight + padTop + 16
+            return Math.max(240, Math.min(840, targetH))
+        }
         return defaultExpandedHeight
     }
 
@@ -434,6 +661,8 @@ PanelWindow {
             notifPopupTimer.stop()
             root.hasNotificationPopup = false
             root.currentPopupNotification = null
+            osdTimer.stop()
+            root.hasOsdPopup = false
         }
     }
 
@@ -820,6 +1049,116 @@ PanelWindow {
             openKeybinds()
         }
     }
+
+    Timer {
+        id: focusMediaTimer
+        interval: 80
+        repeat: false
+        onTriggered: {
+            if (expandedContent && expandedContent.mediaView && typeof expandedContent.mediaView.focusInput === "function") {
+                expandedContent.mediaView.focusInput()
+            }
+        }
+    }
+
+    function openMediaDownloader() {
+        if (root.expanded && expandedContent && expandedContent.currentView === 10) {
+            closeMediaDownloader()
+            return
+        }
+        root.isClosingWallpaper = false
+        hoverIntentTimer.stop()
+        closeTimer.stop()
+        if (expandedContent) {
+            expandedContent.currentView = 10
+            if (expandedContent.mediaView && typeof expandedContent.mediaView.focusInput === "function") {
+                expandedContent.mediaView.focusInput()
+            }
+        }
+        root.expanded = true
+        focusMediaTimer.restart()
+    }
+
+    function closeMediaDownloader() {
+        hoverIntentTimer.stop()
+        closeTimer.stop()
+        root.closingView = 10
+        root.isClosingWallpaper = true
+        root.expanded = false
+        if (expandedContent) expandedContent.currentView = 0
+    }
+
+    function toggleMediaDownloader() {
+        if (root.expanded && expandedContent && expandedContent.currentView === 10) {
+            closeMediaDownloader()
+        } else {
+            openMediaDownloader()
+        }
+    }
+
+    function openSwitcher(modeName, advanceOne) {
+        var targetMode = modeName || "alttab"
+        root.isClosingWallpaper = false
+        hoverIntentTimer.stop()
+        closeTimer.stop()
+        root.ipcKeepExpanded = true
+        if (expandedContent) {
+            expandedContent.pendingSwitcherMode = targetMode
+            expandedContent.pendingSwitcherAdvance = !!advanceOne
+            if (expandedContent.currentView === 11 && expandedContent.switcherView) {
+                expandedContent.switcherView.openMode(targetMode, !!advanceOne)
+            } else {
+                expandedContent.currentView = 11
+            }
+        }
+        root.expanded = true
+    }
+
+    function nextSwitcher() {
+        if (!root.expanded || !expandedContent || expandedContent.currentView !== 11) {
+            openSwitcher("alttab", true)
+            return
+        }
+        if (expandedContent.switcherView && typeof expandedContent.switcherView.stepNext === "function") {
+            expandedContent.switcherView.stepNext()
+        }
+    }
+
+    function prevSwitcher() {
+        if (!root.expanded || !expandedContent || expandedContent.currentView !== 11) {
+            openSwitcher("alttab", false)
+            return
+        }
+        if (expandedContent.switcherView && typeof expandedContent.switcherView.stepPrev === "function") {
+            expandedContent.switcherView.stepPrev()
+        }
+    }
+
+    function commitSwitcherAltTab() {
+        if (!root.expanded || !expandedContent || expandedContent.currentView !== 11) return
+        if (expandedContent.switcherView && expandedContent.switcherView.mode === "alttab") {
+            expandedContent.switcherView.commitSelection()
+        }
+    }
+
+    function closeSwitcher() {
+        hoverIntentTimer.stop()
+        closeTimer.stop()
+        root.ipcKeepExpanded = false
+        root.closingView = 11
+        root.isClosingWallpaper = true
+        root.expanded = false
+        if (expandedContent) expandedContent.currentView = 0
+    }
+
+    function toggleSwitcherOverview() {
+        if (root.expanded && expandedContent && expandedContent.currentView === 11 && expandedContent.switcherView && expandedContent.switcherView.mode === "overview") {
+            closeSwitcher()
+        } else {
+            openSwitcher("overview", false)
+        }
+    }
+
     function closeIsland() {
         hoverIntentTimer.stop()
         closeTimer.stop()
@@ -845,6 +1184,10 @@ PanelWindow {
                 root.closeEmoji()
             } else if (expandedContent.currentView === 9) {
                 root.closeKeybinds()
+            } else if (expandedContent.currentView === 10) {
+                root.closeMediaDownloader()
+            } else if (expandedContent.currentView === 11) {
+                root.closeSwitcher()
             } else {
                 root.closingView = expandedContent.currentView
                 root.isClosingWallpaper = true
@@ -932,6 +1275,74 @@ PanelWindow {
                 expandedContent.homePage.closeWifiDialog()
             }
         }
+        function openEthernet() {
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
+            root.expanded = true
+            if (expandedContent) {
+                expandedContent.currentView = 0
+                expandedContent.dashboardPage = 1
+                if (expandedContent.homePage) {
+                    expandedContent.homePage.openEthernetDialog()
+                }
+            }
+        }
+        function closeEthernet() {
+            if (expandedContent && expandedContent.homePage) {
+                expandedContent.homePage.closeEthernetDialog()
+            }
+        }
+        function openBluetooth() {
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
+            root.expanded = true
+            if (expandedContent) {
+                expandedContent.currentView = 0
+                expandedContent.dashboardPage = 1
+                if (expandedContent.homePage) {
+                    expandedContent.homePage.openBluetoothDialog()
+                }
+            }
+        }
+        function closeBluetooth() {
+            if (expandedContent && expandedContent.homePage) {
+                expandedContent.homePage.closeBluetoothDialog()
+            }
+        }
+        function openNightLight() {
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
+            root.expanded = true
+            if (expandedContent) {
+                expandedContent.currentView = 0
+                expandedContent.dashboardPage = 1
+                if (expandedContent.homePage) {
+                    expandedContent.homePage.openNightLightDialog()
+                }
+            }
+        }
+        function closeNightLight() {
+            if (expandedContent && expandedContent.homePage) {
+                expandedContent.homePage.closeNightLightDialog()
+            }
+        }
+        function openCaffeine() {
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
+            root.expanded = true
+            if (expandedContent) {
+                expandedContent.currentView = 0
+                expandedContent.dashboardPage = 1
+                if (expandedContent.homePage) {
+                    expandedContent.homePage.openCaffeineDialog()
+                }
+            }
+        }
+        function closeCaffeine() {
+            if (expandedContent && expandedContent.homePage) {
+                expandedContent.homePage.closeCaffeineDialog()
+            }
+        }
         function collapse() {
             root.closeIsland()
         }
@@ -939,22 +1350,26 @@ PanelWindow {
             root.closeIsland()
         }
         function power() {
-            root.expanded = true
-            if (expandedContent) expandedContent.currentView = 1
-            shapeContainer.forceActiveFocus()
+            openPower()
         }
         function openPower() {
-            root.expanded = true
+            root.isClosingWallpaper = false
+            root.closingView = 0
+            hoverIntentTimer.stop()
+            closeTimer.stop()
+            root.ipcKeepExpanded = true
             if (expandedContent) expandedContent.currentView = 1
+            root.expanded = true
             shapeContainer.forceActiveFocus()
         }
         function togglePower() {
             if (root.expanded && expandedContent && expandedContent.currentView === 1) {
+                hoverIntentTimer.stop()
+                closeTimer.stop()
+                root.ipcKeepExpanded = false
                 root.expanded = false
             } else {
-                root.expanded = true
-                if (expandedContent) expandedContent.currentView = 1
-                shapeContainer.forceActiveFocus()
+                openPower()
             }
         }
         function toggleDnd() {
@@ -1051,6 +1466,30 @@ PanelWindow {
         function toggleKeybinds() {
             root.toggleKeybinds()
         }
+        function openMediaDownloader() {
+            root.openMediaDownloader()
+        }
+        function closeMediaDownloader() {
+            root.closeMediaDownloader()
+        }
+        function toggleMediaDownloader() {
+            root.toggleMediaDownloader()
+        }
+        function nextSwitcher() {
+            root.nextSwitcher()
+        }
+        function prevSwitcher() {
+            root.prevSwitcher()
+        }
+        function commitSwitcherAltTab() {
+            root.commitSwitcherAltTab()
+        }
+        function closeSwitcher() {
+            root.closeSwitcher()
+        }
+        function toggleSwitcherOverview() {
+            root.toggleSwitcherOverview()
+        }
         function setAudioPlaying(val: bool) {
             root.isSinkPlaying = val
         }
@@ -1122,6 +1561,24 @@ PanelWindow {
         }
         function reloadConfig() {
             root.reloadConfig()
+        }
+        function setControlCenter(jsonStr: string) {
+            if (jsonStr && jsonStr.length > 0) {
+                try {
+                    var data = JSON.parse(jsonStr)
+                    root.controlCenterConfig = data
+                    root.controlCenterRevision++
+                } catch(e) {
+                    console.log("[Island IPC] Error in setControlCenter:", e)
+                }
+            }
+        }
+        function setPosition(pos: string) {
+            root.setIslandPositionWithAnimation(pos)
+        }
+        function togglePosition() {
+            var target = (root.activeIslandPosition === "top") ? "bottom" : "top"
+            root.setIslandPositionWithAnimation(target)
         }
         function syncAudio(vol: string, muted: string) {
             if (collapsedBar) {
@@ -1477,7 +1934,7 @@ PanelWindow {
     property string netUpString: "0B"
 
     readonly property bool hasBattery: Boolean(collapsedBar && collapsedBar.hasBattery)
-    readonly property int batteryPct: collapsedBar ? collapsedBar.batteryPct : -1
+    readonly property real batteryPct: collapsedBar ? collapsedBar.batteryPct : -1
     readonly property string batteryStatus: collapsedBar ? collapsedBar.batteryStatus : "Discharging"
     readonly property bool isScreenRecording: Boolean(collapsedBar && collapsedBar.isScreenRecording)
     readonly property bool isMicActive: Boolean(collapsedBar && collapsedBar.isMicActive)
@@ -1551,7 +2008,7 @@ PanelWindow {
     Item {
         id: edgeSensor
         anchors.horizontalCenter: parent.horizontalCenter
-        y: (root.islandPosition === "bottom") ? (parent.height - height) : 0
+        y: (root.activeIslandPosition === "bottom") ? (parent.height - height) : 0
         width: Math.max(root.activeCollapsedWidth, 320)
         height: 12
         visible: root.islandAutoHide && !root.expanded && !root.hasFullscreenWindow
@@ -1566,19 +2023,36 @@ PanelWindow {
     // ── FLOATING ISLAND & DASHBOARD CONTAINER ────────────────────────────────
     Item {
         id: shapeContainer
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: (root.islandPosition === "bottom")
-           ? (parent.height - height - root.topMargin)
-           : root.topMargin
-        width: root.activeCollapsedWidth + (root.activeExpandedWidth - root.activeCollapsedWidth) * root.animProgress
-        height: root.activeCollapsedHeight + (root.activeExpandedHeight - root.activeCollapsedHeight) * root.animProgress
+        x: root.isTrainRunning
+           ? travel.bodyX
+           : Math.round((parent.width - width) / 2)
+        y: root.isTrainRunning
+           ? travel.bodyY
+           : (root.activeIslandPosition === "bottom" ? (parent.height - height - root.topMargin) : root.topMargin)
+        width: root.isTrainRunning
+                ? travel.bodyWidth
+                : (root.activeCollapsedWidth + (root.activeExpandedWidth - root.activeCollapsedWidth) * root.animProgress)
+        height: root.isTrainRunning
+                 ? travel.bodyHeight
+                 : (root.activeCollapsedHeight + (root.activeExpandedHeight - root.activeCollapsedHeight) * root.animProgress)
+
+        Behavior on height {
+            enabled: root.expanded && root.animProgress >= 0.99
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        }
+        Behavior on width {
+            enabled: root.expanded && root.animProgress >= 0.99
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        }
+        rotation: 0
+        transformOrigin: Item.Center
         clip: root.expanded ? ((expandedContent && (expandedContent.currentView >= 2)) ? false : true) : false
         focus: true
         visible: (!root.hasFullscreenWindow || root.expanded)
         opacity: root.isAutoHidden ? 0.12 : 1.0
 
         transform: Translate {
-            y: root.isAutoHidden ? (root.islandPosition === "top" ? -28 : 28) : 0
+            y: root.isAutoHidden ? (root.activeIslandPosition === "top" ? -28 : 28) : 0
             Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
         }
 
@@ -1614,16 +2088,21 @@ PanelWindow {
             }
         }
 
-
         // Obsidian floating silhouette (shown for collapsed bar and home/power views)
         IslandShape {
             id: backgroundShape
             anchors.fill: parent
+            fillColor: Theme.alpha(Theme.background, root.islandOpacity)
             islandStyle: root.islandStyle
             isBottom: root.isBottom
             animProgress: root.animProgress
             totalWidth: parent.width
             animatedHeight: parent.height
+            travelling: root.isTrainRunning
+            travelRadius: travel.bodyRadius
+            trailX: root.isTrainRunning ? travel.trailX : 0
+            trailY: root.isTrainRunning ? travel.trailY : 0
+            trailStrength: root.isTrainRunning ? travel.trailStrength : 0
             cornerRadius: {
                 if (root.animProgress > 0.001) {
                     var collapsedR = (root.islandStyle === "orbital" || root.islandStyle === "minimal_rail") ? 17 : 11
@@ -1635,6 +2114,7 @@ PanelWindow {
                 return 11
             }
             visible: {
+                if (root.isTrainRunning) return true
                 if (!expandedContent || (expandedContent.currentView < 2)) {
                     if (root.expanded || root.animProgress > 0.001 || root.hasNotificationPopup || root.isScreenshotTimerActive || root.hasOsdPopup) return true
                 }
@@ -1647,6 +2127,7 @@ PanelWindow {
             id: collapsedBar
             z: 10
             anchors.fill: parent
+            surfaceOpacity: root.islandOpacity
             islandStyle: root.islandStyle
             matrixStreamEnabled: root.matrixStreamEnabled
             isBottom: root.isBottom
@@ -1676,7 +2157,9 @@ PanelWindow {
             visualizerStyle: root.visualizerStyle
             visualizerBarCount: root.visualizerBarCount
             animProgress: root.animProgress
-            opacity: Math.max(0.0, 1.0 - root.animProgress * 3.5)
+            opacity: root.isTrainRunning
+                     ? travel.contentOpacity
+                     : Math.max(0.0, 1.0 - root.animProgress * 3.5)
             visible: opacity > 0.001 && !root.expanded
             onClockClicked: {
                 root.expanded = !root.expanded
@@ -1705,14 +2188,22 @@ PanelWindow {
                 }
             }
             onNotificationClicked: {
-                // Clicking the notification body just dismisses the popup —
-                // it must NOT expand the island home page.
-                notifPopupTimer.stop()
-                if (root.currentPopupNotification && root.currentPopupNotification.id !== undefined) {
-                    root.dismissNotification(root.currentPopupNotification.id)
+                if (root.hasNotificationPopup) {
+                    // Clicking the active notification popup banner dismisses it without expanding
+                    notifPopupTimer.stop()
+                    if (root.currentPopupNotification && root.currentPopupNotification.id !== undefined) {
+                        root.dismissNotification(root.currentPopupNotification.id)
+                    }
+                    root.hasNotificationPopup = false
+                    root.currentPopupNotification = null
+                } else {
+                    // Clicking the collapsed bell icon opens the Control Center notifications panel
+                    if (expandedContent) {
+                        expandedContent.currentView = 0
+                        expandedContent.dashboardPage = 1
+                    }
+                    root.expanded = true
                 }
-                root.hasNotificationPopup = false
-                root.currentPopupNotification = null
             }
             onDismissNotificationClicked: {
                 notifPopupTimer.stop()
@@ -1759,7 +2250,7 @@ PanelWindow {
             anchors.rightMargin: 18
             height: 26
             opacity: root.expanded ? (root.animProgress >= 0.70 ? Math.min(1.0, (root.animProgress - 0.70) / 0.30) : 0.0) : 0.0
-            visible: (!expandedContent || (expandedContent.currentView < 2)) && opacity > 0.001
+            visible: (!expandedContent || (expandedContent.currentView < 2)) && opacity > 0.001 && ((expandedContent && expandedContent.dashboardPage === 1) ? (root.isCcHeaderEnabled && root.isCcHeaderAtTop) : true)
             transform: Translate {
                 y: (1.0 - root.animProgress) * -4
             }
@@ -1872,6 +2363,9 @@ PanelWindow {
         // ── EXPANDED DASHBOARD VIEW (WITH LAZY STAGGERED ENTRANCE) ───────────
         DashboardView {
             id: expandedContent
+            surfaceOpacity: root.islandOpacity
+            controlCenterConfig: root.controlCenterConfig
+            controlCenterRevision: root.controlCenterRevision
             wallpaperTimestamp: root.wallpaperTimestamp
             systemBrightness: root.systemBrightness
             systemVolume: root.systemVolume
@@ -1881,7 +2375,9 @@ PanelWindow {
             visualizerStyle: root.visualizerStyle
             visualizerBarCount: root.visualizerBarCount
             anchors.top: parent.top
-            anchors.topMargin: (expandedContent && (expandedContent.currentView >= 2)) ? 0 : 48
+            anchors.topMargin: (expandedContent && (expandedContent.currentView >= 2))
+                ? 0
+                : ((expandedContent && expandedContent.dashboardPage === 1 && (!root.isCcHeaderEnabled || !root.isCcHeaderAtTop)) ? 14 : 48)
             anchors.left: parent.left
             anchors.leftMargin: (expandedContent && (expandedContent.currentView >= 2)) ? 0 : 18
             anchors.right: parent.right
@@ -1970,7 +2466,8 @@ PanelWindow {
 
     // Precise Wayland input mask: clicks outside the visible shape pass directly through to desktop
     mask: Region {
-        item: shapeContainer
+        Region { item: shapeContainer }
+        Region { item: edgeSensor.visible ? edgeSensor : null }
     }
 }
 }

@@ -46,6 +46,8 @@ Item {
     signal itemRightClicked(Item visualItem)
     signal hoverStateChanged(bool hovered)
     signal reorderPinned(int fromIndex, int toIndex)
+    signal requestTooltip(var itemData, Item visualItem, int winCount)
+    signal hideTooltip()
 
     onIsHoveredChanged: {
         dockItemRoot.hoverStateChanged(isHovered)
@@ -140,17 +142,20 @@ Item {
         Image {
             id: appImg
             anchors.fill: parent
-            source: itemData && itemData.icon_path ? itemData.icon_path : defaultSvg
+            source: (itemData && itemData.icon_path) ? itemData.icon_path : ""
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: true
             asynchronous: true
+            visible: status === Image.Ready
+        }
 
-            onStatusChanged: {
-                if (status === Image.Error) {
-                    source = defaultSvg
-                }
-            }
+        Image {
+            anchors.fill: parent
+            source: dockItemRoot.defaultSvg
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            visible: appImg.status !== Image.Ready
         }
     }
 
@@ -205,152 +210,6 @@ Item {
         }
     }
 
-    // ── CONTEXTUAL HOVER PEEK TOOLTIP (APP + OPEN WINDOWS BADGE) ────────────
-    Rectangle {
-        id: tooltipPill
-        visible: showTooltips && dockItemRoot.isHovered && !dockItemRoot.isDragging && itemData && itemData.name
-        z: 9999
-
-        readonly property var peekWindows: (itemData && itemData.windows) ? itemData.windows.slice(0, 3) : []
-        readonly property int extraCount: (itemData && itemData.windows && itemData.windows.length > 3) ? (itemData.windows.length - 3) : 0
-
-        width: Math.max(tooltipHeaderRow.implicitWidth, peekCol.implicitWidth) + 22
-        height: peekMainCol.implicitHeight + 14
-        radius: 12
-        clip: true
-        color: Theme.glassElevated
-        border.width: 1
-        border.color: Theme.alpha(Theme.foreground, 0.14)
-
-        // Specular top rim on floating tooltip pill
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.50; color: Theme.alpha(Theme.foreground, 0.22) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        // Accurate Positioning relative to dock orientation
-        x: {
-            if (dockPosition === "left") return parent.width + 14
-            if (dockPosition === "right") return -width - 14
-            return (parent.width - width) / 2
-        }
-        y: {
-            if (dockPosition === "bottom") return -height - 14
-            if (dockPosition === "top") return parent.height + 14
-            return (parent.height - height) / 2
-        }
-
-        opacity: dockItemRoot.isHovered && !dockItemRoot.isDragging ? 1.0 : 0.0
-        scale: dockItemRoot.isHovered && !dockItemRoot.isDragging ? 1.0 : 0.85
-
-        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
-
-        Column {
-            id: peekMainCol
-            anchors.centerIn: parent
-            spacing: 5
-
-            // App Name + Running Window Count Badge
-            Row {
-                id: tooltipHeaderRow
-                spacing: 6
-
-                Text {
-                    id: tooltipText
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: itemData ? (itemData.name || "") : ""
-                    color: Theme.foreground
-                    font.family: "Outfit"
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-
-                Rectangle {
-                    visible: dockItemRoot.windowCount > 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: winBadgeTxt.implicitWidth + 10
-                    height: 15
-                    radius: 7.5
-                    color: Theme.alpha(Theme.primary, 0.22)
-                    border.width: 1
-                    border.color: Theme.alpha(Theme.primary, 0.45)
-
-                    Text {
-                        id: winBadgeTxt
-                        anchors.centerIn: parent
-                        text: dockItemRoot.windowCount + (dockItemRoot.windowCount === 1 ? " win" : " wins")
-                        font.family: "Outfit"
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        color: Theme.primary
-                    }
-                }
-            }
-
-            // Up to 3 Running Windows Preview
-            Column {
-                id: peekCol
-                visible: tooltipPill.peekWindows.length > 0
-                spacing: 3
-
-                Repeater {
-                    model: tooltipPill.peekWindows
-                    delegate: Row {
-                        required property var modelData
-                        spacing: 5
-
-                        Rectangle {
-                            width: 5
-                            height: 5
-                            radius: 2.5
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: (modelData && modelData.activated) ? Theme.primary : Theme.alpha(Theme.foreground, 0.38)
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: (modelData && modelData.title) ? modelData.title : (itemData ? itemData.name : "")
-                            font.family: "Outfit"
-                            font.pixelSize: 10
-                            color: (modelData && modelData.activated) ? Theme.foreground : Theme.alpha(Theme.foreground, 0.72)
-                            elide: Text.ElideRight
-                            width: Math.min(160, implicitWidth)
-                        }
-
-                        Text {
-                            visible: modelData && modelData.workspace && modelData.workspace > 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData ? ("WS" + modelData.workspace) : ""
-                            font.family: "Outfit"
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                            color: Theme.tertiary
-                        }
-                    }
-                }
-
-                Text {
-                    visible: tooltipPill.extraCount > 0
-                    text: "+" + tooltipPill.extraCount + " more open"
-                    font.family: "Outfit"
-                    font.pixelSize: 9
-                    color: Theme.alpha(Theme.foreground, 0.55)
-                }
-            }
-        }
-    }
-
     // ── INTERACTION MOUSE AREA WITH DRAG TO PLACE SUPPORT ───────────────────
     MouseArea {
         id: itemMouse
@@ -364,7 +223,16 @@ Item {
         property bool dragActive: false
         property bool wasDragged: false
 
+        onContainsMouseChanged: {
+            if (containsMouse && showTooltips && !dockItemRoot.isDragging && dockItemRoot.itemData && dockItemRoot.itemData.name) {
+                dockItemRoot.requestTooltip(dockItemRoot.itemData, dockItemRoot, dockItemRoot.windowCount)
+            } else {
+                dockItemRoot.hideTooltip()
+            }
+        }
+
         onPressed: (mouse) => {
+            dockItemRoot.hideTooltip()
             wasDragged = false
             dragActive = false
             if (mouse.button === Qt.LeftButton && dockItemRoot.isPinned) {
@@ -381,6 +249,7 @@ Item {
                     dragActive = true
                     wasDragged = true
                     dockItemRoot.isDragging = true
+                    dockItemRoot.hideTooltip()
                 }
                 if (dragActive) {
                     dockItemRoot.dragDelta = delta
@@ -406,6 +275,7 @@ Item {
         }
 
         onClicked: (mouse) => {
+            dockItemRoot.hideTooltip()
             if (mouse.button === Qt.RightButton) {
                 dockItemRoot.itemRightClicked(dockItemRoot)
             } else if (!wasDragged) {

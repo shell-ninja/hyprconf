@@ -14,14 +14,16 @@ Item {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
     }
 
-    readonly property string soundSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>')
+    readonly property string soundSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.activeTab === 0 ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>')
     readonly property string islandSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="6" rx="3"/><line x1="8" y1="16" x2="8" y2="18"/><line x1="12" y1="15" x2="12" y2="19"/><line x1="16" y1="16" x2="16" y2="18"/></svg>')
     readonly property string eyeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>')
     readonly property string saveSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.on_primary + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>')
     readonly property string playSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + Theme.accent + '" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>')
     readonly property string pauseSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + Theme.accent + '" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>')
+    readonly property string layoutTabSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.activeTab === 1 ? Theme.accent : Theme.alpha(Theme.foreground, 0.65)) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>')
 
     // ── Local Configuration State ───────────────────────────────────────────
+    property int activeTab: (Quickshell.env("QS_ISLAND_TAB") === "control_center" || Quickshell.env("QS_SETTINGS_ISLAND_TAB") === "control_center") ? 1 : 0 // 0: Visualizer & Dynamics, 1: Control Center Studio
     property string islandPosition: "top"
     property bool islandAutoHide: false
     property string islandStyle: "prism_blade" // "prism_blade", "orbital", "minimal_rail"
@@ -30,8 +32,23 @@ Item {
     property int visualizerBarCount: 8
     property string visualizerStyle: "wave"
     property bool visualizerMoveOnHover: true
+    property bool showWeatherPage: true
+    property bool showStatusPage: true
+    property bool swapSidePages: false
+    property bool pillWorkspaces: true
+    property bool pillClock: true
+    property bool pillBattery: true
+    property bool pillVolume: true
+    property bool pillNotifications: true
 
-    property bool isDirty: false
+    property bool localIslandDirty: false
+    readonly property bool isDirty: localIslandDirty || (Boolean(ccSection) && ccSection.isDirty)
+
+    onIsDirtyChanged: {
+        if (typeof window !== "undefined" && window && window.activeRootNav === 1) {
+            window.isDirty = root.isDirty
+        }
+    }
     property bool isSimulating: true
     property var simulatedFrequencies: [0.35, 0.65, 0.90, 0.72, 0.45, 0.85, 0.60, 0.30, 0.40, 0.75, 0.88, 0.62, 0.50, 0.78, 0.64, 0.28]
 
@@ -41,7 +58,7 @@ Item {
         id: simTimer
         interval: 40
         repeat: true
-        running: root.isSimulating
+        running: root.isSimulating && root.visible && (typeof window === "undefined" || !window || window.activeRootNav === 1)
         onTriggered: {
             root.simPhase += 0.12
             var arr = []
@@ -64,7 +81,7 @@ Item {
         command: ["python3", "-c", "import json, os; p1=os.path.expanduser('~/.local/share/hyprconf/island.json'); p2=os.path.expanduser('~/.hyprconf/quickshell/island/config.json'); p=p1 if os.path.exists(p1) else p2; print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var data = JSON.parse(text.trim())
@@ -81,6 +98,18 @@ Item {
                         if (data.visualizer.bar_count !== undefined) root.visualizerBarCount = data.visualizer.bar_count
                         if (data.visualizer.style) root.visualizerStyle = data.visualizer.style
                         if (data.visualizer.move_to_bottom_on_hover !== undefined) root.visualizerMoveOnHover = data.visualizer.move_to_bottom_on_hover
+                    }
+                    if (data.pages) {
+                        if (data.pages.weather_enabled !== undefined) root.showWeatherPage = Boolean(data.pages.weather_enabled)
+                        if (data.pages.status_enabled !== undefined) root.showStatusPage = Boolean(data.pages.status_enabled)
+                        if (data.pages.swap_sides !== undefined) root.swapSidePages = Boolean(data.pages.swap_sides)
+                    }
+                    if (data.collapsed_pills) {
+                        if (data.collapsed_pills.workspaces !== undefined) root.pillWorkspaces = Boolean(data.collapsed_pills.workspaces)
+                        if (data.collapsed_pills.clock !== undefined) root.pillClock = Boolean(data.collapsed_pills.clock)
+                        if (data.collapsed_pills.battery !== undefined) root.pillBattery = Boolean(data.collapsed_pills.battery)
+                        if (data.collapsed_pills.volume !== undefined) root.pillVolume = Boolean(data.collapsed_pills.volume)
+                        if (data.collapsed_pills.notifications !== undefined) root.pillNotifications = Boolean(data.collapsed_pills.notifications)
                     }
                     root.isInitialized = true
                 } catch(e) {
@@ -116,8 +145,12 @@ Item {
         command: ["qs", "ipc", "-c", "island", "call", "island", "reloadConfig"]
     }
 
+    Process {
+        id: islandPosProc
+    }
+
     function saveSettings() {
-        var payload = {
+        var dynPayload = {
             "position": root.islandPosition,
             "auto_hide": root.islandAutoHide,
             "style": root.islandStyle,
@@ -127,32 +160,186 @@ Item {
                 "bar_count": root.visualizerBarCount,
                 "style": root.visualizerStyle,
                 "move_to_bottom_on_hover": root.visualizerMoveOnHover
+            },
+            "pages": {
+                "weather_enabled": root.showWeatherPage,
+                "status_enabled": root.showStatusPage,
+                "swap_sides": root.swapSidePages
+            },
+            "collapsed_pills": {
+                "workspaces": root.pillWorkspaces,
+                "clock": root.pillClock,
+                "battery": root.pillBattery,
+                "volume": root.pillVolume,
+                "notifications": root.pillNotifications
             }
         }
-        var jsonStr = JSON.stringify(payload, null, 2)
-        var pyScript = "import json, os\nfor p in [os.path.expanduser('~/.local/share/hyprconf/island.json'), os.path.expanduser('~/.hyprconf/quickshell/island/config.json')]:\n    try:\n        os.makedirs(os.path.dirname(p), exist_ok=True)\n        with open(p, 'w', encoding='utf-8') as f: f.write('''" + jsonStr + "''')\n    except Exception as e: print(e)\n"
-        configWriter.command = ["python3", "-c", pyScript]
+        var ccPayload = (ccSection && typeof ccSection.getDraftPayload === "function")
+            ? ccSection.getDraftPayload()
+            : null
+
+        var pyScript = "import json, os, sys\n" +
+                       "dyn = json.loads(sys.argv[1])\n" +
+                       "cc = json.loads(sys.argv[2])\n" +
+                       "p = os.path.expanduser('~/.local/share/hyprconf/island.json')\n" +
+                       "try:\n" +
+                       "    os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
+                       "    data = {}\n" +
+                       "    if os.path.exists(p):\n" +
+                       "        try:\n" +
+                       "            with open(p, 'r', encoding='utf-8') as f: data = json.load(f)\n" +
+                       "        except: data = {}\n" +
+                       "    for k, v in dyn.items(): data[k] = v\n" +
+                       "    if cc is not None: data['control_center'] = cc\n" +
+                       "    with open(p, 'w', encoding='utf-8') as f: json.dump(data, f, indent=2)\n" +
+                       "except Exception as e: print(e)\n"
+
+        configWriter.command = ["python3", "-c", pyScript, JSON.stringify(dynPayload), ccPayload ? JSON.stringify(ccPayload) : "null"]
         configWriter.running = true
+        root.localIslandDirty = false
+    }
+
+    function applyChanges() {
+        root.saveSettings()
+        if (ccSection && typeof ccSection.commitSavedState === "function") {
+            ccSection.commitSavedState()
+        }
+        Quickshell.execDetached(["qs", "ipc", "-c", "island", "call", "island", "reloadConfig"])
+        root.localIslandDirty = false
+        if (typeof window !== "undefined" && window) {
+            window.isDirty = false
+        }
+    }
+
+    function discardChanges() {
+        configReader.running = false
+        configReader.running = true
+        if (ccSection) ccSection.discardChanges()
+        root.localIslandDirty = false
+        if (typeof window !== "undefined" && window) {
+            window.isDirty = false
+        }
     }
 
     function resetDefaults() {
+        if (root.activeTab === 1) {
+            if (ccSection) ccSection.resetDefaults()
+            return
+        }
         root.islandPosition = "top"
-        root.islandAutoHide = true
+        root.islandAutoHide = false
         root.islandStyle = "prism_blade"
         root.matrixStreamEnabled = false
         root.visualizerEnabled = true
         root.visualizerBarCount = 8
         root.visualizerStyle = "wave"
         root.visualizerMoveOnHover = true
+        root.localIslandDirty = true
         root.triggerAutoSave()
     }
 
-    // ── Main Scrollable Area ────────────────────────────────────────────────
-    ScrollView {
+    // ── Main Container with Sub-Tab Navigation ──────────────────────────────
+    Column {
         anchors.fill: parent
         anchors.margins: 18
-        contentWidth: availableWidth
-        clip: true
+        spacing: 14
+
+        // ── Navigation Tab Pills (Obsidian HUD Segmented Bar) ─────────────────
+        Rectangle {
+            width: parent.width
+            height: 38
+            radius: 12
+            color: Theme.alpha(Theme.background, 0.46)
+            border.width: 1
+            border.color: Theme.alpha(Theme.foreground, 0.07)
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 4
+                spacing: 4
+
+                // Tab 0: Dynamics & Visualizer
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 8
+                    color: root.activeTab === 0 ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                    border.width: root.activeTab === 0 ? 1 : 0
+                    border.color: Theme.alpha(Theme.accent, 0.40)
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Image {
+                            width: 13; height: 13
+                            source: root.soundSvg
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "Visualizer & Dynamics"
+                            color: root.activeTab === 0 ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
+                            font.family: "Outfit"
+                            font.pixelSize: 12
+                            font.weight: root.activeTab === 0 ? Font.DemiBold : Font.Medium
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.activeTab = 0
+                    }
+                }
+
+                // Tab 1: Control Center Studio
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 8
+                    color: root.activeTab === 1 ? Theme.alpha(Theme.accent, 0.14) : "transparent"
+                    border.width: root.activeTab === 1 ? 1 : 0
+                    border.color: Theme.alpha(Theme.accent, 0.40)
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Image {
+                            width: 13; height: 13
+                            source: root.layoutTabSvg
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "Control Center Studio"
+                            color: root.activeTab === 1 ? Theme.foreground : Theme.alpha(Theme.foreground, 0.65)
+                            font.family: "Outfit"
+                            font.pixelSize: 12
+                            font.weight: root.activeTab === 1 ? Font.DemiBold : Font.Medium
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.activeTab = 1
+                    }
+                }
+            }
+        }
+
+        // ── Tab 0: Visualizer & Dynamics View ────────────────────────────────
+        Item {
+            width: parent.width
+            height: parent.height - 54
+            visible: root.activeTab === 0
+
+            ScrollView {
+                anchors.fill: parent
+                contentWidth: availableWidth
+                clip: true
 
         Column {
             width: parent.width
@@ -839,18 +1026,18 @@ Item {
                                 Rectangle {
                                     width: parent.width
                                     height: 28
-                                    radius: 14
-                                    color: parent.parent.isSelected ? Theme.accent : Theme.alpha(Theme.surface, 0.8)
-                                    border.color: parent.parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                                    radius: 9
+                                    color: parent.parent.isSelected ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.50)
+                                    border.color: parent.parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.10)
                                     border.width: 1
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: parent.parent.parent.isSelected ? "✓ Active Design" : "Select Design"
+                                        text: parent.parent.parent.isSelected ? "Active Design" : "Select Design"
                                         font.family: "Outfit"
                                         font.pixelSize: 11
-                                        font.weight: parent.parent.parent.isSelected ? Font.Bold : Font.Normal
-                                        color: parent.parent.parent.isSelected ? Theme.on_primary : Theme.foreground
+                                        font.weight: parent.parent.parent.isSelected ? Font.DemiBold : Font.Normal
+                                        color: parent.parent.parent.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                     }
                                 }
                             }
@@ -929,8 +1116,11 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
+                                    if (root.islandPosition === "top") return
                                     root.islandPosition = "top"
                                     root.triggerAutoSave()
+                                    islandPosProc.command = ["qs", "ipc", "-c", "island", "call", "island", "setPosition", "top"]
+                                    islandPosProc.running = true
                                 }
                             }
                         }
@@ -960,8 +1150,11 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
+                                    if (root.islandPosition === "bottom") return
                                     root.islandPosition = "bottom"
                                     root.triggerAutoSave()
+                                    islandPosProc.command = ["qs", "ipc", "-c", "island", "call", "island", "setPosition", "bottom"]
+                                    islandPosProc.running = true
                                 }
                             }
                         }
@@ -1087,6 +1280,145 @@ Item {
                         onToggled: {
                             root.matrixStreamEnabled = checked
                             root.triggerAutoSave()
+                        }
+                    }
+                }
+            }
+
+            // ── Setting Card 1B: Carousel Pages & Compact Notch Pills ────────
+            SettingCard {
+                title: "Carousel Pages & Compact Notch Pills"
+                description: "Reorder or hide Dynamic Island dashboard wings and choose which telemetry pills show on the idle notch."
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Dashboard Wing Order"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: "Arrange Weather Forecast and System Metrics around your Control Center."; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 11 }
+                    }
+
+                    Row {
+                        spacing: 6
+                        Repeater {
+                            model: [
+                                { swap: false, label: "Weather · Home · System" },
+                                { swap: true, label: "System · Home · Weather" }
+                            ]
+                            Rectangle {
+                                height: 30
+                                implicitWidth: wingTxt.implicitWidth + 18
+                                radius: 8
+                                color: root.swapSidePages === modelData.swap ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
+                                border.width: 1
+                                border.color: root.swapSidePages === modelData.swap ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                                Text {
+                                    id: wingTxt
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    font.family: "Outfit"; font.pixelSize: 10
+                                    font.weight: root.swapSidePages === modelData.swap ? Font.DemiBold : Font.Medium
+                                    color: root.swapSidePages === modelData.swap ? Theme.accent : Theme.alpha(Theme.foreground, 0.78)
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.swapSidePages = modelData.swap
+                                        root.triggerAutoSave()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: Theme.alpha(Theme.foreground, 0.06) }
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Weather Forecast Wing"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: "Enable 7-day forecast & hourly outlook page beside Control Center."; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 11 }
+                    }
+                    CapsuleSwitch {
+                        checked: root.showWeatherPage
+                        onToggled: { root.showWeatherPage = checked; root.triggerAutoSave() }
+                    }
+                }
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "System Metrics Wing"; color: Theme.foreground; font.family: "Outfit"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: "Enable CPU, RAM, GPU, and per-socket network monitor page."; color: Theme.alpha(Theme.foreground, 0.50); font.family: "Outfit"; font.pixelSize: 11 }
+                    }
+                    CapsuleSwitch {
+                        checked: root.showStatusPage
+                        onToggled: { root.showStatusPage = checked; root.triggerAutoSave() }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: Theme.alpha(Theme.foreground, 0.06) }
+
+                Text { text: "Idle Notch Pills Visibility"; color: Theme.alpha(Theme.foreground, 0.78); font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.DemiBold }
+
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    Repeater {
+                        model: [
+                            { key: "workspaces", label: "Workspaces", val: root.pillWorkspaces },
+                            { key: "clock", label: "Clock & Day", val: root.pillClock },
+                            { key: "volume", label: "Volume Gauge", val: root.pillVolume },
+                            { key: "battery", label: "Battery / Net", val: root.pillBattery },
+                            { key: "notifications", label: "Notifications", val: root.pillNotifications }
+                        ]
+                        delegate: Rectangle {
+                            height: 30
+                            implicitWidth: pillLbl.implicitWidth + 24
+                            radius: 8
+                            color: modelData.val ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
+                            border.width: 1
+                            border.color: modelData.val ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 6
+                                Rectangle {
+                                    width: 6; height: 6; radius: 3
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: modelData.val ? Theme.accent : Theme.alpha(Theme.foreground, 0.25)
+                                }
+                                Text {
+                                    id: pillLbl
+                                    text: modelData.label
+                                    font.family: "Outfit"; font.pixelSize: 11
+                                    font.weight: modelData.val ? Font.DemiBold : Font.Medium
+                                    color: modelData.val ? Theme.accent : Theme.alpha(Theme.foreground, 0.70)
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (modelData.key === "workspaces") root.pillWorkspaces = !root.pillWorkspaces
+                                    else if (modelData.key === "clock") root.pillClock = !root.pillClock
+                                    else if (modelData.key === "volume") root.pillVolume = !root.pillVolume
+                                    else if (modelData.key === "battery") root.pillBattery = !root.pillBattery
+                                    else if (modelData.key === "notifications") root.pillNotifications = !root.pillNotifications
+                                    root.triggerAutoSave()
+                                }
+                            }
                         }
                     }
                 }
@@ -1587,6 +1919,26 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.isSimulating = !root.isSimulating
                         }
+                    }
+                }
+            }
+                }
+            }
+        }
+
+        // ── Tab 1: Control Center Customizer View ────────────────────────────
+        Item {
+            width: parent.width
+            height: parent.height - 54
+            visible: root.activeTab === 1
+
+            ControlCenterSection {
+                id: ccSection
+                anchors.fill: parent
+                onChangesStaged: {
+                    root.localIslandDirty = true
+                    if (typeof window !== "undefined" && window) {
+                        window.isDirty = true
                     }
                 }
             }

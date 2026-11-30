@@ -76,20 +76,82 @@ Item {
     property bool visualizerEnabled: true
     property string visualizerStyle: "wave"
     property string islandStyle: "prism_blade"
+    property real surfaceOpacity: 0.84
     property int visualizerBarCount: 8
     property real animProgress: 0.0
     property bool matrixStreamEnabled: false
+
+    // Compact Notch Pill Toggles (driven reactively from island.json)
+    property bool pillWorkspaces: true
+    property bool pillClock: true
+    property bool pillBattery: true
+    property bool pillVolume: true
+    property bool pillNotifications: true
+
+    function applyPillPrefs(raw) {
+        if (!raw || !raw.trim()) return
+        try {
+            var d = JSON.parse(raw.trim())
+            if (d.collapsed_pills) {
+                if (d.collapsed_pills.workspaces !== undefined) root.pillWorkspaces = Boolean(d.collapsed_pills.workspaces)
+                if (d.collapsed_pills.clock !== undefined) root.pillClock = Boolean(d.collapsed_pills.clock)
+                if (d.collapsed_pills.battery !== undefined) root.pillBattery = Boolean(d.collapsed_pills.battery)
+                if (d.collapsed_pills.volume !== undefined) root.pillVolume = Boolean(d.collapsed_pills.volume)
+                if (d.collapsed_pills.notifications !== undefined) root.pillNotifications = Boolean(d.collapsed_pills.notifications)
+            }
+        } catch(e) {}
+    }
+
+    FileView {
+        id: collapsedPillsWatcher
+        path: root.homeDir + "/.local/share/hyprconf/island.json"
+        watchChanges: true
+        onLoaded: root.applyPillPrefs(text())
+        onFileChanged: reload()
+    }
 
     // Hardware & Media Status
     property real currentVolume: 0.50
     property bool isDraggingVolume: false
     property bool isMuted: false
     property bool hasBattery: false
-    property int batteryPct: -1
+    property bool isLaptop: false
+    property bool batHasSysfs: false
+    property real batteryPct: -1
     property string batteryStatus: "Discharging"
     property bool isCharging: false
     property bool isScreenRecording: false
     property bool isMicActive: false
+    property int systemMode: 0 // 0: Normal, 1: Game, 2: Class/Presentation
+
+    function applySystemModeText(raw) {
+        if (!raw) return
+        var m = parseInt(raw.trim(), 10)
+        if (!isNaN(m)) root.systemMode = Math.max(0, Math.min(2, m))
+    }
+
+    function cycleSystemMode() {
+        var nextMode = (root.systemMode + 1) % 3
+        root.systemMode = nextMode
+        Quickshell.execDetached(["bash", root.homeDir + "/.hyprconf/hypr/scripts/sh/system-mode.sh", "--cycle"])
+    }
+
+    Process {
+        id: collapsedModeReader
+        command: ["sh", "-c", "cat \"$1/.local/share/hyprconf/.cache/system_mode.state\" 2>/dev/null || cat \"$1/.local/share/hyprconf/.cache/gamemode.state\" 2>/dev/null || echo '0'", "_", root.homeDir]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: root.applySystemModeText(text)
+        }
+    }
+
+    FileView {
+        id: collapsedModeWatcher
+        path: root.homeDir + "/.local/share/hyprconf/.cache/system_mode.state"
+        watchChanges: true
+        onLoaded: root.applySystemModeText(text())
+        onFileChanged: reload()
+    }
 
     signal clockClicked()
     signal notificationClicked()
@@ -112,6 +174,129 @@ Item {
     }
 
     readonly property string bellSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>')
+    readonly property string modeNormalSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>')
+    readonly property string modeGameSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>')
+    readonly property string modeClassSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>')
+
+    component IslandModeIndicator : Item {
+        id: modeInd
+        property int iconSize: 13
+        width: iconSize + 2
+        height: 18
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+
+        Image {
+            anchors.centerIn: parent
+            width: modeInd.iconSize
+            height: modeInd.iconSize
+            source: root.systemMode === 1 ? root.modeGameSvg : (root.systemMode === 2 ? root.modeClassSvg : root.modeNormalSvg)
+            opacity: root.systemMode === 0 ? 0.72 : 1.0
+            scale: modeMouse.containsMouse ? 1.15 : 1.0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        }
+
+        Rectangle {
+            visible: root.systemMode !== 0
+            width: 4
+            height: 4
+            radius: 2
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            color: root.systemMode === 1 ? "#22c55e" : "#f59e0b"
+        }
+
+        MouseArea {
+            id: modeMouse
+            anchors.fill: parent
+            anchors.margins: -3
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+                mouse.accepted = true
+                root.cycleSystemMode()
+            }
+        }
+    }
+
+    component IslandNotifBell : Item {
+        id: bellInd
+        property int iconSize: 13
+        property int badgeHeight: 12
+        property int badgeFontSize: 8
+        width: (root.notificationCount > 0) ? (iconSize + 7) : (iconSize + 2)
+        height: 18
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        clip: false
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+        Image {
+            id: bellIconImg
+            width: bellInd.iconSize
+            height: bellInd.iconSize
+            source: root.bellSvg
+            anchors.centerIn: parent
+            opacity: (root.notificationCount > 0) ? 1.0 : 0.72
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+        }
+
+        Rectangle {
+            id: notifDotBadge
+            visible: root.notificationCount > 0
+            opacity: visible ? 1.0 : 0.0
+            scale: visible ? 1.0 : 0.0
+            anchors.top: bellIconImg.top
+            anchors.topMargin: -4
+            anchors.right: bellIconImg.right
+            anchors.rightMargin: -6
+            width: Math.max(bellInd.badgeHeight, bellCountText.implicitWidth + 4)
+            height: bellInd.badgeHeight
+            radius: bellInd.badgeHeight / 2
+            color: Theme.error
+            border.color: Theme.background
+            border.width: 1.1
+            z: 10
+
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+
+            SequentialAnimation {
+                id: bellPulseAnim
+                loops: 3
+                NumberAnimation { target: notifDotBadge; property: "scale"; to: 1.15; duration: 450; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: notifDotBadge; property: "scale"; to: 1.0; duration: 450; easing.type: Easing.InOutQuad }
+            }
+
+            Connections {
+                target: root
+                function onNotificationCountChanged() {
+                    if (root.notificationCount > 0) bellPulseAnim.restart()
+                }
+            }
+
+            Text {
+                id: bellCountText
+                anchors.centerIn: parent
+                text: root.notificationCount > 99 ? "99+" : root.notificationCount.toString()
+                font.family: "Outfit"
+                font.pixelSize: bellInd.badgeFontSize
+                font.weight: Font.Black
+                color: "#ffffff"
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            anchors.margins: -3
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+                mouse.accepted = true
+                root.notificationClicked()
+            }
+        }
+    }
     readonly property string cameraSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>')
     readonly property string closeSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>')
     readonly property string chipSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>')
@@ -281,27 +466,40 @@ Item {
                 } else if (line.indexOf("mic_active:") === 0) {
                     root.isMicActive = (line.substring(11).trim() === "1")
                 }
-                if (!root.audioMonitorInitialized && root.lastSinkState.length > 0 && root.lastSourceState.length > 0) {
+                if (!root.audioMonitorInitialized && root.lastSinkState.length > 0) {
                     root.audioMonitorInitialized = true
                 }
             }
         }
     }
 
-    // ── HARDWARE STATUS (BATTERY DETECTION) ──────────────────────────────────
-    // ── BATTERY & NETWORK STATUS (SYSFS + MOCK WATCHERS + EVENT-DRIVEN) ──
-    property string sysfsBatDir: ""
+    // ── BATTERY & NETWORK STATUS (HIGH-PRECISION SYSFS + UPOWER + MOCK WATCHERS) ──
     property bool batDetectedDone: false
     property bool hasMockBattery: false
 
-    function applyBatteryObj(d) {
+    function applyBatteryObj(d, fromMock) {
         if (!d || d.has_battery === undefined) return false
-        root.hasMockBattery = true
+        if (fromMock) root.hasMockBattery = true
         root.hasBattery = Boolean(d.has_battery)
-        root.batteryPct = (d.percent !== undefined) ? d.percent : -1
+        if (d.is_laptop !== undefined) root.isLaptop = Boolean(d.is_laptop)
+        if (d.has_sysfs !== undefined) root.batHasSysfs = Boolean(d.has_sysfs)
+        var pctVal = parseFloat(d.percent)
+        root.batteryPct = (!isNaN(pctVal) && pctVal >= 0) ? Math.max(0, Math.min(100, pctVal)) : -1
         root.batteryStatus = d.status || "Discharging"
-        root.isCharging = Boolean(d.is_charging)
+        var sl = root.batteryStatus.toLowerCase()
+        root.isCharging = (d.is_charging !== undefined)
+            ? Boolean(d.is_charging)
+            : (sl.indexOf("charging") !== -1 && sl.indexOf("dis") === -1 && sl.indexOf("not") === -1)
         return true
+    }
+
+    function clearMockBatteryState() {
+        if (root.hasMockBattery) {
+            root.hasMockBattery = false
+            root.hasBattery = false
+            root.batteryPct = -1
+            if (!batDetectProc.running) batDetectProc.running = true
+        }
     }
 
     FileView {
@@ -309,8 +507,12 @@ Item {
         path: root.homeDir + "/.local/share/hyprconf/.cache/mock_battery.json"
         watchChanges: true
         onLoaded: {
-            try { if (text().trim()) root.applyBatteryObj(JSON.parse(text().trim())) } catch(e) {}
+            try {
+                if (text().trim()) root.applyBatteryObj(JSON.parse(text().trim()), true)
+                else root.clearMockBatteryState()
+            } catch(e) {}
         }
+        onLoadFailed: root.clearMockBatteryState()
         onFileChanged: reload()
     }
 
@@ -319,51 +521,69 @@ Item {
         path: root.homeDir + "/.hyprconf/hypr/.cache/mock_battery.json"
         watchChanges: true
         onLoaded: {
-            try { if (!mockBatView1.loaded && text().trim()) root.applyBatteryObj(JSON.parse(text().trim())) } catch(e) {}
+            try {
+                if (!mockBatView1.loaded && text().trim()) root.applyBatteryObj(JSON.parse(text().trim()), true)
+                else if (!mockBatView1.loaded) root.clearMockBatteryState()
+            } catch(e) {}
+        }
+        onLoadFailed: {
+            if (!mockBatView1.loaded) root.clearMockBatteryState()
         }
         onFileChanged: reload()
     }
 
+    // One-shot startup / UPower battery detection (0 polling overhead on desktops)
     Process {
         id: batDetectProc
-        command: ["sh", "-c", "for d in /sys/class/power_supply/*; do [ -r \"$d/type\" ] && grep -qi '^battery$' \"$d/type\" 2>/dev/null && [ -r \"$d/capacity\" ] && echo \"$d\" && break; done"]
+        command: ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/island-battery.py"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                var dir = (text || "").trim()
-                root.sysfsBatDir = dir
                 root.batDetectedDone = true
-                if (dir.length > 0) {
-                    batCapView.reload()
-                    batStatView.reload()
+                if (root.hasMockBattery) return
+                try {
+                    if (text && text.trim().length > 0) {
+                        root.applyBatteryObj(JSON.parse(text.trim()), false)
+                    }
+                } catch(e) {}
+            }
+        }
+    }
+
+    // Ultra-lightweight sysfs energy/charge precision reader (~1ms, only runs on laptops with sysfs)
+    Process {
+        id: batSysfsProc
+        command: [
+            "sh", "-c",
+            "awk '" +
+            "BEGIN{en=0;ef=0;cn=0;cf=0;cs=0;nc=0;st=\"\";chg=0; " +
+            "for(i=1;i<ARGC;i++){d=ARGV[i]; " +
+            "if((getline t<(d\"/type\"))<=0){continue} close(d\"/type\"); if(tolower(t)!=\"battery\")continue; " +
+            "sc=\"\"; if((getline sc<(d\"/scope\"))>0){close(d\"/scope\")} if(tolower(sc)==\"device\")continue; " +
+            "s=\"\"; if((getline s<(d\"/status\"))>0){close(d\"/status\"); if(st==\"\")st=s; if(tolower(s)~/charging/ && tolower(s)!~/dis|not/){st=s;chg=1}} " +
+            "v1=\"\";v2=\"\"; if((getline v1<(d\"/energy_now\"))>0){close(d\"/energy_now\"); if((getline v2<(d\"/energy_full\"))<=0 || v2+0<=0){close(d\"/energy_full\"); if((getline v2<(d\"/energy_full_design\"))>0)close(d\"/energy_full_design\")} else {close(d\"/energy_full\")} if(v2+0>0){en+=v1+0;ef+=v2+0}} " +
+            "c1=\"\";c2=\"\"; if((getline c1<(d\"/charge_now\"))>0){close(d\"/charge_now\"); if((getline c2<(d\"/charge_full\"))<=0 || c2+0<=0){close(d\"/charge_full\"); if((getline c2<(d\"/charge_full_design\"))>0)close(d\"/charge_full_design\")} else {close(d\"/charge_full\")} if(c2+0>0){cn+=c1+0;cf+=c2+0}} " +
+            "cp=\"\"; if((getline cp<(d\"/capacity\"))>0){close(d\"/capacity\"); cs+=cp+0; nc++} " +
+            "} " +
+            "pct=-1; if(ef>0)pct=(en/ef)*100; else if(cf>0)pct=(cn/cf)*100; else if(nc>0)pct=cs/nc; " +
+            "if(pct>100)pct=100; if(pct<0 && nc==0){printf \"-1|None|0\\n\"} else {if(pct<0)pct=0; if(st==\"\")st=\"Discharging\"; printf \"%.2f|%s|%d\\n\",pct,st,chg} " +
+            "exit}' /sys/class/power_supply/*"
+        ]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (root.hasMockBattery) return
+                var parts = (text || "").trim().split("|")
+                if (parts.length >= 3) {
+                    var pct = parseFloat(parts[0])
+                    if (!isNaN(pct) && pct >= 0) {
+                        root.hasBattery = true
+                        root.isLaptop = true
+                        root.batteryPct = Math.max(0, Math.min(100, pct))
+                        root.batteryStatus = parts[1] || "Discharging"
+                        root.isCharging = (parts[2] === "1")
+                    }
                 }
-            }
-        }
-    }
-
-    FileView {
-        id: batCapView
-        path: root.sysfsBatDir.length > 0 ? (root.sysfsBatDir + "/capacity") : ""
-        onLoaded: {
-            if (root.hasMockBattery) return
-            var pct = parseInt(text().trim(), 10)
-            if (!isNaN(pct)) {
-                root.hasBattery = true
-                root.batteryPct = Math.max(0, Math.min(100, pct))
-            }
-        }
-    }
-
-    FileView {
-        id: batStatView
-        path: root.sysfsBatDir.length > 0 ? (root.sysfsBatDir + "/status") : ""
-        onLoaded: {
-            if (root.hasMockBattery) return
-            var st = text().trim()
-            if (st.length > 0) {
-                root.batteryStatus = st
-                var sl = st.toLowerCase()
-                root.isCharging = (sl.indexOf("charging") !== -1 && sl.indexOf("dis") === -1 && sl.indexOf("not") === -1)
             }
         }
     }
@@ -405,14 +625,17 @@ Item {
 
     Timer {
         id: batPollTimer
-        interval: 15000
+        interval: 10000
         repeat: true
         // Only wake periodically on laptop batteries or active Wi-Fi in minimal_rail mode
-        running: (root.batDetectedDone && root.sysfsBatDir.length > 0 && !root.hasMockBattery) || (root.barNetType === "wifi" && root.islandStyle === "minimal_rail")
+        running: (root.batDetectedDone && root.hasBattery && !root.hasMockBattery) || (root.barNetType === "wifi" && root.islandStyle === "minimal_rail")
         onTriggered: {
-            if (root.sysfsBatDir.length > 0 && !root.hasMockBattery) {
-                batCapView.reload()
-                batStatView.reload()
+            if (root.hasBattery && !root.hasMockBattery) {
+                if (root.batHasSysfs && !batSysfsProc.running) {
+                    batSysfsProc.running = true
+                } else if (!root.batHasSysfs && !batDetectProc.running) {
+                    batDetectProc.running = true
+                }
             }
             if (root.barNetType === "wifi" && root.islandStyle === "minimal_rail" && !barNetFetcher.running) {
                 barNetFetcher.running = true
@@ -477,7 +700,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 11
-                color: Theme.alpha(Theme.background, 0.88)
+                color: Theme.alpha(Theme.background, root.surfaceOpacity)
                 border.color: Theme.alpha(Theme.accent, 0.44)
                 border.width: 1.1
             }
@@ -521,6 +744,7 @@ Item {
                 // ── ZONE 1: RECESSED TABULAR WORKSPACE MATRIX ────────────────
                 Rectangle {
                     id: wsClusterPrism
+                    visible: root.pillWorkspaces
                     width: 124
                     height: 26
                     radius: 7
@@ -670,7 +894,7 @@ Item {
                     AudioVisualizer {
                         id: prismLeftViz
                         anchors.verticalCenter: parent.verticalCenter
-                        active: root.isAudioPlaying && root.visualizerEnabled && !root.expanded && root.visible && (root.islandStyle !== "orbital" && root.islandStyle !== "minimal_rail")
+                        active: root.isAudioPlaying && root.visualizerEnabled && root.visible && (root.islandStyle !== "orbital" && root.islandStyle !== "minimal_rail")
                         wingMode: "left"
                         barCount: Math.max(2, Math.floor(root.visualizerBarCount / 2))
                         style: root.effectiveVizStyle
@@ -687,6 +911,7 @@ Item {
                     }
 
                     Item {
+                        visible: root.pillClock
                         width: prismClockRow.implicitWidth
                         height: 26
                         anchors.verticalCenter: parent.verticalCenter
@@ -755,7 +980,7 @@ Item {
                     AudioVisualizer {
                         id: prismRightViz
                         anchors.verticalCenter: parent.verticalCenter
-                        active: root.isAudioPlaying && root.visualizerEnabled && !root.expanded && root.visible && (root.islandStyle !== "orbital" && root.islandStyle !== "minimal_rail")
+                        active: root.isAudioPlaying && root.visualizerEnabled && root.visible && (root.islandStyle !== "orbital" && root.islandStyle !== "minimal_rail")
                         wingMode: "right"
                         barCount: Math.max(2, Math.floor(root.visualizerBarCount / 2))
                         style: root.effectiveVizStyle
@@ -798,6 +1023,7 @@ Item {
 
                         // A. Interactive Volume Trigger + Inline Micro-Gauge
                         Item {
+                            visible: root.pillVolume
                             width: 36
                             height: 20
                             anchors.verticalCenter: parent.verticalCenter
@@ -856,23 +1082,9 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
-                        // B. Adaptive Hardware Status: Net icon on Desktop OR Battery Pill on Laptop
-                        Item {
-                            width: 15
-                            height: 15
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: !root.hasBattery || root.batteryPct < 0
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 13
-                                height: 13
-                                source: root.barNetType === "ethernet" ? root.ethernetSvg : root.getWifiSvg(root.barNetSignal, true)
-                            }
-                        }
-
+                        // B. Battery Pill on Laptop
                         IslandBatteryIndicator {
-                            hasBattery: root.hasBattery
+                            hasBattery: root.hasBattery && root.pillBattery
                             batteryPct: root.batteryPct
                             batteryStatus: root.batteryStatus
                             isCharging: root.isCharging
@@ -880,77 +1092,17 @@ Item {
                             onClicked: root.clockClicked()
                         }
 
-                        // C. Notification Bell with Unread Badge
-                        Item {
-                            width: (root.notificationCount > 0) ? 20 : 15
-                            height: 18
-                            anchors.verticalCenter: parent.verticalCenter
-                            clip: false
-                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        // C. Current System Mode Icon (Normal / Game / Class)
+                        IslandModeIndicator {
+                            iconSize: 13
+                        }
 
-                            Image {
-                                id: prismBellImg
-                                width: 13
-                                height: 13
-                                source: root.bellSvg
-                                anchors.centerIn: parent
-                                opacity: (root.notificationCount > 0) ? 1.0 : 0.72
-                            }
-
-                            Rectangle {
-                                id: prismBellBadge
-                                visible: root.notificationCount > 0
-                                opacity: visible ? 1.0 : 0.0
-                                scale: visible ? 1.0 : 0.0
-                                anchors.top: prismBellImg.top
-                                anchors.topMargin: -4
-                                anchors.right: prismBellImg.right
-                                anchors.rightMargin: -6
-                                width: Math.max(12, prismNotifCountText.implicitWidth + 4)
-                                height: 12
-                                radius: 6
-                                color: Theme.error
-                                border.color: Theme.background
-                                border.width: 1.1
-                                z: 10
-
-                                Behavior on opacity { NumberAnimation { duration: 200 } }
-                                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-
-                                SequentialAnimation {
-                                    id: prismNotifPulseAnim
-                                    loops: 3
-                                    NumberAnimation { target: prismBellBadge; property: "scale"; to: 1.15; duration: 450; easing.type: Easing.InOutQuad }
-                                    NumberAnimation { target: prismBellBadge; property: "scale"; to: 1.0; duration: 450; easing.type: Easing.InOutQuad }
-                                }
-
-                                Connections {
-                                    target: root
-                                    function onNotificationCountChanged() {
-                                        if (root.notificationCount > 0) prismNotifPulseAnim.restart()
-                                    }
-                                }
-
-                                Text {
-                                    id: prismNotifCountText
-                                    anchors.centerIn: parent
-                                    text: root.notificationCount > 99 ? "99+" : root.notificationCount.toString()
-                                    font.family: "Outfit"
-                                    font.pixelSize: 8
-                                    font.weight: Font.Black
-                                    color: "#ffffff"
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -3
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: function(mouse) {
-                                    mouse.accepted = true
-                                    root.notificationClicked()
-                                }
-                            }
+                        // D. Notification Bell with Unread Badge
+                        IslandNotifBell {
+                            visible: root.pillNotifications
+                            iconSize: 13
+                            badgeHeight: 12
+                            badgeFontSize: 8
                         }
                     }
                 }
@@ -984,7 +1136,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 17
-                color: Theme.alpha(Theme.background, 0.84)
+                color: Theme.alpha(Theme.background, root.surfaceOpacity)
                 border.color: Theme.alpha(Theme.accent, 0.55)
                 border.width: 1.2
             }
@@ -1021,6 +1173,7 @@ Item {
                 // 2. Workspaces with Western digits 1, 2, 3, 4, 5
                 Item {
                     id: wsClusterOrbital
+                    visible: root.pillWorkspaces
                     width: 128
                     height: 24
                     anchors.verticalCenter: parent.verticalCenter
@@ -1131,90 +1284,20 @@ Item {
                 }
 
                 // 4. Notification Bell Icon with Dynamic Count Badge
-                Item {
-                    id: orbitalBellContainer
-                    width: (root.notificationCount > 0) ? 20 : 16
-                    height: 18
-                    anchors.verticalCenter: parent.verticalCenter
-                    clip: false
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                    Image {
-                        id: orbitalBellImg
-                        width: 14
-                        height: 14
-                        source: root.bellSvg
-                        anchors.centerIn: parent
-                        opacity: (root.notificationCount > 0) ? 1.0 : 0.70
-                        Behavior on opacity { NumberAnimation { duration: 180 } }
-                    }
-
-                    // Notification Dot Badge (Shows number of notifications)
-                    Rectangle {
-                        id: orbitalNotifBadge
-                        visible: root.notificationCount > 0
-                        opacity: visible ? 1.0 : 0.0
-                        scale: visible ? 1.0 : 0.0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
-                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-
-                        // Overlap top-right corner of bell
-                        anchors.top: orbitalBellImg.top
-                        anchors.topMargin: -4
-                        anchors.right: orbitalBellImg.right
-                        anchors.rightMargin: -6
-
-                        width: Math.max(13, notifCountText.implicitWidth + 5)
-                        height: 13
-                        radius: 6.5
-                        color: Theme.error
-                        border.color: Theme.background
-                        border.width: 1.2
-                        z: 10
-
-                        // Brief breathing pulse on unread notifications without permanent 60fps loop
-                        SequentialAnimation {
-                            id: notifPulseAnim
-                            loops: 3
-                            NumberAnimation { target: orbitalNotifBadge; property: "scale"; to: 1.15; duration: 450; easing.type: Easing.InOutQuad }
-                            NumberAnimation { target: orbitalNotifBadge; property: "scale"; to: 1.0; duration: 450; easing.type: Easing.InOutQuad }
-                        }
-
-                        Connections {
-                            target: root
-                            function onNotificationCountChanged() {
-                                if (root.notificationCount > 0) notifPulseAnim.restart()
-                            }
-                        }
-
-                        Text {
-                            id: notifCountText
-                            anchors.centerIn: parent
-                            text: root.notificationCount > 99 ? "99+" : root.notificationCount.toString()
-                            font.family: "Outfit"
-                            font.pixelSize: 8
-                            font.weight: Font.Black
-                            color: "#ffffff"
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        cursorShape: Qt.PointingHandCursor
-                        hoverEnabled: true
-                        onClicked: {
-                            root.notificationClicked()
-                        }
-                    }
+                IslandNotifBell {
+                    visible: root.pillNotifications
+                    iconSize: 14
+                    badgeHeight: 13
+                    badgeFontSize: 8
                 }
 
-                // 5. Clock Area with Media & Battery Indicators
+                // 5. Clock Area with Media, Battery & Mode Indicators
                 Row {
                     spacing: 6
                     anchors.verticalCenter: parent.verticalCenter
 
                     Text {
+                        visible: root.pillClock
                         text: root.timeString
                         font.family: "Outfit"
                         font.pixelSize: 12
@@ -1238,12 +1321,17 @@ Item {
 
                     // Laptop Battery Indicator beside the clock
                     IslandBatteryIndicator {
-                        hasBattery: root.hasBattery
+                        hasBattery: root.hasBattery && root.pillBattery
                         batteryPct: root.batteryPct
                         batteryStatus: root.batteryStatus
                         isCharging: root.isCharging
                         anchors.verticalCenter: parent.verticalCenter
                         onClicked: root.clockClicked()
+                    }
+
+                    // Active System Mode Indicator (Normal / Game / Class)
+                    IslandModeIndicator {
+                        iconSize: 13
                     }
                 }
             }
@@ -1251,6 +1339,7 @@ Item {
             // The Protruding Satellite Pearl (overlaps the top border right above active workspace!)
             Item {
                 id: orbitalPearl
+                visible: root.pillWorkspaces
                 z: 40
                 width: 8
                 height: 8
@@ -1383,7 +1472,7 @@ Item {
                         to: 1.0
                         duration: bridgeItem.streamDuration
                         loops: Animation.Infinite
-                        running: root.matrixStreamEnabled && minimalRailItem.visible && !root.expanded && root.visible
+                        running: root.matrixStreamEnabled && minimalRailItem.visible && root.visible
                         easing.type: Easing.Linear
                     }
 
@@ -1499,10 +1588,11 @@ Item {
                 // ── Module 1: Celestial Workspace Cluster (Capsule 1) ───────
                 Rectangle {
                     id: wsClusterMinimal
+                    visible: root.pillWorkspaces
                     width: 136
                     height: 28
                     radius: 14
-                    color: Theme.alpha(Theme.background, 0.84)
+                    color: Theme.alpha(Theme.background, root.surfaceOpacity)
                     border.color: Theme.alpha(Theme.foreground, 0.16)
                     border.width: 1
                     anchors.verticalCenter: parent.verticalCenter
@@ -1629,7 +1719,7 @@ Item {
                     width: minimalClockRow.implicitWidth + 24
                     height: 28
                     radius: 14
-                    color: clockHover.hovered ? Theme.alpha(Theme.background, 0.90) : Theme.alpha(Theme.background, 0.84)
+                    color: clockHover.hovered ? Theme.alpha(Theme.background, Math.min(1.0, root.surfaceOpacity + 0.06)) : Theme.alpha(Theme.background, root.surfaceOpacity)
                     border.color: clockHover.hovered ? Theme.alpha(Theme.accent, 0.60) : Theme.alpha(Theme.foreground, 0.16)
                     border.width: 1
                     anchors.verticalCenter: parent.verticalCenter
@@ -1637,13 +1727,29 @@ Item {
                     Behavior on border.color { ColorAnimation { duration: 150 } }
                     Behavior on color { ColorAnimation { duration: 150 } }
 
+                    HoverHandler {
+                        id: clockHover
+                        onHoveredChanged: {
+                            root.minimalClockHovered(hovered)
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        z: 0
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.clockClicked()
+                    }
+
                     Row {
                         id: minimalClockRow
                         anchors.centerIn: parent
-                        spacing: 6
+                        z: 5
+                        spacing: 7
 
                         Text {
                             id: minimalClockText
+                            visible: root.pillClock
                             text: root.timeString + " • " + root.dayOfWeek
                             color: Theme.accent
                             font.family: "Outfit"
@@ -1661,26 +1767,26 @@ Item {
 
                         // Laptop Battery Indicator beside the clock
                         IslandBatteryIndicator {
-                            hasBattery: root.hasBattery
+                            hasBattery: root.hasBattery && root.pillBattery
                             batteryPct: root.batteryPct
                             batteryStatus: root.batteryStatus
                             isCharging: root.isCharging
                             anchors.verticalCenter: parent.verticalCenter
                             onClicked: root.clockClicked()
                         }
-                    }
 
-                    HoverHandler {
-                        id: clockHover
-                        onHoveredChanged: {
-                            root.minimalClockHovered(hovered)
+                        // Active System Mode Indicator (Normal / Game / Class)
+                        IslandModeIndicator {
+                            iconSize: 12
                         }
-                    }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.clockClicked()
+                        // Notification Bell with Unread Badge
+                        IslandNotifBell {
+                            visible: root.pillNotifications
+                            iconSize: 13
+                            badgeHeight: 12
+                            badgeFontSize: 8
+                        }
                     }
                 }
 
@@ -1693,10 +1799,10 @@ Item {
                 // ── Module 3: Internet Bandwidth Badge (Capsule 3) ─────────
                 Rectangle {
                     id: minimalNetBadge
-                    width: 140
+                    width: Math.max(120, netContentRow.implicitWidth + 20)
                     height: 28
                     radius: 14
-                    color: Theme.alpha(Theme.background, 0.84)
+                    color: Theme.alpha(Theme.background, root.surfaceOpacity)
                     border.color: Theme.alpha(Theme.foreground, 0.16)
                     border.width: 1
                     anchors.verticalCenter: parent.verticalCenter

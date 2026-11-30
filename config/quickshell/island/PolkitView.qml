@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
@@ -12,6 +13,7 @@ Item {
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: 0.84
     property var flow: null
 
     signal closeRequested()
@@ -33,10 +35,12 @@ Item {
     }
 
     readonly property string avatarPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face"
+    property real avatarTimestamp: Date.now()
 
     // Focus password field on active
-    onActiveChanged: {
+        onActiveChanged: {
         if (active) {
+            avatarTimestamp = Date.now()
             passwordInput.text = ""
             focusTimer.restart()
         }
@@ -98,11 +102,11 @@ Item {
 
     SequentialAnimation {
         id: shakeAnim
-        NumberAnimation { target: cardBody; property: "x"; to: -14; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: cardBody; property: "x"; to: 14; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: cardBody; property: "x"; to: -8; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: cardBody; property: "x"; to: 8; duration: 40; easing.type: Easing.OutQuad }
-        NumberAnimation { target: cardBody; property: "x"; to: 0; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: -14; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: 14; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: -8; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: 8; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: cardShake; property: "x"; to: 0; duration: 40; easing.type: Easing.OutQuad }
     }
 
     function svgUrl(svgContent) {
@@ -119,10 +123,18 @@ Item {
         id: islandMorphBg
         anchors.fill: parent
         radius: 18 + (24 - 18) * root.animProgress
-        color: Theme.alpha(Theme.background, 0.84)
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.width: 1
         border.color: (flow && (flow.failed || flow.supplementaryIsError)) ? Theme.alpha("#ef4444", 0.65) : Theme.alpha(Theme.accent, 0.35)
         Behavior on border.color { ColorAnimation { duration: 180 } }
+
+        Effects.SpotlightBorder {
+            cornerRadius: islandMorphBg.radius
+            borderWidth: 1.5
+            spotRadius: 180
+            proximityMargin: 14
+            glowColor: Theme.primary
+        }
     }
 
     // ── CONTENT CONTAINER ────────────────────────────────────────────────────
@@ -130,6 +142,7 @@ Item {
         id: cardBody
         anchors.fill: parent
         anchors.margins: 22
+        transform: Translate { id: cardShake; x: 0 }
         opacity: (!root.isClosing && root.animProgress >= 0.75) ? 1.0 : 0.0
         Behavior on opacity {
             NumberAnimation { duration: root.isClosing ? 90 : 150; easing.type: Easing.OutCubic }
@@ -236,8 +249,20 @@ Item {
                 Image {
                     id: avatarImg
                     anchors.fill: parent
-                    source: root.avatarPath
+                    source: root.avatarPath + "?t=" + root.avatarTimestamp
+                    cache: false
+                    asynchronous: false
                     fillMode: Image.PreserveAspectCrop
+                    visible: status === Image.Ready
+                }
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    sourceSize: Qt.size(32, 32)
+                    source: root.userSvg
+                    visible: avatarImg.status !== Image.Ready
                 }
 
                 Rectangle {
@@ -273,7 +298,7 @@ Item {
         // Error message pill (if failure occurred)
         Rectangle {
             id: errorPill
-            visible: flow && flow.supplementaryMessage && flow.supplementaryMessage.length > 0
+            visible: Boolean(flow && flow.supplementaryMessage && flow.supplementaryMessage.length > 0)
             anchors.top: userRow.bottom
             anchors.topMargin: 8
             anchors.left: parent.left
@@ -407,9 +432,12 @@ Item {
                 Layout.fillWidth: true
                 height: 38
                 radius: 19
-                color: authMouse.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
+                color: authMouse.containsMouse ? Theme.alpha(Theme.accent, 0.28) : Theme.alpha(Theme.accent, 0.18)
+                border.width: 1
+                border.color: Theme.accent
                 scale: authMouse.pressed ? 0.98 : 1.0
                 Behavior on scale { NumberAnimation { duration: 100 } }
+                Behavior on color { ColorAnimation { duration: 120 } }
 
                 Text {
                     anchors.centerIn: parent
@@ -417,7 +445,7 @@ Item {
                     font.family: "Outfit"
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
-                    color: Theme.background
+                    color: Theme.accent
                 }
 
                 MouseArea {

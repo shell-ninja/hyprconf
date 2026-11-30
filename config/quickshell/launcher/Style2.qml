@@ -152,7 +152,7 @@ ClippingRectangle {
         command: ["hyprctl", "clients", "-j"]
         running: card.activeMode === 2
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)
@@ -170,15 +170,9 @@ ClippingRectangle {
         }
     }
 
-    Process {
-        id: windowFocuser
-        command: []
-    }
-
     function focusWindow(address) {
         if (!address) return
-        windowFocuser.command = ["hyprctl", "dispatch", "focuswindow", "address:" + address]
-        windowFocuser.running = true
+        Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ window = 'address:" + address + "' }))"])
         if (rootWindow && rootWindow.isIslandView) {
             rootWindow.closeRequested()
         } else {
@@ -293,6 +287,8 @@ ClippingRectangle {
                 TextInput {
                     id: searchInput
                     Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    verticalAlignment: TextInput.AlignVCenter
                     font.family: "Outfit"
                     font.pixelSize: 14
                     color: Theme.foreground
@@ -323,6 +319,7 @@ ClippingRectangle {
                         if (card.activeMode === 2) {
                             if (windowsGrid.count > 0) {
                                 windowsGrid.currentIndex = Math.min(windowsGrid.count - 1, windowsGrid.currentIndex + 3)
+                                windowsGrid.positionViewAtIndex(windowsGrid.currentIndex, GridView.Contain)
                             }
                         } else {
                             if (appGrid.count > 0) {
@@ -336,6 +333,7 @@ ClippingRectangle {
                         if (card.activeMode === 2) {
                             if (windowsGrid.count > 0) {
                                 windowsGrid.currentIndex = Math.max(0, windowsGrid.currentIndex - 3)
+                                windowsGrid.positionViewAtIndex(windowsGrid.currentIndex, GridView.Contain)
                             }
                         } else {
                             if (appGrid.count > 0) {
@@ -349,6 +347,7 @@ ClippingRectangle {
                         if (card.activeMode === 2) {
                             if (windowsGrid.count > 0) {
                                 windowsGrid.currentIndex = Math.min(windowsGrid.count - 1, windowsGrid.currentIndex + 1)
+                                windowsGrid.positionViewAtIndex(windowsGrid.currentIndex, GridView.Contain)
                             }
                         } else {
                             if (appGrid.count > 0) {
@@ -362,6 +361,7 @@ ClippingRectangle {
                         if (card.activeMode === 2) {
                             if (windowsGrid.count > 0) {
                                 windowsGrid.currentIndex = Math.max(0, windowsGrid.currentIndex - 1)
+                                windowsGrid.positionViewAtIndex(windowsGrid.currentIndex, GridView.Contain)
                             }
                         } else {
                             if (appGrid.count > 0) {
@@ -616,7 +616,7 @@ ClippingRectangle {
                 width: 720
                 height: cellHeight * 2
                 clip: true
-                cellWidth: width / 6
+                cellWidth: Math.floor(width / 6)
                 cellHeight: 112
                 model: rootWindow.filteredApps
                 boundsBehavior: Flickable.StopAtBounds
@@ -672,20 +672,26 @@ ClippingRectangle {
                                 border.color: appTile.isSelected ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
 
                                 Image {
+                                    id: tileAppIcon
                                     anchors.centerIn: parent
                                     width: 30
                                     height: 30
                                     source: modelData.icon_path || ""
+                                    sourceSize: Qt.size(60, 60)
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
                                     mipmap: true
                                     asynchronous: true
-
-                                    onStatusChanged: {
-                                        if (status === Image.Error || !modelData.icon_path) {
-                                            source = rootWindow.defaultAppSvg
-                                        }
-                                    }
+                                    visible: Boolean(modelData.icon_path) && status === Image.Ready
+                                }
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 30
+                                    height: 30
+                                    source: rootWindow.defaultAppSvg
+                                    sourceSize: Qt.size(60, 60)
+                                    fillMode: Image.PreserveAspectFit
+                                    visible: tileAppIcon.status !== Image.Ready
                                 }
                             }
 
@@ -753,7 +759,7 @@ ClippingRectangle {
                 anchors.topMargin: 4
                 anchors.bottomMargin: 4
                 clip: true
-                cellWidth: width / 3
+                cellWidth: Math.floor(width / 3)
                 cellHeight: 74
                 model: card.filteredWindows
                 boundsBehavior: Flickable.StopAtBounds

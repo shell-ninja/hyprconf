@@ -14,13 +14,17 @@ Item {
 
     property real lastCloseTime: 0
 
+    function svgUrl(svgContent) {
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
+    }
+
     Rectangle {
         id: buttonBox
         anchors.fill: parent
-        radius: 8
-        color: btnMouse.containsMouse ? Theme.alpha(Theme.surface, 0.85) : Theme.alpha(Theme.surface, 0.55)
+        radius: 9
+        color: btnMouse.containsMouse ? Theme.alpha(Theme.surface, 0.78) : Theme.alpha(Theme.background, 0.56)
         border.width: 1
-        border.color: popup.visible ? Theme.accent : Theme.alpha(Theme.accent, 0.25)
+        border.color: popup.visible ? Theme.accent : (btnMouse.containsMouse ? Theme.alpha(Theme.accent, 0.36) : Theme.alpha(Theme.foreground, 0.10))
 
         Behavior on color { ColorAnimation { duration: 120 } }
         Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -28,8 +32,8 @@ Item {
         Text {
             anchors.left: parent.left
             anchors.leftMargin: 10
-            anchors.right: arrowText.left
-            anchors.rightMargin: 4
+            anchors.right: arrowIcon.left
+            anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
             text: root.currentValue ? root.currentValue : root.placeholder
             color: root.currentValue ? Theme.foreground : Theme.alpha(Theme.foreground, 0.45)
@@ -39,14 +43,17 @@ Item {
             elide: Text.ElideRight
         }
 
-        Text {
-            id: arrowText
+        Image {
+            id: arrowIcon
             anchors.right: parent.right
             anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            text: popup.visible ? "▲" : "▼"
-            color: Theme.accent
-            font.pixelSize: 9
+            width: 11
+            height: 11
+            sourceSize: Qt.size(22, 22)
+            rotation: popup.visible ? 180 : 0
+            Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            source: root.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>')
         }
 
         MouseArea {
@@ -69,7 +76,7 @@ Item {
         id: popup
         y: root.height + 4
         width: Math.max(root.width, 160)
-        implicitHeight: Math.min(220, listCol.implicitHeight + 16)
+        implicitHeight: Math.min(220, listCol.implicitHeight + 12)
         padding: 4
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
@@ -77,10 +84,10 @@ Item {
         onClosed: root.lastCloseTime = Date.now()
 
         background: Rectangle {
-            radius: 10
-            color: Theme.alpha(Theme.surface, 0.96)
+            radius: 11
+            color: Theme.alpha(Theme.background, 0.96)
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.40)
+            border.color: Theme.alpha(Theme.accent, 0.35)
         }
 
         contentItem: ScrollView {
@@ -98,14 +105,14 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: 30
-                        radius: 6
+                        radius: 7
                         readonly property string itemText: (typeof modelData === "object" && modelData.text !== undefined) ? modelData.text : String(modelData)
                         readonly property string itemVal: (typeof modelData === "object" && modelData.value !== undefined) ? modelData.value : String(modelData)
                         readonly property bool isCurrent: root.currentValue === itemVal
 
                         color: isCurrent
-                            ? Theme.alpha(Theme.accent, 0.30)
-                            : (itemMouse.containsMouse ? Theme.alpha(Theme.surface, 0.70) : "transparent")
+                            ? Theme.alpha(Theme.accent, 0.18)
+                            : (itemMouse.containsMouse ? Theme.alpha(Theme.surface, 0.65) : "transparent")
 
                         Text {
                             anchors.left: parent.left
@@ -116,7 +123,7 @@ Item {
                             text: parent.itemText
                             color: parent.isCurrent ? Theme.accent : Theme.foreground
                             font.family: "Outfit"
-                            font.pixelSize: 12
+                            font.pixelSize: 11
                             font.weight: parent.isCurrent ? Font.DemiBold : Font.Normal
                             elide: Text.ElideRight
                         }

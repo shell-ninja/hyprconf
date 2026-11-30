@@ -6,7 +6,9 @@ ModernDropdown 1.0 ModernDropdown.qml
 SettingCard 1.0 SettingCard.qml
 DraggableWidget 1.0 DraggableWidget.qml
 LockscreenSection 1.0 LockscreenSection.qml
+LockscreenInspector 1.0 LockscreenInspector.qml
 WeatherSection 1.0 WeatherSection.qml
+WeatherAtmosphere 1.0 WeatherAtmosphere.qml
 IslandSection 1.0 IslandSection.qml
 WidgetsSection 1.0 WidgetsSection.qml
 DockSection 1.0 DockSection.qml
@@ -22,3 +24,9 @@ LockscreenAudioVisualizer 1.0 LockscreenAudioVisualizer.qml
 BarSection 1.0 BarSection.qml
 KeybindsSection 1.0 KeybindsSection.qml
 UpdateSection 1.0 UpdateSection.qml
+PluginsSection 1.0 PluginsSection.qml
+SystemIdleSection 1.0 SystemIdleSection.qml
+SystemAppsSection 1.0 SystemAppsSection.qml
+ControlCenterSection 1.0 ControlCenterSection.qml
+CanvasPresetsModal 1.0 CanvasPresetsModal.qml
+FastfetchSection 1.0 FastfetchSection.qml

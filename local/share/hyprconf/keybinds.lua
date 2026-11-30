@@ -1,34 +1,34 @@
 -- keybinds.lua
 -- See https://wiki.hypr.land/Configuring/Basics/Binds/
 
-local mainMod         = "SUPER"
-local ctrl            = "CTRL"
-local alt             = "ALT"
-local shift           = "SHIFT"
+local mainMod           = "SUPER"
+local ctrl              = "CTRL"
+local alt               = "ALT"
+local shift             = "SHIFT"
 
-local scripts_dir     = os.getenv("HOME") .. "/.hyprconf/hypr/scripts"
-local sh_dir          = scripts_dir .. "/sh"
-local py_dir          = scripts_dir .. "/py"
+local scripts_dir       = os.getenv("HOME") .. "/.hyprconf/hypr/scripts"
+local sh_dir            = scripts_dir .. "/sh"
+local py_dir            = scripts_dir .. "/py"
 
 -- Paths to scripts
-local terminal        = "kitty"
-local file_man        = "dolphin || thunar"
-local term_file_man   = "yazi"
-local volumeCTRL      = sh_dir .. "/volumecontrol.sh"
-local brightnessCTRL  = sh_dir .. "/brightness.sh"
-local qsLauncher      = sh_dir .. "/qs-launcher.sh"
-local qsLauncherTheme = sh_dir .. "/qs-launcher-theme.sh"
-local qsIsland        = sh_dir .. "/qs-island.sh"
-local qsWallpaper     = sh_dir .. "/qs-wallpaper.sh"
-local qsPower         = sh_dir .. "/qs-power.sh"
-local qsScreenshot    = sh_dir .. "/qs-screenshot.sh"
-local qsClipboard     = sh_dir .. "/qs-clipboard.sh"
-local qsQuickPaste    = sh_dir .. "/qs-quickpaste.sh"
-local qsEmoji         = sh_dir .. "/qs-emoji.sh"
-local qsKeybinds      = sh_dir .. "/qs-keybinds.sh"
-local qsReload        = sh_dir .. "/qs-reload.sh"
-local qsBar           = sh_dir .. "/qs-bar.sh"
-local inputMethodCTRL = sh_dir .. "/input-method.sh"
+local terminal          = "kitty"
+local file_man          = "dolphin || thunar"
+local term_file_man     = "yazi"
+local volumeCTRL        = sh_dir .. "/volumecontrol.sh"
+local brightnessCTRL    = sh_dir .. "/brightness.sh"
+local qsLauncher        = sh_dir .. "/qs-launcher.sh"
+local qsLauncherTheme   = sh_dir .. "/qs-launcher-theme.sh"
+local qsWallpaper       = sh_dir .. "/qs-wallpaper.sh"
+local qsPower           = sh_dir .. "/qs-power.sh"
+local qsScreenshot      = sh_dir .. "/qs-screenshot.sh"
+local qsClipboard       = sh_dir .. "/qs-clipboard.sh"
+local qsQuickPaste      = sh_dir .. "/qs-quickpaste.sh"
+local qsEmoji           = sh_dir .. "/qs-emoji.sh"
+local qsKeybinds        = sh_dir .. "/qs-keybinds.sh"
+local qsReload          = sh_dir .. "/qs-reload.sh"
+local qsBar             = sh_dir .. "/qs-bar.sh"
+local qsMediaDownloader = sh_dir .. "/qs-media-downloader.sh"
+local inputMethodCTRL   = sh_dir .. "/input-method.sh"
 
 -- ── Wallpaper ─────────────────────────────────────────────────────────────────
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(qsWallpaper))
@@ -60,21 +60,9 @@ hl.bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd(qsEmoji))
 hl.bind(mainMod .. " + ALT + SPACE", hl.dsp.exec_cmd(sh_dir .. "/qs-dock.sh --toggle"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.window.pseudo())
--- ── 3D Card Tilt (hyprtilt) ───────────────────────────────────────────────────
--- hl.bind(mainMod .. " + T", function()
---     if hl.plugin and hl.plugin.hyprtilt and hl.plugin.hyprtilt.toggle then
---         local enabled = hl.plugin.hyprtilt.toggle()
---         local msg = enabled and "3D Perspective Tilt: ON" or "3D Perspective Tilt: OFF"
---         hl.exec_cmd("notify-send -t 1500 'hyprtilt' '" .. msg .. "' -i preferences-desktop-theme")
---     end
--- end)
--- hl.bind(mainMod .. " + ALT + T", function()
---     if hl.plugin and hl.plugin.hyprtilt and hl.plugin.hyprtilt.toggle then
---         local enabled = hl.plugin.hyprtilt.toggle()
---         local msg = enabled and "3D Perspective Tilt: ON" or "3D Perspective Tilt: OFF"
---         hl.exec_cmd("notify-send -t 1500 'hyprtilt' '" .. msg .. "' -i preferences-desktop-theme")
---     end
--- end)
+
+-- ── Media Downloader Plugin ──────────────────────────────────────────────────
+hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd(qsMediaDownloader))
 
 -- ── Logout / lock ─────────────────────────────────────────────────────────────
 hl.bind(mainMod .. " + X", hl.dsp.exec_cmd(qsPower))
@@ -103,9 +91,49 @@ hl.bind(mainMod .. " + CTRL + P", hl.dsp.exec_cmd(sh_dir .. "/regenerate-colors.
 
 -- ── Window switcher / grouping ────────────────────────────────────────────────
 hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd(qsLauncher))
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --overview"))
 
--- Cycle next window (Corrected: use hl.dsp.window.cycle_next)
-hl.bind(alt .. " + Tab", hl.dsp.window.cycle_next())
+local function alttab_commit_and_reset()
+    hl.dispatch(hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --commit"))
+    hl.dispatch(hl.dsp.submap("reset"))
+end
+
+-- Visual Alt+Tab live preview switcher (submap commits immediately on Alt release)
+hl.bind(alt .. " + Tab", function()
+    hl.dispatch(hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"))
+    hl.dispatch(hl.dsp.submap("alttab"))
+end)
+hl.bind(alt .. " + SHIFT + Tab", function()
+    hl.dispatch(hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --prev"))
+    hl.dispatch(hl.dsp.submap("alttab"))
+end)
+
+-- Universal Alt release handlers cover keydown before submap transition
+hl.bind("code:64", alttab_commit_and_reset,
+    { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+hl.bind("code:108", alttab_commit_and_reset,
+    { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+
+hl.define_submap("alttab", function()
+    hl.bind("Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"), { ignore_mods = true })
+    hl.bind("ALT + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"))
+    hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --prev"))
+    hl.bind("SHIFT + Tab", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --prev"))
+    hl.bind("Right", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --next"), { ignore_mods = true })
+    hl.bind("Left", hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --prev"), { ignore_mods = true })
+
+    local function cancel_and_reset()
+        hl.dispatch(hl.dsp.exec_cmd(sh_dir .. "/qs-switcher.sh --cancel"))
+        hl.dispatch(hl.dsp.submap("reset"))
+    end
+
+    hl.bind("code:64", alttab_commit_and_reset,
+        { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+    hl.bind("code:108", alttab_commit_and_reset,
+        { release = true, ignore_mods = true, transparent = true, non_consuming = true, dont_inhibit = true, submap_universal = true })
+    hl.bind("Escape", cancel_and_reset, { ignore_mods = true })
+    hl.bind("Return", alttab_commit_and_reset, { ignore_mods = true })
+end)
 
 
 -- Toggle group (Corrected: use hl.dsp.group.toggle)
@@ -157,10 +185,10 @@ hl.bind(mainMod .. " + CTRL + K", hl.dsp.window.move({ direction = "up" }))
 hl.bind(mainMod .. " + CTRL + J", hl.dsp.window.move({ direction = "down" }))
 
 -- ── Resize windows (arrow keys) ───────────────────────────────────────────────
-hl.bind(mainMod .. " + left", hl.dsp.window.resize({ x = -50, y = 0, relative = true }))
-hl.bind(mainMod .. " + right", hl.dsp.window.resize({ x = 50, y = 0, relative = true }))
-hl.bind(mainMod .. " + up", hl.dsp.window.resize({ x = 0, y = -50, relative = true }))
-hl.bind(mainMod .. " + down", hl.dsp.window.resize({ x = 0, y = 50, relative = true }))
+hl.bind(mainMod .. " + ALT + left", hl.dsp.window.resize({ x = -50, y = 0, relative = true }))
+hl.bind(mainMod .. " + ALT + right", hl.dsp.window.resize({ x = 50, y = 0, relative = true }))
+hl.bind(mainMod .. " + ALT + up", hl.dsp.window.resize({ x = 0, y = -50, relative = true }))
+hl.bind(mainMod .. " + ALT + down", hl.dsp.window.resize({ x = 0, y = 50, relative = true }))
 
 -- ── Resize windows (vim keys) ───────────────────────────────────────────────
 hl.bind(mainMod .. " + ALT + h", hl.dsp.window.resize({ x = -50, y = 0, relative = true }))
@@ -169,11 +197,22 @@ hl.bind(mainMod .. " + ALT + k", hl.dsp.window.resize({ x = 0, y = -50, relative
 hl.bind(mainMod .. " + ALT + j", hl.dsp.window.resize({ x = 0, y = 50, relative = true }))
 
 -- ── Workspaces 1–10 ──────────────────────────────────────────────────────────
+local kp_codes = { [1] = 87, [2] = 88, [3] = 89, [4] = 83, [5] = 84, [6] = 85, [7] = 79, [8] = 80, [9] = 81, [10] = 90 }
+
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
+    local kp = kp_codes[i]
+
+    -- Keysym binds (standard number row)
     hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
     hl.bind(mainMod .. " + ALT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }))
+
+    -- Numpad binds (works with both NumLock ON and OFF)
+    if kp then
+        hl.bind(mainMod .. " + code:" .. kp, hl.dsp.focus({ workspace = i }))
+        hl.bind(mainMod .. " + SHIFT + code:" .. kp, hl.dsp.window.move({ workspace = i }))
+    end
 end
 
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
@@ -188,3 +227,4 @@ hl.bind(mainMod .. " + SHIFT + N", hl.dsp.workspace.toggle_special("minimized"))
 hl.bind(mainMod .. " + SHIFT + Z", hl.dsp.exec_cmd("pypr zoom ++0.5"))
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("pypr zoom"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("hyprctl hyprtilt toggle"))
+hl.bind(mainMod .. " + ALT + SHIFT + l", hl.dsp.exec_cmd("localsend"))

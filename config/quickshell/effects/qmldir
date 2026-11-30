@@ -1,0 +1,3 @@
+singleton SpotlightConfig 1.0 SpotlightConfig.qml
+SpotlightBorder 1.0 SpotlightBorder.qml
+WindowSpotlightLayer 1.0 WindowSpotlightLayer.qml

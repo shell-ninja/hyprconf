@@ -3,16 +3,17 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Rectangle {
     id: root
 
     implicitWidth: 444
-    implicitHeight: 104
-    radius: 18
+    implicitHeight: 84
+    radius: 16
     color: "transparent"
 
-    property string uptimeString: "Uptime - 5 hours"
+    property string uptimeString: "up 0h 00m"
     property real wallpaperTimestamp: Date.now()
     property real avatarTimestamp: Date.now()
 
@@ -47,13 +48,11 @@ Rectangle {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
     }
 
-    readonly property string settingsSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>')
     readonly property string powerSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.error + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>')
     readonly property string desktopSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>')
     readonly property string gamepadSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>')
     readonly property string presentationSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.secondary + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>')
     readonly property string cameraSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>')
-    readonly property string cameraMiniSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.background + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>')
 
     property int systemMode: 0
 
@@ -99,7 +98,7 @@ Rectangle {
     // Live Uptime Reader (direct awk on /proc/uptime, zero-overhead)
     Process {
         id: uptimeReader
-        command: ["awk", "{s=int($1); h=int(s/3600); m=int((s%3600)/60); printf \"Uptime – %d hours %d minutes\", h, m}", "/proc/uptime"]
+        command: ["awk", "{s=int($1); h=int(s/3600); m=int((s%3600)/60); printf \"up %dh %02dm\", h, m}", "/proc/uptime"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -166,7 +165,7 @@ Rectangle {
 
         Rectangle {
             anchors.fill: parent
-            radius: 18
+            radius: 16
             color: "#ffffff"
             antialiasing: true
         }
@@ -177,7 +176,7 @@ Rectangle {
         anchors.fill: parent
         source: "file://" + root.homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png?t=" + root.wallpaperTimestamp
         fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(444, 120)
+        sourceSize: Qt.size(444, 100)
         cache: false
         asynchronous: false
         smooth: true
@@ -195,51 +194,64 @@ Rectangle {
         maskSpreadAtMin: 1.0
     }
 
-    // Frosted dark gradient scrim (lighter top to showcase wallpaper rim, richer bottom for legibility)
+    // Architectural directional obsidian HUD vignette (crisp dark left scrim blending subtly into wallpaper right)
     Rectangle {
         anchors.fill: parent
-        radius: 18
+        radius: 16
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.alpha(Theme.background, 0.70) }
-            GradientStop { position: 1.0; color: Theme.alpha(Theme.background, 0.86) }
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Theme.alpha(Theme.background, 0.90) }
+            GradientStop { position: 0.55; color: Theme.alpha(Theme.background, 0.78) }
+            GradientStop { position: 1.0; color: Theme.alpha(Theme.background, 0.64) }
         }
 
         GlassRim {
-            horizontalInset: 18
-            peakOpacity: 1.35
+            horizontalInset: 16
+            peakOpacity: 0.95
         }
     }
 
-    // Dedicated crisp aesthetic border framing the wallpaper image
+    // Minimal hairline obsidian glass frame
     Rectangle {
         anchors.fill: parent
-        radius: 18
+        radius: 16
         color: "transparent"
-        border.color: Theme.alpha(Theme.accent, 0.45)
-        border.width: 1.5
+        border.color: Theme.alpha(Theme.foreground, 0.08)
+        border.width: 1
         z: 2
+
+        Effects.SpotlightBorder {
+            cornerRadius: 16
+            borderWidth: 1.4
+            spotRadius: 150
+            proximityMargin: 16
+            glowColor: Theme.primary
+        }
     }
 
     // ── CONTENT ROW ──────────────────────────────────────────────────────────
     Item {
         anchors.fill: parent
-        anchors.margins: 16
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
+        anchors.topMargin: 12
+        anchors.bottomMargin: 12
 
-        // User Avatar with circular alpha mask, hover camera overlay & mini edit badge
+        // Sleek circular user avatar with subtle luminous ring & hover camera overlay
         Item {
             id: avatarContainer
-            width: 66
-            height: 66
+            width: 54
+            height: 54
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
 
             Rectangle {
                 id: avatarFrame
                 anchors.fill: parent
-                radius: 33
-                color: Theme.surface
-                border.color: avatarMouse.containsMouse ? Qt.lighter(Theme.accent, 1.25) : Theme.accent
-                border.width: avatarMouse.containsMouse ? 2.5 : 2
+                radius: 27
+                color: Theme.alpha(Theme.surface, 0.85)
+                border.color: avatarMouse.containsMouse ? Qt.lighter(Theme.accent, 1.2) : Theme.alpha(Theme.accent, 0.72)
+                border.width: avatarMouse.containsMouse ? 2 : 1.5
                 scale: avatarMouse.containsMouse ? 1.04 : 1.0
 
                 Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -248,8 +260,8 @@ Rectangle {
                 Item {
                     id: avatarMask
                     anchors.centerIn: parent
-                    width: 60
-                    height: 60
+                    width: 48
+                    height: 48
                     layer.enabled: true
                     layer.smooth: true
                     visible: false
@@ -265,20 +277,22 @@ Rectangle {
                 Image {
                     id: rawAvatar
                     anchors.centerIn: parent
-                    width: 60
-                    height: 60
+                    width: 48
+                    height: 48
                     source: "file://" + root.homeDir + "/.hyprconf/hypr/.cache/.face?t=" + root.avatarTimestamp
                     fillMode: Image.PreserveAspectCrop
+                    cache: false
+                    asynchronous: false
                     smooth: true
                     mipmap: true
-                    sourceSize: Qt.size(120, 120)
+                    sourceSize: Qt.size(96, 96)
                     visible: false
                 }
 
                 MultiEffect {
                     anchors.centerIn: parent
-                    width: 60
-                    height: 60
+                    width: 48
+                    height: 48
                     source: rawAvatar
                     visible: rawAvatar.status === Image.Ready
                     autoPaddingEnabled: false
@@ -291,10 +305,10 @@ Rectangle {
                 // Dark frosted glass camera overlay on hover
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 60
-                    height: 60
-                    radius: 30
-                    color: Theme.alpha(Theme.background, 0.65)
+                    width: 48
+                    height: 48
+                    radius: 24
+                    color: Theme.alpha(Theme.background, 0.70)
                     opacity: avatarMouse.containsMouse ? 1.0 : 0.0
                     clip: true
 
@@ -302,34 +316,10 @@ Rectangle {
 
                     Image {
                         anchors.centerIn: parent
-                        width: 22
-                        height: 22
+                        width: 18
+                        height: 18
                         source: root.cameraSvg
                     }
-                }
-            }
-
-            // Bottom-right floating mini edit badge
-            Rectangle {
-                width: 22
-                height: 22
-                radius: 11
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.rightMargin: -1
-                anchors.bottomMargin: -1
-                color: avatarMouse.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent
-                border.color: Theme.background
-                border.width: 2
-                z: 4
-
-                Behavior on color { ColorAnimation { duration: 150 } }
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 11
-                    height: 11
-                    source: root.cameraMiniSvg
                 }
             }
 
@@ -352,77 +342,106 @@ Rectangle {
             }
         }
 
-        // User & System Info Column
+        // Clean Identity + Telemetry Block
         Column {
             anchors.left: avatarContainer.right
-            anchors.leftMargin: 16
+            anchors.leftMargin: 13
             anchors.right: actionsRow.left
-            anchors.rightMargin: 8
+            anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 3
+            spacing: 2
 
-            Text {
-                text: root.userName
-                font.family: "Outfit"
-                font.pixelSize: 16
-                font.weight: Font.Bold
-                color: Theme.foreground
-                elide: Text.ElideRight
+            Row {
+                spacing: 6
+
+                Text {
+                    text: root.userName
+                    font.family: "Outfit"
+                    font.pixelSize: 15
+                    font.weight: Font.Bold
+                    color: Theme.foreground
+                    elide: Text.ElideRight
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Rectangle {
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: Theme.accent
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
 
             Text {
                 text: root.userName + "@" + root.hostName
                 font.family: "Outfit"
-                font.pixelSize: 12
+                font.pixelSize: 11
                 font.weight: Font.Medium
-                color: Theme.alpha(Theme.foreground, 0.65)
+                color: Theme.alpha(Theme.foreground, 0.56)
                 elide: Text.ElideRight
+                width: parent.width
             }
 
-            Text {
-                text: root.uptimeString
-                font.family: "Outfit"
-                font.pixelSize: 11
-                font.weight: Font.Normal
-                color: Theme.alpha(Theme.foreground, 0.85)
+            Row {
+                spacing: 5
+                topPadding: 2
+
+                Rectangle {
+                    width: uptimeLbl.implicitWidth + 10
+                    height: 16
+                    radius: 5
+                    color: Theme.alpha(Theme.foreground, 0.06)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.foreground, 0.08)
+
+                    Text {
+                        id: uptimeLbl
+                        anchors.centerIn: parent
+                        text: root.uptimeString
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: 9
+                        font.weight: Font.Medium
+                        color: Theme.alpha(Theme.accent, 0.92)
+                    }
+                }
             }
         }
 
-        // Quick Action Buttons (Mode, Settings & Power)
+        // Streamlined HUD Command Cluster (System Mode Pill + Power)
         Row {
             id: actionsRow
             anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.topMargin: 2
-            spacing: 8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
 
-            // System Mode Switcher Capsule (0 Normal, 1 Game, 2 Presentation)
+            // System Mode Switcher Capsule (0 Normal, 1 Game, 2 Class)
             Rectangle {
                 id: modeBtn
-                height: 30
-                width: modeRow.implicitWidth + 20
-                radius: 15
+                height: 28
+                width: modeRow.implicitWidth + 18
+                radius: 14
                 readonly property int currentMode: root.systemMode
                 color: modeMouse.containsMouse
-                       ? (currentMode === 1 ? Theme.alpha(Theme.accent, 0.35) : (currentMode === 2 ? Theme.alpha(Theme.secondary, 0.35) : Theme.alpha(Theme.surface, 0.9)))
-                       : (currentMode === 1 ? Theme.alpha(Theme.accent, 0.22) : (currentMode === 2 ? Theme.alpha(Theme.secondary, 0.22) : Theme.alpha(Theme.surface, 0.5)))
+                       ? (currentMode === 1 ? Theme.alpha(Theme.accent, 0.28) : (currentMode === 2 ? Theme.alpha(Theme.secondary, 0.28) : Theme.alpha(Theme.surface, 0.78)))
+                       : (currentMode === 1 ? Theme.alpha(Theme.accent, 0.16) : (currentMode === 2 ? Theme.alpha(Theme.secondary, 0.16) : Theme.alpha(Theme.background, 0.55)))
                 border.color: modeMouse.containsMouse
-                              ? (currentMode === 1 ? Theme.accent : (currentMode === 2 ? Theme.secondary : Theme.alpha(Theme.foreground, 0.2)))
-                              : (currentMode === 1 ? Theme.alpha(Theme.accent, 0.6) : (currentMode === 2 ? Theme.alpha(Theme.secondary, 0.6) : Theme.alpha(Theme.foreground, 0.08)))
+                              ? (currentMode === 1 ? Theme.accent : (currentMode === 2 ? Theme.secondary : Theme.alpha(Theme.foreground, 0.22)))
+                              : (currentMode === 1 ? Theme.alpha(Theme.accent, 0.48) : (currentMode === 2 ? Theme.alpha(Theme.secondary, 0.48) : Theme.alpha(Theme.foreground, 0.10)))
                 border.width: 1
-                scale: modeMouse.pressed ? 0.93 : (modeMouse.containsMouse ? 1.04 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 120 } }
+                scale: modeMouse.pressed ? 0.93 : (modeMouse.containsMouse ? 1.03 : 1.0)
+                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Behavior on border.color { ColorAnimation { duration: 150 } }
 
                 Row {
                     id: modeRow
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 5
 
                     Image {
-                        width: 13
-                        height: 13
+                        width: 12
+                        height: 12
                         anchors.verticalCenter: parent.verticalCenter
                         source: modeBtn.currentMode === 1 ? root.gamepadSvg : (modeBtn.currentMode === 2 ? root.presentationSvg : root.desktopSvg)
                     }
@@ -446,47 +465,20 @@ Rectangle {
                 }
             }
 
-            // Settings button
-            Rectangle {
-                width: 30
-                height: 30
-                radius: 15
-                color: setMouse.containsMouse ? Theme.alpha(Theme.surface, 0.92) : Theme.alpha(Theme.surface, 0.55)
-                border.color: setMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.24) : Theme.alpha(Theme.foreground, 0.10)
-                border.width: 1
-                scale: setMouse.pressed ? 0.92 : (setMouse.containsMouse ? 1.06 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 140 } }
-                Behavior on border.color { ColorAnimation { duration: 140 } }
-
-                Image { anchors.centerIn: parent; width: 15; height: 15; source: root.settingsSvg }
-
-                MouseArea {
-                    id: setMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        actionProc.command = ["bash", "-c", "$HOME/.hyprconf/hypr/scripts/sh/qs-settings.sh --island"]
-                        actionProc.running = true
-                    }
-                }
-            }
-
             // Power button
             Rectangle {
-                width: 30
-                height: 30
-                radius: 15
-                color: pwrMouse.containsMouse ? Theme.alpha(Theme.error, 0.28) : Theme.alpha(Theme.surface, 0.55)
-                border.color: pwrMouse.containsMouse ? Theme.error : Theme.alpha(Theme.foreground, 0.10)
+                width: 28
+                height: 28
+                radius: 14
+                color: pwrMouse.containsMouse ? Theme.alpha(Theme.error, 0.22) : Theme.alpha(Theme.background, 0.55)
+                border.color: pwrMouse.containsMouse ? Theme.alpha(Theme.error, 0.75) : Theme.alpha(Theme.foreground, 0.10)
                 border.width: 1
-                scale: pwrMouse.pressed ? 0.92 : (pwrMouse.containsMouse ? 1.06 : 1.0)
+                scale: pwrMouse.pressed ? 0.92 : (pwrMouse.containsMouse ? 1.05 : 1.0)
                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                Image { anchors.centerIn: parent; width: 15; height: 15; source: root.powerSvg }
+                Image { anchors.centerIn: parent; width: 13; height: 13; source: root.powerSvg }
 
                 MouseArea {
                     id: pwrMouse

@@ -78,6 +78,17 @@ PanelWindow {
         Qt.quit()
     }
 
+    Shortcut {
+        sequence: "Escape"
+        onActivated: root.closeHud()
+    }
+
+    function svgUrl(svgContent) {
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
+    }
+
+    readonly property string keyboardSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="6.01" y2="8"/><line x1="10" y1="8" x2="10.01" y2="8"/><line x1="14" y1="8" x2="14.01" y2="8"/><line x1="18" y1="8" x2="18.01" y2="8"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="18" y1="12" x2="18.01" y2="12"/><line x1="8" y1="16" x2="16" y2="16"/></svg>')
+
     Item {
         anchors.fill: parent
 
@@ -94,7 +105,7 @@ PanelWindow {
             height: 640
             anchors.centerIn: parent
             radius: 16
-            color: Theme.alpha(Theme.surface, 0.85)
+            color: Theme.glassBase
             border.width: 1.2
             border.color: Theme.alpha(Theme.accent, 0.40)
             clip: true
@@ -138,11 +149,12 @@ PanelWindow {
                     width: 36; height: 36; radius: 8
                     color: Theme.alpha(Theme.accent, 0.18)
                     border.width: 1; border.color: Theme.accent
-                    Text {
+                    Image {
                         anchors.centerIn: parent
-                        text: "⌨"
-                        font.pixelSize: 18
-                        color: Theme.accent
+                        width: 18
+                        height: 18
+                        source: root.keyboardSvg
+                        sourceSize: Qt.size(36, 36)
                     }
                 }
 
@@ -155,7 +167,7 @@ PanelWindow {
                         color: Theme.foreground
                     }
                     Text {
-                        text: "Interactive Hyprland & Quickshell Cheatsheet • Click any shortcut to test"
+                        text: "Interactive Hyprland & Quickshell Cheatsheet • Click any shortcut to copy"
                         font.family: "Outfit"; font.pixelSize: 11
                         color: Theme.alpha(Theme.foreground, 0.50)
                     }
@@ -267,7 +279,7 @@ PanelWindow {
                 spacing: 6
 
                 Repeater {
-                    model: ["All", "Apps", "Windows", "Quickshell", "Workspaces", "Media", "System"]
+                    model: ["All", "Apps", "Windows", "Quickshell", "Workspaces", "Media", "System", "Utilities"]
                     delegate: Rectangle {
                         id: catTab
                         required property string modelData
@@ -358,6 +370,7 @@ PanelWindow {
                                     spacing: 3
 
                                     Text {
+                                        width: parent.width
                                         text: cardItem.modelData.action || ""
                                         font.family: "Outfit"; font.pixelSize: 12; font.weight: Font.Bold
                                         color: itemMouse.containsMouse ? Theme.accent : Theme.foreground
@@ -365,6 +378,7 @@ PanelWindow {
                                     }
 
                                     Text {
+                                        width: parent.width
                                         text: cardItem.modelData.desc || ""
                                         font.family: "Outfit"; font.pixelSize: 10
                                         color: Theme.alpha(Theme.foreground, 0.50)
@@ -400,9 +414,9 @@ PanelWindow {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     // Copy combo to clipboard
-                                    Quickshell.execDetached(["wl-copy", cardItem.modelData.combo])
+                                    Quickshell.execDetached(["wl-copy", "--", cardItem.modelData.combo || ""])
                                     var osdCmd = root.homeDir + "/.hyprconf/hypr/scripts/sh/osd-notify.sh"
-                                    Quickshell.execDetached([osdCmd, "keyboard", "1", "Shortcut Copied", "keyboard", cardItem.modelData.combo])
+                                    Quickshell.execDetached([osdCmd, "keyboard", "1", "Shortcut Copied", "keyboard", cardItem.modelData.combo || ""])
                                 }
                             }
                         }

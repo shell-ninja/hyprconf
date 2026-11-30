@@ -87,9 +87,14 @@ Item {
                     if (d.weather_category) root.weatherCategory = String(d.weather_category)
                     if (d.location) root.locationText = String(d.location)
                     else if (d.city) root.locationText = String(d.city)
-                    if (d.humidity) root.humidityText = String(d.humidity) + "%"
-                    if (d.wind_speed) root.windText = String(d.wind_speed) + " km/h"
-                    if (d.feels_like_C) root.feelsLikeC = String(d.feels_like_C) + "°C"
+                    if (d.humidity !== undefined && d.humidity !== null) root.humidityText = String(d.humidity) + "%"
+                    if (d.wind_speed !== undefined && d.wind_speed !== null) root.windText = String(d.wind_speed) + " km/h"
+                    if (d.feels_like_C !== undefined && d.feels_like_C !== null) {
+                        root.feelsLikeC = String(d.feels_like_C) + "°C"
+                        var fc = parseFloat(d.feels_like_C)
+                        if (!isNaN(fc)) root.feelsLikeF = Math.round(fc * 9.0 / 5.0 + 32.0) + "°F"
+                    }
+                    if (d.feels_like_F !== undefined && d.feels_like_F !== null) root.feelsLikeF = String(d.feels_like_F) + "°F"
                 } catch(e) {}
             }
         }
@@ -123,7 +128,7 @@ Item {
         radius: 20
         clip: true
         visible: (root.widgetConfig && root.widgetConfig.show_background !== undefined) ? (root.widgetConfig.show_background !== false) : true
-        color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.45), (root.widgetConfig && root.widgetConfig.glass_opacity !== undefined) ? root.widgetConfig.glass_opacity : 0.65)
+        color: Theme.alpha(Theme.mix(Theme.background, Theme.surface, 0.45), Theme.hyprOpacity)
         border.width: 1
         border.color: Theme.alpha(Theme.foreground, 0.12)
 

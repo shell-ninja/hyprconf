@@ -72,36 +72,67 @@ export GUM_SPIN_SPINNER="dot"
 export GUM_SPIN_SPINNER_FOREGROUND="#00e5ff"
 export GUM_SPIN_TITLE_FOREGROUND="#f8f8fc"
 
+_ui_char_len() {
+    LC_ALL=C.UTF-8 bash -c 'printf "%d" "${#1}"' _ "$1" 2>/dev/null || echo "${#1}"
+}
+
+_ui_box_line() {
+    local plain="$1"
+    local color="${2:-}"
+    local char_count pad
+    char_count="$(_ui_char_len "$plain")"
+    pad=$(( 60 - char_count ))
+    (( pad < 0 )) && pad=0
+    if [[ -n "$color" ]]; then
+        printf "  ${cyan}│${end}  ${color}%s${end}%*s${cyan}│${end}\n" "$plain" "$pad" ""
+    else
+        printf "  ${cyan}│${end}  %s%*s${cyan}│${end}\n" "$plain" "$pad" ""
+    fi
+}
+
 if command -v gum &> /dev/null; then
 display_text() {
+    local ver_tag="v1.0.3"
+    [[ -f "$dir/.version" ]] && ver_tag="$(tr -d '[:space:]' < "$dir/.version")"
+    local l1='   __ __                            ___ '
+    local l2='  / // /_ _____  ___________  ___  / _/ '
+    local l3=' / _  / // / _ \/ __/ __/ _ \/ _ \/ _/  '
+    local l4='/_//_/\_, / .__/_/  \__/\___/_//_/_/    '
+    local l5='     /___/_/                            '
     gum style \
         --border rounded \
         --border-foreground "#00e5ff" \
         --foreground "#00e5ff" \
         --align center \
-        --width 60 \
+        --width 64 \
         --margin "1" \
-        --padding "1" \
-'
-   __ __                            ___
-  / // /_ _____  ___________  ___  / _/
- / _  / // / _ \/ __/ __/ _ \/ _ \/ _/ 
-/_//_/\_, / .__/_/  \__/\___/_//_/_/   
-     /___/_/                                
-'
+        --padding "1 2" \
+        "$l1" "$l2" "$l3" "$l4" "$l5" "" "HYPRCONF STUDIO  •  Pure Quickshell Wayland  •  ${ver_tag}"
 }
 else
 display_text() {
-    printf "${cyan}"
-    cat << "EOF"
-   __ __                            ___
-  / // /_ _____  ___________  ___  / _/
- / _  / // / _ \/ __/ __/ _ \/ _ \/ _/ 
-/_//_/\_, / .__/_/  \__/\___/_//_/_/   
-     /___/_/                              
-
-EOF
-    printf "${end}"
+    local ver_tag="v1.0.3"
+    [[ -f "$dir/.version" ]] && ver_tag="$(tr -d '[:space:]' < "$dir/.version")"
+    local l1='          __ __                            ___ '
+    local l2='         / // /_ _____  ___________  ___  / _/ '
+    local l3='        / _  / // / _ \/ __/ __/ _ \/ _ \/ _/  '
+    local l4='       /_//_/\_, / .__/_/  \__/\___/_//_/_/    '
+    local l5='            /___/_/                            '
+    local sub="  HYPRCONF STUDIO  •  Pure Quickshell Wayland  •  ${ver_tag}"
+    local sub_pad=$(( 60 - $(_ui_char_len "$sub") ))
+    (( sub_pad < 0 )) && sub_pad=0
+    printf "\n"
+    printf "  ${cyan}╭──────────────────────────────────────────────────────────────╮${end}\n"
+    _ui_box_line ""
+    _ui_box_line "$l1" "$sky"
+    _ui_box_line "$l2" "$sky"
+    _ui_box_line "$l3" "$sky"
+    _ui_box_line "$l4" "$sky"
+    _ui_box_line "$l5" "$sky"
+    _ui_box_line ""
+    printf "  ${cyan}│${end}    ${white}${bold}%s${end}  ${muted}•  Pure Quickshell Wayland  •  %s${end}%*s${cyan}│${end}\n" \
+        "HYPRCONF STUDIO" "$ver_tag" "$sub_pad" ""
+    printf "  ${cyan}╰──────────────────────────────────────────────────────────────╯${end}\n\n"
 }
 fi
 
@@ -123,6 +154,7 @@ log_msg() {
 step_num=0
 current_step_label=""
 step_active=false
+step_started_at=0
 
 is_interactive_tty() {
     [[ -t 1 && -z "${HYPRCONF_TUI:-}" && "$non_interactive" != "true" ]]
@@ -133,11 +165,12 @@ step_start() {
     step_num=$((step_num + 1))
     current_step_label="$label"
     step_active=true
-    log_msg "[ $step_num ] - $label..."
+    step_started_at=$(date +%s)
+    log_msg "[$(printf '%02d' "$step_num")] $label..."
     if is_interactive_tty; then
-        printf "${cyan}[ %d ]${end} - ${white}%s...${end}" "$step_num" "$label"
+        printf "  ${cyan}◈ [%02d]${end} ${sky}▸${end} ${white}%s${end} ${muted}...${end}" "$step_num" "$label"
     else
-        printf "[ %d ] - %s...\n" "$step_num" "$label"
+        printf "  ◈ [%02d] ▸ %s...\n" "$step_num" "$label"
     fi
 }
 
@@ -145,11 +178,14 @@ step_done() {
     local mark="${1:-✓}"
     [[ "$step_active" == "true" ]] || return 0
     step_active=false
-    log_msg "[ $step_num ] - $current_step_label... [ $mark ]"
+    local elapsed=$(( $(date +%s) - step_started_at ))
+    local dur_tag=""
+    [[ $elapsed -ge 1 ]] && dur_tag=" (${elapsed}s)"
+    log_msg "[$(printf '%02d' "$step_num")] $current_step_label [DONE$dur_tag]"
     if is_interactive_tty; then
-        printf "\r\033[K${cyan}[ %d ]${end} - %s... ${green}[ %s ]${end}\n" "$step_num" "$current_step_label" "$mark"
+        printf "\r\033[K  ${green}%s [%02d]${end} ${muted}│${end} ${white}%s${end} ${green}[ DONE%s ]${end}\n" "$mark" "$step_num" "$current_step_label" "$dur_tag"
     else
-        printf "[ %d ] - %s... [ %s ]\n" "$step_num" "$current_step_label" "$mark"
+        printf "  %s [%02d] │ %s [ DONE%s ]\n" "$mark" "$step_num" "$current_step_label" "$dur_tag"
     fi
 }
 
@@ -157,11 +193,11 @@ step_fail() {
     local mark="${1:-✗}"
     [[ "$step_active" == "true" ]] || return 0
     step_active=false
-    log_msg "[ $step_num ] - $current_step_label... [ $mark ]"
+    log_msg "[$(printf '%02d' "$step_num")] $current_step_label [FAILED]"
     if is_interactive_tty; then
-        printf "\r\033[K${cyan}[ %d ]${end} - %s... ${red}[ %s ]${end}\n" "$step_num" "$current_step_label" "$mark"
+        printf "\r\033[K  ${red}%s [%02d]${end} ${muted}│${end} ${white}%s${end} ${red}[ FAILED ]${end}\n" "$mark" "$step_num" "$current_step_label"
     else
-        printf "[ %d ] - %s... [ %s ]\n" "$step_num" "$current_step_label" "$mark"
+        printf "  %s [%02d] │ %s [ FAILED ]\n" "$mark" "$step_num" "$current_step_label"
     fi
 }
 
@@ -183,13 +219,13 @@ msg() {
 
     log_msg "[$actn] $text"
     case $actn in
-        ask) printf "${orange}??${end} %s\n" "$text" ;;
-        att) printf "${sky}!!${end} %s\n" "$text" ;;
+        ask) printf "  ${orange}◇${end} ${white}%s${end}\n" "$text" ;;
+        att) printf "  ${cyan}◈${end} ${sky}%s${end}\n" "$text" ;;
         err)
             if [[ "$step_active" == "true" ]]; then
                 step_fail "✗"
             fi
-            printf "${red}>< Error: %s${end}\n" "$text" >&2
+            printf "  ${red}✕ Error:${end} %s\n" "$text" >&2
             ;;
     esac
 }
@@ -324,7 +360,7 @@ ensure_sudo_session() {
     if sudo -n true 2>/dev/null; then
         return 0
     fi
-    printf "${sky}:: Administrator access is needed for system configuration:${end}\n"
+    printf "  ${cyan}◈${end} ${sky}Elevated access required for system configuration:${end}\n"
     if sudo -v; then
         if [[ -z "$sudo_keepalive_pid" ]]; then
             (
@@ -377,7 +413,7 @@ fi
 
 [[ -e "$hypr_cache" ]] && cp -r "$hypr_cache" "$backup_dir/" 2>> "$log" || true
 
-# Helper to find existing palette files
+# Helper to find existing palette files (prefers newest non-broken regular file)
 find_first_existing_file() {
     for p in "$@"; do
         if [[ -f "$p" && ! -L "$p" ]]; then
@@ -394,13 +430,25 @@ find_first_existing_file() {
     return 1
 }
 
+find_newest_existing_file() {
+    local best=""
+    for p in "$@"; do
+        [[ -f "$p" ]] || continue
+        if [[ -z "$best" || "$p" -nt "$best" ]]; then
+            best="$p"
+        fi
+    done
+    [[ -n "$best" ]] && echo "$best"
+}
+
 colors_backup="$backup_dir/existing_colors"
 mkdir -p "$colors_backup"
 
-existing_colors_json=$(find_first_existing_file "$user_state_dir/colors.json" "$HOME/.hyprconf/quickshell/colors.json" "$HOME/.config/quickshell/colors.json" || true)
+# Prefer the live generated colors.json over $user_state_dir/colors.json (older installs didn't sync user_state_dir)
+existing_colors_json=$(find_newest_existing_file "$HOME/.hyprconf/quickshell/colors.json" "$HOME/.config/quickshell/colors.json" "$user_state_dir/colors.json" || true)
 existing_theme_lua=$(find_first_existing_file "$HOME/.hyprconf/hypr/theme.lua" "$HOME/.config/hypr/theme.lua" || true)
 existing_colors_sh=$(find_first_existing_file "$HOME/.hyprconf/hypr/scripts/sh/colors.sh" "$HOME/.config/hypr/scripts/sh/colors.sh" || true)
-existing_kitty_colors=$(find_first_existing_file "$HOME/.config/kitty/colors-kitty.conf" "$HOME/.hyprconf/kitty/colors-kitty.conf" || true)
+existing_kitty_colors=$(find_first_existing_file "$HOME/.hyprconf/kitty/themes/theme.conf" "$HOME/.config/kitty/themes/theme.conf" "$HOME/.config/kitty/colors-kitty.conf" "$HOME/.hyprconf/kitty/colors-kitty.conf" || true)
 existing_qt6ct_colors=$(find_first_existing_file "$HOME/.config/qt6ct/colors/theme.conf" || true)
 existing_btop_theme=$(find_first_existing_file "$HOME/.config/btop/themes/theme.theme" "$HOME/.hyprconf/btop/themes/theme.theme" || true)
 
@@ -476,7 +524,10 @@ done
 if [[ "$has_config_backup_work" == "true" ]]; then
     step_start "Backing up existing configurations"
 
-    [[ -n "$existing_colors_json" ]] && cp "$existing_colors_json" "$colors_backup/colors.json" 2>> "$log" && cp "$existing_colors_json" "$user_state_dir/colors.json" 2>> "$log"
+    if [[ -n "$existing_colors_json" ]]; then
+        cp -f "$existing_colors_json" "$colors_backup/colors.json" 2>> "$log" || true
+        [[ "$existing_colors_json" != "$user_state_dir/colors.json" ]] && cp -f "$existing_colors_json" "$user_state_dir/colors.json" 2>> "$log" || true
+    fi
     [[ -n "$existing_theme_lua" ]] && cp "$existing_theme_lua" "$colors_backup/theme.lua" 2>> "$log"
     [[ -n "$existing_colors_sh" ]] && cp "$existing_colors_sh" "$colors_backup/colors.sh" 2>> "$log"
     [[ -n "$existing_kitty_colors" ]] && cp "$existing_kitty_colors" "$colors_backup/colors-kitty.conf" 2>> "$log"
@@ -548,14 +599,32 @@ migrate_wallpaper_symlink() {
         if [[ -n "$real_target" && -f "$real_target" ]]; then
             ln -sfn "$real_target" "$dest"
         else
-            cp -L "$src" "$dest" 2>/dev/null || cp -a "$src" "$dest" 2>/dev/null || true
+            local raw_target wh_base
+            raw_target=$(readlink "$src" 2>/dev/null || true)
+            wh_base=$(basename "$raw_target")
+            if [[ -n "$wh_base" && -f "$user_state_dir/wallhaven/$wh_base" ]]; then
+                ln -sfn "$user_state_dir/wallhaven/$wh_base" "$dest"
+            else
+                cp -L "$src" "$dest" 2>/dev/null || cp -a "$src" "$dest" 2>/dev/null || true
+            fi
         fi
     elif [[ -f "$src" ]]; then
         cp -a "$src" "$dest"
     fi
 }
 
-mkdir -p "$user_state_dir/.cache"
+mkdir -p "$user_state_dir/.cache" "$user_state_dir/wallhaven"
+
+# Preserve downloaded Wallhaven wallpapers inside persistent ~/.local/share/hyprconf/wallhaven
+for legacy_wh in \
+    "$HOME/.hyprconf/hypr/Wallpaper/wallhaven" \
+    "$HOME/.config/hypr/Wallpaper/wallhaven" \
+    "$HOME/.backup_hyprconf-${USER}/.hyprconf/hypr/Wallpaper/wallhaven" \
+    "$wallpapers_backup/wallhaven"; do
+    if [[ -d "$legacy_wh" && ! -L "$legacy_wh" ]]; then
+        cp -rn "$legacy_wh/." "$user_state_dir/wallhaven/" 2>/dev/null || true
+    fi
+done
 
 has_migration_work=false
 for base_dir in "$HOME/.hyprconf" "$HOME/.config" "$HOME/.backup_hyprconf-${USER}" "$HOME/.backup_hyprconf-${USER}/.hyprconf"; do
@@ -684,7 +753,8 @@ if [[ "$had_hypr_cache" == "true" || "$had_existing_wallpaper" == "true" ]]; the
         [[ -f "$colors_backup/theme.lua" ]] && cp -f "$colors_backup/theme.lua" "$HOME/.hyprconf/hypr/theme.lua"
         [[ -f "$colors_backup/colors.sh" ]] && cp -f "$colors_backup/colors.sh" "$HOME/.hyprconf/hypr/scripts/sh/colors.sh"
         if [[ -f "$colors_backup/colors-kitty.conf" ]]; then
-            mkdir -p "$HOME/.config/kitty" "$HOME/.hyprconf/kitty"
+            mkdir -p "$HOME/.config/kitty/themes" "$HOME/.hyprconf/kitty/themes"
+            cp -f "$colors_backup/colors-kitty.conf" "$HOME/.hyprconf/kitty/themes/theme.conf"
             cp -f "$colors_backup/colors-kitty.conf" "$HOME/.config/kitty/colors-kitty.conf"
             cp -f "$colors_backup/colors-kitty.conf" "$HOME/.hyprconf/kitty/colors-kitty.conf"
         fi
@@ -741,6 +811,12 @@ if [[ -d "$settings_dir" && -d "$lockscreen_dir" ]]; then
         fi
     done
 fi
+if [[ -d "$settings_dir" && -d "$island_dir" ]]; then
+    target="$settings_dir/WeatherAtmosphere.qml"
+    if [[ ! -e "$target" || ( -L "$target" && "$(readlink "$target")" =~ /home/ ) ]]; then
+        ln -sfn "../island/WeatherAtmosphere.qml" "$target"
+    fi
+fi
 
 if [[ -d "$bar_dir" && -d "$island_dir" ]]; then
     target="$bar_dir/island_mod"
@@ -749,15 +825,41 @@ if [[ -d "$bar_dir" && -d "$island_dir" ]]; then
     fi
 fi
 
-for sub in "$island_dir" "$launcher_dir" "$launcher_theme_dir" "$settings_dir" "$widgets_dir" "$lockscreen_dir" "$dock_dir" "$bar_dir" "$sidebar_dir" "$updater_dir" "$welcome_dir"; do
+for sub in \
+    "$island_dir" "$launcher_dir" "$launcher_theme_dir" "$settings_dir" \
+    "$widgets_dir" "$lockscreen_dir" "$dock_dir" "$bar_dir" \
+    "$sidebar_dir" "$updater_dir" "$welcome_dir" \
+    "$HOME/.hyprconf/quickshell/screenshot" "$HOME/.hyprconf/quickshell/switcher" \
+    "$HOME/.hyprconf/quickshell/wallpaper" "$HOME/.hyprconf/quickshell/emoji" \
+    "$HOME/.hyprconf/quickshell/keybinds"; do
     [[ -d "$sub" ]] || continue
     [[ ! -e "$sub/Theme.qml" || ( -L "$sub/Theme.qml" && "$(readlink "$sub/Theme.qml")" =~ /home/ ) ]] && ln -sfn "../Theme.qml" "$sub/Theme.qml"
     [[ ! -e "$sub/colors.json" || ( -L "$sub/colors.json" && "$(readlink "$sub/colors.json")" =~ /home/ ) ]] && ln -sfn "../colors.json" "$sub/colors.json"
 done
 
+screenshot_dir="$HOME/.hyprconf/quickshell/screenshot"
+if [[ -d "$screenshot_dir" && -d "$island_dir" ]]; then
+    target="$screenshot_dir/ScreenshotView.qml"
+    if [[ ! -e "$target" || ( -L "$target" && "$(readlink "$target")" =~ /home/ ) ]]; then
+        ln -sfn "../island/ScreenshotView.qml" "$target"
+    fi
+    target_fx="$screenshot_dir/effects_mod"
+    if [[ ! -e "$target_fx" || ( -L "$target_fx" && "$(readlink "$target_fx")" =~ /home/ ) ]]; then
+        ln -sfn "../effects" "$target_fx"
+    fi
+fi
+mkdir -p "$HOME/Pictures/Screenshots"
+
 if [[ -f "$settings_dir/qmldir" ]]; then
     grep -q "DockSection" "$settings_dir/qmldir" || echo "DockSection 1.0 DockSection.qml" >> "$settings_dir/qmldir"
     grep -q "KeybindsSection" "$settings_dir/qmldir" || echo "KeybindsSection 1.0 KeybindsSection.qml" >> "$settings_dir/qmldir"
+    grep -q "PluginsSection" "$settings_dir/qmldir" || echo "PluginsSection 1.0 PluginsSection.qml" >> "$settings_dir/qmldir"
+    grep -q "ControlCenterSection" "$settings_dir/qmldir" || echo "ControlCenterSection 1.0 ControlCenterSection.qml" >> "$settings_dir/qmldir"
+    grep -q "WeatherAtmosphere" "$settings_dir/qmldir" || echo "WeatherAtmosphere 1.0 WeatherAtmosphere.qml" >> "$settings_dir/qmldir"
+    grep -q "CanvasPresetsModal" "$settings_dir/qmldir" || echo "CanvasPresetsModal 1.0 CanvasPresetsModal.qml" >> "$settings_dir/qmldir"
+    if ! grep -q "FastfetchSection" "$settings_dir/qmldir" && [[ -f "$settings_dir/FastfetchSection.qml" ]]; then
+        echo "FastfetchSection 1.0 FastfetchSection.qml" >> "$settings_dir/qmldir"
+    fi
     if ! grep -q "BarSection" "$settings_dir/qmldir" && [[ -f "$settings_dir/BarSection.qml" ]]; then
         echo "BarSection 1.0 BarSection.qml" >> "$settings_dir/qmldir"
     fi
@@ -768,22 +870,48 @@ fi
 if [[ -f "$island_dir/qmldir" ]]; then
     grep -q "KeybindsView" "$island_dir/qmldir" || echo "KeybindsView 1.0 KeybindsView.qml" >> "$island_dir/qmldir"
     grep -q "WifiNetworkDialog" "$island_dir/qmldir" || echo "WifiNetworkDialog 1.0 WifiNetworkDialog.qml" >> "$island_dir/qmldir"
+    grep -q "EthernetNetworkDialog" "$island_dir/qmldir" || echo "EthernetNetworkDialog 1.0 EthernetNetworkDialog.qml" >> "$island_dir/qmldir"
+    grep -q "BluetoothDialog" "$island_dir/qmldir" || echo "BluetoothDialog 1.0 BluetoothDialog.qml" >> "$island_dir/qmldir"
+    grep -q "AudioMixerDialog" "$island_dir/qmldir" || echo "AudioMixerDialog 1.0 AudioMixerDialog.qml" >> "$island_dir/qmldir"
+    grep -q "NightLightDialog" "$island_dir/qmldir" || echo "NightLightDialog 1.0 NightLightDialog.qml" >> "$island_dir/qmldir"
+    grep -q "CaffeineDialog" "$island_dir/qmldir" || echo "CaffeineDialog 1.0 CaffeineDialog.qml" >> "$island_dir/qmldir"
+    grep -q "WeatherPage" "$island_dir/qmldir" || echo "WeatherPage 1.0 WeatherPage.qml" >> "$island_dir/qmldir"
+    grep -q "WeatherAtmosphere" "$island_dir/qmldir" || echo "WeatherAtmosphere 1.0 WeatherAtmosphere.qml" >> "$island_dir/qmldir"
+    grep -q "MediaDownloaderView" "$island_dir/qmldir" || echo "MediaDownloaderView 1.0 MediaDownloaderView.qml" >> "$island_dir/qmldir"
     grep -q "IslandBatteryIndicator" "$island_dir/qmldir" || echo "IslandBatteryIndicator 1.0 IslandBatteryIndicator.qml" >> "$island_dir/qmldir"
     grep -q "IslandMediaIndicators" "$island_dir/qmldir" || echo "IslandMediaIndicators 1.0 IslandMediaIndicators.qml" >> "$island_dir/qmldir"
     grep -q "WallpaperFx" "$island_dir/qmldir" || echo "WallpaperFx 1.0 WallpaperFx.qml" >> "$island_dir/qmldir"
 fi
 
-# Ensure Qt6 RHI shader binaries for wallpaper transitions exist and are compiled
-shaders_dir="$HOME/.hyprconf/quickshell/island/shaders"
-if [[ -d "$shaders_dir" ]]; then
-    qsb_bin="$(command -v qsb 2>/dev/null || echo "/usr/lib/qt6/bin/qsb")"
-    if [[ -x "$qsb_bin" ]]; then
-        for s in wallfx.frag wallfx.vert; do
-            if [[ -f "$shaders_dir/$s" && ( ! -f "$shaders_dir/${s}.qsb" || "$shaders_dir/$s" -nt "$shaders_dir/${s}.qsb" ) ]]; then
-                "$qsb_bin" --qt6 -o "$shaders_dir/${s}.qsb" "$shaders_dir/$s" >> "$log" 2>&1 || true
+# Ensure Qt6 RHI shader binaries match host Qt6 version (Arch, Fedora, Debian/Ubuntu)
+qsb_bin=""
+for cand in \
+    "$(command -v qsb 2>/dev/null || true)" \
+    "$(command -v qsb-qt6 2>/dev/null || true)" \
+    "/usr/lib/qt6/bin/qsb" \
+    "/usr/lib64/qt6/bin/qsb" \
+    "/usr/lib/x86_64-linux-gnu/qt6/bin/qsb" \
+    "/usr/lib/aarch64-linux-gnu/qt6/bin/qsb" \
+    /usr/lib/*/qt6/bin/qsb; do
+    if [[ -n "$cand" && -x "$cand" ]]; then
+        qsb_bin="$cand"
+        break
+    fi
+done
+if [[ -n "$qsb_bin" ]]; then
+    for shaders_dir in "$HOME/.hyprconf/quickshell/island/shaders" "$HOME/.hyprconf/quickshell/effects"; do
+        [[ -d "$shaders_dir" ]] || continue
+        for s in wallfx.frag wallfx.vert spotlight.frag spotlight.vert; do
+            if [[ -f "$shaders_dir/$s" ]]; then
+                tmp_qsb="$shaders_dir/${s}.qsb.tmp"
+                if "$qsb_bin" --qt6 -o "$tmp_qsb" "$shaders_dir/$s" >> "$log" 2>&1 && [[ -s "$tmp_qsb" ]]; then
+                    mv -f "$tmp_qsb" "$shaders_dir/${s}.qsb"
+                else
+                    rm -f "$tmp_qsb"
+                fi
             fi
         done
-    fi
+    done
 fi
 
 local_hyprconf=""
@@ -820,6 +948,15 @@ ln -sfn "$user_state_dir/island.json" "$island_dir/config.json"
 ln -sfn "$user_state_dir/launcher.json" "$launcher_dir/config.json"
 ln -sfn "$user_state_dir/dock.json" "$dock_dir/dock.json"
 ln -sfn "$user_state_dir/bar.json" "$bar_dir/config.json"
+if [[ ! -f "$user_state_dir/monitor.lua" ]]; then
+    if [[ -f "$HOME/.hyprconf/hypr/configs/monitor.lua" && ! -L "$HOME/.hyprconf/hypr/configs/monitor.lua" ]]; then
+        cp -f "$HOME/.hyprconf/hypr/configs/monitor.lua" "$user_state_dir/monitor.lua"
+    elif [[ -f "$HOME/.config/hypr/configs/monitor.lua" && ! -L "$HOME/.config/hypr/configs/monitor.lua" ]]; then
+        cp -f "$HOME/.config/hypr/configs/monitor.lua" "$user_state_dir/monitor.lua"
+    elif [[ -f "$dir/local/share/hyprconf/monitor.lua" ]]; then
+        cp -f "$dir/local/share/hyprconf/monitor.lua" "$user_state_dir/monitor.lua"
+    fi
+fi
 ln -sfn "$user_state_dir/monitor.lua" "$HOME/.hyprconf/hypr/configs/monitor.lua"
 
 if [[ ! -f "$user_state_dir/keybinds.lua" ]]; then
@@ -838,6 +975,24 @@ if [[ ! -f "$user_state_dir/keybinds.lua" ]]; then
     fi
 fi
 ln -sfn "$user_state_dir/keybinds.lua" "$HOME/.hyprconf/hypr/configs/keybinds.lua"
+# Auto-migrate obsolete SUPER + X power-menu bindings from pre-Quickshell installs (Noctalia)
+if [[ -f "$user_state_dir/keybinds.lua" ]] && grep -qE 'panel-toggle[[:space:]]+session' "$user_state_dir/keybinds.lua" 2>/dev/null; then
+    python3 - "$user_state_dir/keybinds.lua" >> "$log" 2>&1 << 'PY' || true
+import re, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+txt = p.read_text(encoding="utf-8")
+if 'local qsPower' not in txt:
+    txt = re.sub(r'(local\s+sh_dir\s*=[^\n]+\n)', r'\1local qsPower = sh_dir .. "/qs-power.sh"\n', txt, count=1)
+new_txt = re.sub(
+    r'hl\.bind\([^,\n]*\+\s*X"[^,\n]*,\s*hl\.dsp\.exec_cmd\([^\n]*panel-toggle\s+session[^\n]*\)\)',
+    'hl.bind(mainMod .. " + X", hl.dsp.exec_cmd(qsPower))',
+    txt,
+)
+if new_txt != txt:
+    p.write_text(new_txt, encoding="utf-8")
+PY
+fi
 ln -sfn "$user_state_dir/welcome-app.json" "$HOME/.hyprconf/hypr/welcome-app.json"
 
 mkdir -p "$user_state_dir/.cache"
@@ -933,19 +1088,36 @@ if command -v python3 &>/dev/null; then
     need_venv=false
     if [[ ! -x "$venv_dir/bin/python3" ]]; then
         need_venv=true
-    else
-        if ! "$venv_dir/bin/python3" -c "import PIL, cv2, numpy, onnxruntime" &>/dev/null; then
-            need_venv=true
-        fi
+    elif ! "$venv_dir/bin/python3" -c "import PIL, cv2, numpy" &>/dev/null; then
+        need_venv=true
+    elif [[ ! -f "$venv_dir/.ort_checked" ]] && ! "$venv_dir/bin/python3" -c "import onnxruntime" &>/dev/null; then
+        need_venv=true
     fi
 
     if [[ "$need_venv" == "true" ]]; then
         step_start "Setting up Python environment for wallpaper transitions"
         mkdir -p "$(dirname "$venv_dir")"
-        python3 -m venv --system-site-packages "$venv_dir" >> "$log" 2>&1 || python3 -m venv "$venv_dir" >> "$log" 2>&1 || true
+        if ! python3 -m venv --system-site-packages "$venv_dir" >> "$log" 2>&1; then
+            python3 -m venv "$venv_dir" >> "$log" 2>&1 || true
+        fi
         if [[ -x "$venv_dir/bin/pip" ]]; then
-            "$venv_dir/bin/pip" install --quiet --upgrade pip >> "$log" 2>&1 || true
-            "$venv_dir/bin/pip" install --quiet pillow numpy opencv-python onnxruntime >> "$log" 2>&1 || true
+            "$venv_dir/bin/pip" install --disable-pip-version-check --quiet --upgrade pip >> "$log" 2>&1 || true
+            declare -A _py_mods=(
+                [pillow]="PIL"
+                [numpy]="numpy"
+                [opencv-python-headless]="cv2"
+                [onnxruntime]="onnxruntime"
+            )
+            for _pkg in pillow numpy opencv-python-headless onnxruntime; do
+                _mod="${_py_mods[$_pkg]}"
+                if ! "$venv_dir/bin/python3" -c "import $_mod" &>/dev/null; then
+                    "$venv_dir/bin/pip" install --disable-pip-version-check --quiet "$_pkg" >> "$log" 2>&1 || true
+                fi
+            done
+            touch "$venv_dir/.ort_checked" 2>/dev/null || true
+        elif [[ ! -x "$venv_dir/bin/python3" ]] || ! "$venv_dir/bin/python3" -c "import PIL, numpy" &>/dev/null; then
+            # Avoid leaving an unusable partial venv (e.g., Debian without python3-venv)
+            rm -rf "$venv_dir" 2>/dev/null || true
         fi
         step_done
     fi
@@ -991,9 +1163,17 @@ if [[ -n "$local_src" ]]; then
         mkdir -p "$HOME/.local/share/konsole"
         cp -a "$local_src/share/konsole/." "$HOME/.local/share/konsole/"
     fi
-    if [[ ! -d "$HOME/.local/share/fastfetch" && -d "$local_src/share/fastfetch" ]]; then
+    if [[ -d "$local_src/share/fastfetch" ]]; then
         mkdir -p "$HOME/.local/share/fastfetch"
-        cp -a "$local_src/share/fastfetch/." "$HOME/.local/share/fastfetch/"
+        while IFS= read -r -d '' src_file; do
+            rel_path="${src_file#"$local_src/share/fastfetch/"}"
+            dest_file="$HOME/.local/share/fastfetch/$rel_path"
+            mkdir -p "$(dirname "$dest_file")"
+            [[ -L "$dest_file" && ! -e "$dest_file" ]] && rm -f "$dest_file"
+            if [[ ! -e "$dest_file" && ! -L "$dest_file" ]]; then
+                cp -a "$src_file" "$dest_file"
+            fi
+        done < <(find "$local_src/share/fastfetch" -type f -print0)
     fi
     if [[ -d "$local_src/share/hyprconf" ]]; then
         mkdir -p "$HOME/.local/share/hyprconf"
@@ -1075,7 +1255,7 @@ if [[ -n "$extras_src" ]]; then
             wayland_sudo_ok=true
         elif [[ -t 0 && -z "${HYPRCONF_TUI:-}" ]]; then
             # Run interactive sudo prompt cleanly on its own lines before printing [ N ] progress
-            printf "\n${cyan}:: Root password required to install Wayland session entry:${end}\n"
+            printf "\n  ${cyan}◈${end} ${sky}Elevated access required to install Wayland session entry:${end}\n"
             if sudo sh -c 'mkdir -p "$1" && cp -f "$2" "$1/"' _ "$wayland_session_dir" "$extras_src/hyprland.desktop"; then
                 wayland_sudo_ok=done
             fi
@@ -1107,13 +1287,17 @@ if [[ -d "$wallpapers_backup" || -e "$hypr_cache_backup" ]]; then
     step_start "Restoring custom wallpapers & cache backup"
     if [[ -d "$wallpapers_backup" ]]; then
         target_wallpapers="$HOME/.hyprconf/hypr/Wallpaper"
-        mkdir -p "$target_wallpapers"
+        mkdir -p "$target_wallpapers" "$user_state_dir/wallhaven"
         restored_wallpapers=0
         skipped_wallpapers=0
 
         for wall_entry in "$wallpapers_backup"/*; do
             [[ -e "$wall_entry" ]] || continue
             wall_name=$(basename "$wall_entry")
+            if [[ "$wall_name" == "wallhaven" && -d "$wall_entry" ]]; then
+                cp -rn "$wall_entry/." "$user_state_dir/wallhaven/" 2>/dev/null || true
+                continue
+            fi
             if [[ ! -e "$target_wallpapers/$wall_name" && ! -L "$target_wallpapers/$wall_name" ]]; then
                 cp -a "$wall_entry" "$target_wallpapers/"
                 restored_wallpapers=$((restored_wallpapers + 1))
@@ -1130,6 +1314,12 @@ if [[ -d "$wallpapers_backup" || -e "$hypr_cache_backup" ]]; then
     fi
     step_done
 fi
+mkdir -p "$HOME/.hyprconf/hypr/Wallpaper" "$user_state_dir/wallhaven"
+if [[ -d "$HOME/.hyprconf/hypr/Wallpaper/wallhaven" && ! -L "$HOME/.hyprconf/hypr/Wallpaper/wallhaven" ]]; then
+    cp -rn "$HOME/.hyprconf/hypr/Wallpaper/wallhaven/." "$user_state_dir/wallhaven/" 2>/dev/null || true
+    rm -rf "$HOME/.hyprconf/hypr/Wallpaper/wallhaven"
+fi
+ln -sfn "$user_state_dir/wallhaven" "$HOME/.hyprconf/hypr/Wallpaper/wallhaven"
 rm -rf "$backup_dir"
 
 # ─── Apply User Selections & Defaults ────────────────────────────────────
@@ -1277,20 +1467,40 @@ generate_color_scheme() {
     fi
 }
 
-# Resolve wallpaper path (preserve existing or apply default)
+# Resolve wallpaper path (preserve existing / Wallhaven or apply default)
 wallpaper=""
-if [[ "$had_hypr_cache" == "true" || "$had_existing_wallpaper" == "true" ]]; then
+if [[ "$had_hypr_cache" == "true" || "$had_existing_wallpaper" == "true" || -f "$user_state_dir/wallpaper_config.json" ]]; then
     if [[ -e "$user_state_dir/.cache/current_wallpaper.png" ]]; then
         wallpaper="$(readlink -f "$user_state_dir/.cache/current_wallpaper.png" 2>/dev/null || echo "$user_state_dir/.cache/current_wallpaper.png")"
     fi
-    if [[ ( -z "$wallpaper" || ! -f "$wallpaper" ) && -f "$user_state_dir/.cache/.wallpaper" ]]; then
-        saved_name=$(cat "$user_state_dir/.cache/.wallpaper" 2>/dev/null | tr -d '[:space:]')
+    if [[ -z "$wallpaper" || ! -f "$wallpaper" ]]; then
+        saved_name=""
+        [[ -f "$user_state_dir/.cache/.wallpaper" ]] && saved_name=$(tr -d '[:space:]' < "$user_state_dir/.cache/.wallpaper" 2>/dev/null || true)
+        if [[ -z "$saved_name" && -L "$user_state_dir/.cache/current_wallpaper.png" ]]; then
+            raw_cur=$(readlink "$user_state_dir/.cache/current_wallpaper.png" 2>/dev/null || true)
+            raw_base=$(basename "$raw_cur")
+            saved_name="${raw_base%.*}"
+        fi
         if [[ -n "$saved_name" ]]; then
-            found_wall=$(find "$HOME/.hyprconf/hypr/Wallpaper" -maxdepth 1 -name "${saved_name}*" 2>/dev/null | head -n 1)
+            found_wall=$(find -L "$user_state_dir/wallhaven" "$HOME/.hyprconf/hypr/Wallpaper" "$HOME/.backup_hyprconf-${USER}/.hyprconf/hypr/Wallpaper" -type f -name "${saved_name}.*" 2>/dev/null | head -n 1 || true)
             if [[ -n "$found_wall" && -f "$found_wall" ]]; then
-                wallpaper="$found_wall"
+                if [[ "$saved_name" == wallhaven-* && "$(dirname "$found_wall")" != "$user_state_dir/wallhaven" ]]; then
+                    mkdir -p "$user_state_dir/wallhaven"
+                    cp -f "$found_wall" "$user_state_dir/wallhaven/$(basename "$found_wall")" 2>/dev/null || true
+                    wallpaper="$user_state_dir/wallhaven/$(basename "$found_wall")"
+                else
+                    wallpaper="$found_wall"
+                fi
                 ln -sfn "$wallpaper" "$user_state_dir/.cache/current_wallpaper.png"
             fi
+        fi
+    fi
+    # Fallback: restore missing Wallhaven wallpaper automatically via saved wallhaven_url / wallhaven_id
+    if [[ ( -z "$wallpaper" || ! -f "$wallpaper" ) && -f "$HOME/.hyprconf/hypr/scripts/py/wallhaven-bridge.py" ]]; then
+        wh_restored=$(python3 "$HOME/.hyprconf/hypr/scripts/py/wallhaven-bridge.py" restore --no-apply 2>/dev/null || true)
+        if [[ -n "$wh_restored" && -f "$wh_restored" ]]; then
+            wallpaper="$wh_restored"
+            ln -sfn "$wallpaper" "$user_state_dir/.cache/current_wallpaper.png"
         fi
     fi
     [[ -f "$wallpaper" ]] && log_msg "Preserved existing user wallpaper: $(basename "$wallpaper")"
@@ -1332,8 +1542,30 @@ for d in "$HOME/.hyprconf/gtk-3.0" "$HOME/.hyprconf/gtk-4.0" "$HOME/.config/gtk-
 done
 step_done
 
-if [[ "$had_hypr_cache" != "true" && "$had_existing_wallpaper" != "true" ]]; then
-    step_start "Generating dynamic color palette"
+# Preserve color_variant from backed-up colors.json when wallpaper_config.json does not specify one
+if [[ -f "$HOME/.hyprconf/quickshell/colors.json" && -f "$user_state_dir/wallpaper_config.json" ]]; then
+    python3 - "$HOME/.hyprconf/quickshell/colors.json" "$user_state_dir/wallpaper_config.json" >> "$log" 2>&1 << 'PY' || true
+import json, sys
+from pathlib import Path
+cj, wc = Path(sys.argv[1]), Path(sys.argv[2])
+try:
+    cdata = json.loads(cj.read_text(encoding="utf-8"))
+    wdata = json.loads(wc.read_text(encoding="utf-8"))
+    v = cdata.get("variant")
+    if v and not wdata.get("color_variant"):
+        wdata["color_variant"] = str(v).lower()
+        wc.write_text(json.dumps(wdata, indent=2) + "\n", encoding="utf-8")
+except Exception:
+    pass
+PY
+fi
+
+if [[ -f "$wallpaper" ]]; then
+    if [[ "$had_hypr_cache" == "true" || "$had_existing_wallpaper" == "true" ]]; then
+        step_start "Re-synchronizing dynamic color palette"
+    else
+        step_start "Generating dynamic color palette"
+    fi
     generate_color_scheme
     step_done
 fi
@@ -1403,11 +1635,20 @@ for qtconf in "$HOME/.config/qt5ct/qt5ct.conf" "$HOME/.config/qt6ct/qt6ct.conf";
     fi
 done
 
-mkdir -p "$HOME/.config/Kvantum"
+rm -rf "$HOME/.hyprconf/Kvantum/Dracula" "$HOME/.config/Kvantum/Dracula"
+mkdir -p "$HOME/.config/Kvantum/Hyprconf"
+if [[ -d "$HOME/.hyprconf/Kvantum/Hyprconf" ]]; then
+    cp -a "$HOME/.hyprconf/Kvantum/Hyprconf/." "$HOME/.config/Kvantum/Hyprconf/" 2>> "$log" || true
+fi
 if command -v crudini &> /dev/null; then
-    crudini --set ~/.config/Kvantum/kvantum.kvconfig General theme "Dracula" >> "$log" 2>&1 || true
+    crudini --set ~/.config/Kvantum/kvantum.kvconfig General theme "Hyprconf" >> "$log" 2>&1 || true
 elif [[ -n "$KWRITECONFIG" ]]; then
-    "$KWRITECONFIG" --file ~/.config/Kvantum/kvantum.kvconfig --group General --key theme "Dracula" >> "$log" 2>&1 || true
+    "$KWRITECONFIG" --file ~/.config/Kvantum/kvantum.kvconfig --group General --key theme "Hyprconf" >> "$log" 2>&1 || true
+else
+    printf "[General]\ntheme=Hyprconf\n\n[Icons]\ntheme=kora\n" > "$HOME/.config/Kvantum/kvantum.kvconfig"
+fi
+if [[ -f "$HOME/.hyprconf/hypr/scripts/py/hypr-colors.py" ]]; then
+    python3 "$HOME/.hyprconf/hypr/scripts/py/hypr-colors.py" --sync-kvantum >> "$log" 2>&1 || true
 fi
 
 kdeglobals="$HOME/.config/kdeglobals"
@@ -1451,6 +1692,12 @@ chmod +x "$HOME/.hyprconf/hypr/scripts"/* "$HOME/.hyprconf/hypr/scripts/sh"/* "$
 step_done
 
 log_msg "Script execution completed successfully."
-printf "\n${green}Setup completed! Please log out and log back in to enjoy your setup.${end}\n"
+printf "\n"
+steps_summary=$(printf "Steps completed: %02d  •  Log: Logs/dotfiles.log" "$step_num")
+printf "  ${cyan}╭──────────────────────────────────────────────────────────────╮${end}\n"
+_ui_box_line "✓ HYPRCONF DEPLOYMENT COMPLETE" "${green}${bold}"
+_ui_box_line "$steps_summary" "${muted}"
+_ui_box_line "Log out & back in to launch Hyprland (Hyprconf)." "${white}"
+printf "  ${cyan}╰──────────────────────────────────────────────────────────────╯${end}\n\n"
 
 # === ___ Script Ends Here ___ === #

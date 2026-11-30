@@ -165,14 +165,27 @@ hl.workspace_rule({ workspace = "3", persistent = true })
 hl.workspace_rule({ workspace = "4", persistent = true })
 hl.workspace_rule({ workspace = "5", persistent = true })
 
--- Quickshell acrylic blur (all Quickshell shells, dock, bar, HUDs, wallpaper studio)
-hl.layer_rule({
-    match = { namespace = "^(quickshell.*|dock|hyprconf-.*|screenshot-studio|wallpaper-studio)$" },
-    no_anim = true,
-    blur = true,
-    blur_popups = true,
-    ignore_alpha = 0.2,
-})
+-- Quickshell backdrop blur (follows Hyprland Core decoration.lua blur.enabled)
+do
+    local home = os.getenv("HOME") or ""
+    local blur_on = true
+    local df = io.open(home .. "/.hyprconf/hypr/configs/decoration.lua", "r")
+    if df then
+        local draw = df:read("*a") or ""
+        df:close()
+        local b = draw:match("blur%s*=%s*{.-enabled%s*=%s*(%a+)")
+        if b ~= nil then
+            blur_on = (b == "true")
+        end
+    end
+    hl.layer_rule({
+        match = { namespace = "^(quickshell-.*|quickshell|dock|bar-polkit|hyprconf-(bar|keybinds-hud|switcher|widgets)|screenshot-studio|wallpaper-studio)$" },
+        no_anim = true,
+        blur = blur_on,
+        blur_popups = blur_on,
+        ignore_alpha = 0.2,
+    })
+end
 
 -- ── Gaming & Low-Latency Direct Scanout Rules ─────────────────────────────
 hl.window_rule({

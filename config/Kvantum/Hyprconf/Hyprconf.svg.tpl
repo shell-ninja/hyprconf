@@ -5,7 +5,7 @@
    version="1.1"
    viewBox="0 0 380.00266 635.00043"
    id="svg1764"
-   sodipodi:docname="Dracula.svg"
+   sodipodi:docname="Hyprconf.svg"
    inkscape:version="1.3.2 (091e20ef0f, 2023-11-25)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -28,8 +28,8 @@
     </rdf:RDF>
   </metadata>
   <sodipodi:namedview
-     pagecolor="#001419"
-     bordercolor="#666666"
+     pagecolor="{BG_DEEP}"
+     bordercolor="{RIM_MID}"
      borderopacity="1"
      objecttolerance="10"
      gridtolerance="10"
@@ -50,55 +50,55 @@
      inkscape:document-rotation="0"
      inkscape:pagecheckerboard="0"
      inkscape:showpageshadow="2"
-     inkscape:deskcolor="#d1d1d1" />
+     inkscape:deskcolor="{FG_SOFT}" />
   <defs
      id="defs116">
     <linearGradient
        inkscape:collect="always"
        id="linearGradient2000">
       <stop
-         style="stop-color:#ff00cc;stop-opacity:1"
+         style="stop-color:{PRIMARY};stop-opacity:1"
          offset="0"
          id="stop1996" />
       <stop
-         style="stop-color:#333399;stop-opacity:0.98823529"
+         style="stop-color:{PRIMARY};stop-opacity:0.98823529"
          offset="1"
          id="stop1998" />
     </linearGradient>
     <linearGradient
        id="generic-fill">
       <stop
-         style="stop-color:#1e1e20"
+         style="stop-color:{BG_WIN}"
          offset="0"
          id="stop2" />
       <stop
-         style="stop-color:#1e1e20"
+         style="stop-color:{BG_WIN}"
          offset=".47916666"
          id="stop4" />
       <stop
-         style="stop-color:#323234"
+         style="stop-color:{SURFACE_RAISED}"
          offset="1"
          id="stop6" />
     </linearGradient>
     <linearGradient
        id="button-focused-fill">
       <stop
-         style="stop-color:#7a7a7c"
+         style="stop-color:{RIM_MID}"
          offset="0"
          id="stop9" />
       <stop
-         style="stop-color:#646466"
+         style="stop-color:{RIM_MID}"
          offset="1"
          id="stop11" />
     </linearGradient>
     <linearGradient
        id="button-focused-border">
       <stop
-         style="stop-color:#88888a"
+         style="stop-color:{RIM_BRIGHT}"
          offset="0"
          id="stop14" />
       <stop
-         style="stop-color:#727274"
+         style="stop-color:{RIM_MID}"
          offset="1"
          id="stop16" />
     </linearGradient>
@@ -135,11 +135,11 @@
        y2="53"
        gradientUnits="userSpaceOnUse">
       <stop
-         style="stop-color:#525254"
+         style="stop-color:{RIM_SUBTLE}"
          offset="0"
          id="stop22" />
       <stop
-         style="stop-color:#48484a"
+         style="stop-color:{RIM_SUBTLE}"
          offset="1"
          id="stop24" />
     </linearGradient>
@@ -151,11 +151,11 @@
        y2="81.251602"
        gradientUnits="userSpaceOnUse">
       <stop
-         style="stop-color:#606062"
+         style="stop-color:{RIM_MID}"
          offset="0"
          id="stop27" />
       <stop
-         style="stop-color:#565658"
+         style="stop-color:{RIM_SUBTLE}"
          offset="1"
          id="stop29" />
     </linearGradient>
@@ -394,11 +394,11 @@
        gradientTransform="translate(0,-90)"
        gradientUnits="userSpaceOnUse">
       <stop
-         style="stop-color:#1e1e20"
+         style="stop-color:{BG_WIN}"
          offset="0"
          id="stop73" />
       <stop
-         style="stop-color:#323234"
+         style="stop-color:{SURFACE_RAISED}"
          offset="1"
          id="stop75" />
     </linearGradient>
@@ -560,31 +560,31 @@
        gradientTransform="translate(-387.50002,-514.9999)"
        gradientUnits="userSpaceOnUse">
       <stop
-         style="stop-color:#1e1e20"
+         style="stop-color:{BG_WIN}"
          offset="0"
          id="stop95" />
       <stop
-         style="stop-color:#1e1e20"
+         style="stop-color:{BG_WIN}"
          offset=".16435404"
          id="stop97" />
       <stop
-         style="stop-color:#1e1e20"
+         style="stop-color:{BG_WIN}"
          offset=".27687135"
          id="stop99" />
       <stop
-         style="stop-color:#1e1e20"
+         style="stop-color:{BG_WIN}"
          offset=".72499996"
          id="stop101" />
       <stop
-         style="stop-color:#232325"
+         style="stop-color:{BG_WIN}"
          offset=".79999995"
          id="stop103" />
       <stop
-         style="stop-color:#28282a"
+         style="stop-color:{SURFACE}"
          offset=".875"
          id="stop105" />
       <stop
-         style="stop-color:#323234"
+         style="stop-color:{SURFACE_RAISED}"
          offset="1"
          id="stop107" />
     </linearGradient>
@@ -648,42 +648,42 @@
     <path
        id="tooltip-normal-left"
        d="m 115,524.99992 h 5 v 48 h -5 z"
-       style="opacity:1;fill:#10121c;fill-opacity:0.8;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="tooltip-normal-topleft"
        d="m 120,519.99992 -4.9989,3e-4 -10e-4,5 h 5 z"
-       style="opacity:1;fill:#10121c;fill-opacity:0.8;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="tooltip-normal-top"
        d="m 168,519.99992 v 5 h -48 v -5 z"
-       style="opacity:0.8;fill:#10121c;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="tooltip-normal-topright"
        d="m 173,524.99992 -3e-4,-4.9989 -5,-0.001 v 5 z"
-       style="opacity:0.8;fill:#10121c;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="tooltip-normal-right"
        d="m 172.99985,524.99992 h -5 v 48 l 5,-3e-4 z"
-       style="opacity:0.8;fill:#10121c;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="tooltip-normal-bottomright"
        d="m 167.9998,577.99992 4.9989,-3e-4 10e-4,-5 h -5 z"
-       style="opacity:1;fill:#10121c;fill-opacity:0.8;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="tooltip-normal-bottom"
        d="m 120.00075,577.99992 3e-4,-5 h 48 l -3e-4,5 z"
-       style="opacity:1;fill:#10121c;fill-opacity:0.8;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="tooltip-normal-bottomleft"
        d="m 115.0005,572.99992 3e-4,4.9989 5,10e-4 v -5 z"
-       style="opacity:1;fill:#10121c;fill-opacity:0.8;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="tooltip-normal"
@@ -691,7 +691,7 @@
        y="525"
        width="48"
        height="48"
-       style="opacity:0.8;fill:#10121c;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_DEEP};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd" />
     <g
        id="tooltip-shadow-top"
        transform="translate(172.49994,-356.99994)"
@@ -703,7 +703,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 17.5,879 v 3 h 58 v -3 z"
-         style="opacity:0.8;fill:#10121c;fill-opacity:1"
+         style="opacity:0.8;fill:{BG_DEEP};fill-opacity:1"
          id="path129"
          inkscape:connector-curvature="0" />
     </g>
@@ -726,7 +726,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 14.5,882 v 60 h 3 v -60 z"
-         style="opacity:0.8;fill:#10121c;fill-opacity:1"
+         style="opacity:0.8;fill:{BG_DEEP};fill-opacity:1"
          id="path135"
          inkscape:connector-curvature="0" />
     </g>
@@ -749,7 +749,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 75.5003,882 v 60 h 2 v -60 z"
-         style="opacity:1;fill:#10121c;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path141"
          inkscape:connector-curvature="0" />
     </g>
@@ -772,7 +772,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 17.5,942 v 2 h 58 v -2 z"
-         style="opacity:1;fill:#10121c;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path147"
          inkscape:connector-curvature="0" />
     </g>
@@ -795,7 +795,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 14.5,879 6e-5,3 3,-6e-5 v -3 z"
-         style="opacity:0.8;fill:#10121c;fill-opacity:1"
+         style="opacity:0.8;fill:{BG_DEEP};fill-opacity:1"
          id="path153"
          inkscape:connector-curvature="0" />
     </g>
@@ -810,7 +810,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 75.5005,879 v 3 h 2 v -3 z"
-         style="opacity:1;fill:#10121c;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path158"
          inkscape:connector-curvature="0" />
     </g>
@@ -825,7 +825,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 14.5,942 v 2 h 3 l -3e-4,-2 z"
-         style="opacity:1;fill:#10121c;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path163"
          inkscape:connector-curvature="0" />
     </g>
@@ -840,7 +840,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 75.5005,942 1e-4,2 h 2 v -2 z"
-         style="opacity:1;fill:#10121c;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path168"
          inkscape:connector-curvature="0" />
     </g>
@@ -889,7 +889,7 @@
        y="520"
        width="40"
        height="40"
-       style="fill:#1e1f29;fill-opacity:1"
+       style="fill:{BG_WIN};fill-opacity:{WIN_FILL_OPACITY}"
        x="0" />
   </g>
   <g
@@ -970,7 +970,7 @@
       <path
          transform="scale(1,-1)"
          d="m 610.00043,-369.02874 h 40 v 1.00005 h -40 z"
-         style="opacity:1;fill:#16171d;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path204"
          inkscape:connector-curvature="0" />
     </g>
@@ -982,14 +982,14 @@
        y="-506.00006"
        width="40"
        height="40"
-       style="color:#3daee9;opacity:0.00100002;fill:#002700;fill-opacity:1" />
+       style="color:{PRIMARY};opacity:0.00100002;fill:{BG_DEEP};fill-opacity:1" />
     <g
        id="common-normal-topleft"
        transform="translate(-608.00043,96.97136)">
       <path
          class="ColorScheme-Text"
          d="m 609.00043,368.02864 c -1.10167,0 -0.99779,-0.10151 -0.99779,1.00012 H 609 Z"
-         style="color:#31363b;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:{SURFACE_RAISED};opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path208"
          inkscape:connector-curvature="0" />
     </g>
@@ -999,7 +999,7 @@
       <path
          class="ColorScheme-Text"
          d="m 650.99998,368.03139 c 1.10161,0 0.99736,-0.10427 0.99736,0.99736 h -0.99736 z"
-         style="color:#31363b;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:{SURFACE_RAISED};opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path211"
          inkscape:connector-curvature="0" />
     </g>
@@ -1009,7 +1009,7 @@
       <path
          transform="matrix(0,-1,-1,0,0,0)"
          d="m -410.02869,-608.99998 h 40 V -608 h -40 z"
-         style="opacity:1;fill:#16171d;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path214"
          inkscape:connector-curvature="0" />
     </g>
@@ -1019,7 +1019,7 @@
       <path
          transform="matrix(0,1,1,0,0,0)"
          d="m 370.02878,651.00002 h 40 v 1.00004 h -40 z"
-         style="opacity:1;fill:#16171d;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path217"
          inkscape:connector-curvature="0" />
     </g>
@@ -1028,7 +1028,7 @@
        transform="translate(-609.00043,94.97116)">
       <path
          d="m 610.00043,411.02889 h 40 v 0.99986 h -40 z"
-         style="opacity:1;fill:#16171d;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path220"
          inkscape:connector-curvature="0" />
     </g>
@@ -1038,7 +1038,7 @@
       <path
          class="ColorScheme-Text"
          d="m 609,412.02609 c -1.10167,0 -0.99736,0.10447 -0.99736,-0.99735 H 609 Z"
-         style="color:#31363b;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:{SURFACE_RAISED};opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path223"
          inkscape:connector-curvature="0" />
     </g>
@@ -1048,7 +1048,7 @@
       <path
          class="ColorScheme-Text"
          d="m 650.99998,412.02609 c 1.10161,0 0.99736,0.10447 0.99736,-0.99735 h -0.99736 z"
-         style="color:#31363b;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:{SURFACE_RAISED};opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path226"
          inkscape:connector-curvature="0" />
     </g>
@@ -1062,14 +1062,14 @@
        y="445.00043"
        width="30"
        height="30"
-       style="opacity:0.8;fill:#1e1f29;fill-opacity:0.6" />
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:1" />
     <rect
        id="dock-focused-left"
        x="340"
        y="445.00043"
        width="5"
        height="30"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-focused-top"
        transform="rotate(-90)"
@@ -1077,28 +1077,28 @@
        y="345"
        width="5"
        height="30"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-focused-topleft"
        x="340"
        y="440.00043"
        width="5"
        height="5"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-focused-topright"
        x="375"
        y="440.00043"
        width="5"
        height="5"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-focused-right"
        x="375"
        y="445.00043"
        width="5"
        height="30"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-focused-bottom"
        transform="rotate(-90)"
@@ -1106,35 +1106,35 @@
        y="345"
        width="5"
        height="30"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-focused-bottomright"
        x="375"
        y="475.00043"
        width="5"
        height="5"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-focused-bottomleft"
        x="340"
        y="475.00043"
        width="5"
        height="5"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-normal-left"
        x="295"
        y="445.00043"
        width="5"
        height="30"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-normal-topleft"
        x="295"
        y="440.00043"
        width="5"
        height="5"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-normal-top"
        transform="rotate(90)"
@@ -1142,28 +1142,28 @@
        y="-330"
        width="5"
        height="30"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-normal-topright"
        x="330"
        y="440.00043"
        width="5"
        height="5"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-normal-right"
        x="330"
        y="445.00043"
        width="5"
        height="30"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-normal-bottomright"
        x="330"
        y="475.00043"
        width="5"
        height="5"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-normal-bottom"
        transform="rotate(-90)"
@@ -1171,21 +1171,21 @@
        y="300"
        width="5"
        height="30"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-normal-bottomleft"
        x="295"
        y="475.00043"
        width="5"
        height="5"
-       style="opacity:1;fill:#16171d;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="dock-focused"
        x="345"
        y="445.00043"
        width="30"
        height="30"
-       style="color:#000000;opacity:0.8;fill:#151926;fill-opacity:0.47843137" />
+       style="color:#000000;opacity:0.8;fill:{BG_DEEP};fill-opacity:0.47843137" />
   </g>
   <g
      transform="translate(0.00264425,45.000002)"
@@ -1203,7 +1203,7 @@
       <path
          class="ColorScheme-Text"
          d="m 65.002415,432.02406 a 1,1 0 0 0 -0.70703,0.29297 l -2.29297,2.29297 -2.2832,-2.2832 a 1,1 0 0 0 -0.01,-0.01 1,1 0 0 0 -0.70117,-0.28906 l -0.01,0.0137 a 1,1 0 0 0 -1,1 1,1 0 0 0 0.29297,0.70703 l 2.29297,2.29297 -2.29297,2.29297 a 1,1 0 0 0 -0.28906,0.69922 1,1 0 0 0 1,1 1,1 0 0 0 0.70703,-0.29297 l 2.29297,-2.29297 2.2832,2.2832 a 1,1 0 0 0 0.7168,0.30274 1,1 0 0 0 1,-1 1,1 0 0 0 -0.29297,-0.70703 l -2.30078,-2.29883 2.2832,-2.2832 a 1,1 0 0 0 0.31055,-0.72071 1,1 0 0 0 -1,-1 z"
-         style="color:#5c616c;fill:#aaaaac"
+         style="color:{RIM_MID};fill:{RIM_BRIGHT}"
          id="path253"
          inkscape:connector-curvature="0" />
     </g>
@@ -1224,7 +1224,7 @@
          height="2"
          rx="0"
          ry="0"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="rect258" />
     </g>
     <g
@@ -1239,7 +1239,7 @@
          id="rect261" />
       <path
          d="m 97,432.03 v 2.9993 l -3,7e-4 v 2 l 3,-7e-4 v 3.0007 h 2 v -3.0007 l 3,7e-4 v -2 l -3,-7e-4 V 432.03 Z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path263"
          inkscape:connector-curvature="0" />
     </g>
@@ -1255,7 +1255,7 @@
          id="rect266" />
       <path
          d="m 116,432.0293 a 4,4 0 0 0 -4,4 4,4 0 0 0 4,4 4,4 0 0 0 4,-4 4,4 0 0 0 -4,-4 z m 0,2 a 2,2 0 0 1 2,2 2,2 0 0 1 -2,2 2,2 0 0 1 -2,-2 2,2 0 0 1 2,-2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path268"
          inkscape:connector-curvature="0" />
     </g>
@@ -1272,7 +1272,7 @@
       <path
          class="ColorScheme-Text"
          d="m 65.002415,432.02406 a 1,1 0 0 0 -0.70703,0.29297 l -2.29297,2.29297 -2.2832,-2.2832 a 1,1 0 0 0 -0.01,-0.01 1,1 0 0 0 -0.70117,-0.28906 l -0.01,0.0137 a 1,1 0 0 0 -1,1 1,1 0 0 0 0.29297,0.70703 l 2.29297,2.29297 -2.29297,2.29297 a 1,1 0 0 0 -0.28906,0.69922 1,1 0 0 0 1,1 1,1 0 0 0 0.70703,-0.29297 l 2.29297,-2.29297 2.2832,2.2832 a 1,1 0 0 0 0.7168,0.30274 1,1 0 0 0 1,-1 1,1 0 0 0 -0.29297,-0.70703 l -2.30078,-2.29883 2.2832,-2.2832 a 1,1 0 0 0 0.31055,-0.72071 1,1 0 0 0 -1,-1 z"
-         style="color:#5c616c;fill:#da4453"
+         style="color:{RIM_MID};fill:{ERROR}"
          id="path273"
          inkscape:connector-curvature="0" />
     </g>
@@ -1293,7 +1293,7 @@
          height="2"
          rx="0"
          ry="0"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="rect278" />
     </g>
     <g
@@ -1308,7 +1308,7 @@
          id="rect281" />
       <path
          d="m 97,432.03001 v 2.99929 l -3,7.1e-4 v 2 l 3,-7.1e-4 v 3.00071 h 2 v -3.00071 l 3,7.1e-4 v -2 l -3,-7.1e-4 v -2.99929 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path283"
          inkscape:connector-curvature="0" />
     </g>
@@ -1324,7 +1324,7 @@
          id="rect286" />
       <path
          d="m 116,432.0293 a 4,4 0 0 0 -4,4 4,4 0 0 0 4,4 4,4 0 0 0 4,-4 4,4 0 0 0 -4,-4 z m 0,2 a 2,2 0 0 1 2,2 2,2 0 0 1 -2,2 2,2 0 0 1 -2,-2 2,2 0 0 1 2,-2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path288"
          inkscape:connector-curvature="0" />
     </g>
@@ -1341,7 +1341,7 @@
       <path
          class="ColorScheme-Text"
          d="m 65.002415,432.02406 a 1,1 0 0 0 -0.70703,0.29297 l -2.29297,2.29297 -2.2832,-2.2832 a 1,1 0 0 0 -0.01,-0.01 1,1 0 0 0 -0.70117,-0.28906 l -0.01,0.0137 a 1,1 0 0 0 -1,1 1,1 0 0 0 0.29297,0.70703 l 2.29297,2.29297 -2.29297,2.29297 a 1,1 0 0 0 -0.28906,0.69922 1,1 0 0 0 1,1 1,1 0 0 0 0.70703,-0.29297 l 2.29297,-2.29297 2.2832,2.2832 a 1,1 0 0 0 0.7168,0.30274 1,1 0 0 0 1,-1 1,1 0 0 0 -0.29297,-0.70703 l -2.30078,-2.29883 2.2832,-2.2832 a 1,1 0 0 0 0.31055,-0.72071 1,1 0 0 0 -1,-1 z"
-         style="color:#5c616c;opacity:0.8;fill:#da4453"
+         style="color:{RIM_MID};opacity:0.8;fill:{ERROR}"
          id="path293"
          inkscape:connector-curvature="0" />
     </g>
@@ -1362,7 +1362,7 @@
          height="2"
          rx="0"
          ry="0"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="rect298" />
     </g>
     <g
@@ -1377,7 +1377,7 @@
          id="rect301" />
       <path
          d="m 97,432.03 v 2.9993 l -3,7e-4 v 2 l 3,-7e-4 v 3.0007 h 2 v -3.0007 l 3,7e-4 v -2 l -3,-7e-4 V 432.03 Z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path303"
          inkscape:connector-curvature="0" />
     </g>
@@ -1393,7 +1393,7 @@
          id="rect306" />
       <path
          d="m 116,432.0293 a 4,4 0 0 0 -4,4 4,4 0 0 0 4,4 4,4 0 0 0 4,-4 4,4 0 0 0 -4,-4 z m 0,2 a 2,2 0 0 1 2,2 2,2 0 0 1 -2,2 2,2 0 0 1 -2,-2 2,2 0 0 1 2,-2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path308"
          inkscape:connector-curvature="0" />
     </g>
@@ -1410,7 +1410,7 @@
       <path
          class="ColorScheme-Text"
          d="m 65.002415,432.02406 a 1,1 0 0 0 -0.70703,0.29297 l -2.29297,2.29297 -2.2832,-2.2832 a 1,1 0 0 0 -0.01,-0.01 1,1 0 0 0 -0.70117,-0.28906 l -0.01,0.0137 a 1,1 0 0 0 -1,1 1,1 0 0 0 0.29297,0.70703 l 2.29297,2.29297 -2.29297,2.29297 a 1,1 0 0 0 -0.28906,0.69922 1,1 0 0 0 1,1 1,1 0 0 0 0.70703,-0.29297 l 2.29297,-2.29297 2.2832,2.2832 a 1,1 0 0 0 0.7168,0.30274 1,1 0 0 0 1,-1 1,1 0 0 0 -0.29297,-0.70703 l -2.30078,-2.29883 2.2832,-2.2832 a 1,1 0 0 0 0.31055,-0.72071 1,1 0 0 0 -1,-1 z"
-         style="color:#5c616c;opacity:0.3;fill:#ffffff"
+         style="color:{RIM_MID};opacity:0.3;fill:#ffffff"
          id="path313"
          inkscape:connector-curvature="0" />
     </g>
@@ -1478,7 +1478,7 @@
          id="rect331" />
       <path
          d="m 139,432.03 v 2 h 8 v -2 z m 0,3 v 2 h 8 v -2 z m 0,3 v 2 h 8 v -2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path333"
          inkscape:connector-curvature="0" />
     </g>
@@ -1489,12 +1489,12 @@
     <path
        id="titlebar-normal"
        d="m 170,475 v 30 h 30 v -30 z"
-       style="fill:#0c0e14;fill-opacity:1"
+       style="fill:{BG_DEEP};fill-opacity:1"
        inkscape:connector-curvature="0" />
     <path
        id="titlebar-focused"
        d="m 170,440 v 30 h 30 v -30 z"
-       style="fill:#0c0e14;fill-opacity:1"
+       style="fill:{BG_DEEP};fill-opacity:1"
        inkscape:connector-curvature="0" />
   </g>
   <g
@@ -1506,28 +1506,28 @@
        y="440"
        width="8"
        height="4"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="itemview-pressed-bottom"
        x="124"
        y="452"
        width="8"
        height="4"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <path
        id="itemview-pressed"
        d="m 124,444 h 8 v 8 h -8 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="itemview-pressed-topright"
        d="m 132,440 h 4 v 4 h -4 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="itemview-pressed-bottomright"
        d="m 132,452 h 4 v 4 h -4 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="itemview-pressed-right"
@@ -1535,23 +1535,23 @@
        y="444"
        width="4"
        height="8"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="itemview-pressed-left"
        x="120"
        y="444"
        width="4"
        height="8"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <path
        id="itemview-pressed-topleft"
        d="m 124,440 v 4 h -4 v -4 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="itemview-pressed-bottomleft"
        d="m 120,452 h 4 v 4 h -4 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="itemview-toggled-top"
@@ -1559,18 +1559,18 @@
        y="440"
        width="8"
        height="4"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="itemview-toggled-bottom"
        x="149"
        y="452"
        width="8"
        height="4"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <path
        id="itemview-toggled"
        d="m 149,444 h 8 v 8 h -8 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="itemview-toggled-right"
@@ -1578,16 +1578,16 @@
        y="444"
        width="4"
        height="8"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <path
        id="itemview-toggled-topright"
        d="m 157,440 h 4 v 4 h -4 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="itemview-toggled-bottomright"
        d="m 157,452 h 4 v 4 h -4 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="itemview-toggled-left"
@@ -1595,16 +1595,16 @@
        y="444"
        width="4"
        height="8"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <path
        id="itemview-toggled-topleft"
        d="m 149,440 v 4 h -4 v -4 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="itemview-toggled-bottomleft"
        d="m 145,452 h 4 v 4 h -4 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="itemview-focused-topleft"
@@ -1614,63 +1614,63 @@
        height="4"
        rx="0"
        ry="0"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
     <rect
        id="itemview-focused-top"
        x="99"
        y="440"
        width="8"
        height="4"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
     <rect
        id="itemview-focused-topright"
        x="107"
        y="440"
        width="4"
        height="4"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
     <rect
        id="itemview-focused-right"
        x="107"
        y="444"
        width="4"
        height="8"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
     <rect
        id="itemview-focused-bottomright"
        x="107"
        y="452"
        width="4"
        height="4"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
     <rect
        id="itemview-focused-bottom"
        x="99"
        y="452"
        width="8"
        height="4"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
     <rect
        id="itemview-focused-bottomleft"
        x="95"
        y="452"
        width="4"
        height="4"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
     <rect
        id="itemview-focused-left"
        x="95"
        y="444"
        width="4"
        height="8"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
     <rect
        id="itemview-focused"
        x="99"
        y="444"
        width="8"
        height="8"
-       style="opacity:0.12000002;fill:#44475a;fill-opacity:1" />
+       style="opacity:0.12000002;fill:{RIM_SUBTLE};fill-opacity:1" />
   </g>
   <g
      transform="translate(0.00264425,45.000002)"
@@ -1678,187 +1678,187 @@
     <path
        id="header-normal-left"
        d="m 5,450 v -5 H 0 v 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-normal-bottomleft"
        d="M 5,450 H 0 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-normal-bottom"
        d="M 10,450 H 5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-normal-bottomright"
        d="m 15,450 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-normal-right"
        d="m 15,450 v -5 h -5 v 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-normal-topright"
        d="m 15,440 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-normal-top"
        d="M 10,440 H 5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-normal-topleft"
        d="M 5,440 H 0 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-normal"
        d="m 10,450 v -5 H 5 v 5 z"
-       style="fill:#1e1f29;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{BG_WIN};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused-left"
        d="m 25,450 v -5 h -5 v 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused-bottomleft"
        d="m 25,450 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused-bottom"
        d="m 30,450 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused-bottomright"
        d="m 35,450 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused-right"
        d="m 35,450 v -5 h -5 v 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused-topright"
        d="m 35,440 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused-top"
        d="m 30,440 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused-topleft"
        d="m 25,440 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-focused"
        d="m 30,450 v -5 h -5 v 5 z"
-       style="fill:#252a3f;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{SURFACE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed-left"
        d="m 45,445 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed-bottomleft"
        d="m 45,450 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed-bottom"
        d="m 50,450 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed-bottomright"
        d="m 55,450 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed-right"
        d="m 55,445 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed-topright"
        d="m 55,440 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed-top"
        d="m 50,440 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed-topleft"
        d="m 45,440 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-pressed"
        d="m 50,445 h -5 v 5 h 5 z"
-       style="fill:#252a3f;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{SURFACE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled-left"
        d="m 65,450 v -5 h -5 v 5 z"
-       style="opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled-bottomleft"
        d="m 65,450 h -5 v 5 h 5 z"
-       style="opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled-bottom"
        d="m 70,450 h -5 v 5 h 5 z"
-       style="opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled-bottomright"
        d="m 75,450 h -5 v 5 h 5 z"
-       style="opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled-right"
        d="m 75,450 v -5 h -5 v 5 z"
-       style="opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled-topright"
        d="m 75,440 h -5 v 5 h 5 z"
-       style="opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled-top"
        d="m 70,440 h -5 v 5 h 5 z"
-       style="opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled-topleft"
        d="m 65,440 h -5 v 5 h 5 z"
-       style="opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-toggled"
        d="m 70,450 v -5 h -5 v 5 z"
-       style="fill:#252a3f;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{SURFACE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="header-separator"
        d="m 85,440 h -5 v 5 h 5 z"
-       style="color:#000000;fill:#16171d;fill-opacity:1;fill-rule:evenodd"
+       style="color:#000000;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
   </g>
   <g
@@ -1916,61 +1916,61 @@
        y="410"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555761;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="floating-tab-toggled-top"
        x="80"
        y="400"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555761;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="floating-tab-toggled-right"
        x="90"
        y="410"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555761;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="floating-tab-toggled-topright"
        x="90"
        y="400"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555761;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="floating-tab-toggled-left"
        x="70"
        y="410"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555761;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="floating-tab-toggled-topleft"
        x="70"
        y="400"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555761;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <g
        id="g2022"
-       style="fill:#bd93f9;fill-opacity:1">
+       style="fill:{PRIMARY};fill-opacity:1">
       <rect
-         style="fill:#bd93f9;fill-opacity:1;fill-rule:evenodd"
+         style="fill:{PRIMARY};fill-opacity:1;fill-rule:evenodd"
          height="10"
          width="10"
          y="420"
          x="80"
          id="floating-tab-toggled-bottom" />
       <rect
-         style="fill:#bd93f9;fill-opacity:1;fill-rule:evenodd"
+         style="fill:{PRIMARY};fill-opacity:1;fill-rule:evenodd"
          height="10"
          width="10"
          y="420"
          x="90"
          id="floating-tab-toggled-bottomright" />
       <rect
-         style="fill:#bd93f9;fill-opacity:1;fill-rule:evenodd"
+         style="fill:{PRIMARY};fill-opacity:1;fill-rule:evenodd"
          height="10"
          width="10"
          y="420"
@@ -1983,63 +1983,63 @@
        y="410"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:0.90825686;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:0.90825686;fill-rule:evenodd" />
     <rect
        id="floating-tab-focused-top"
        x="45"
        y="400"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:0.90825686;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:0.90825686;fill-rule:evenodd" />
     <rect
        id="floating-tab-focused-right"
        x="55"
        y="410"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="floating-tab-focused-topright"
        x="55"
        y="400"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:0.90825686;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:0.90825686;fill-rule:evenodd" />
     <rect
        id="floating-tab-focused-left"
        x="35"
        y="410"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:0.90825686;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:0.90825686;fill-rule:evenodd" />
     <rect
        id="floating-tab-focused-topleft"
        x="35"
        y="400"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:0.90825686;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:0.90825686;fill-rule:evenodd" />
     <rect
        id="floating-tab-focused-bottom"
        x="45"
        y="420"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:0.90825686;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:0.90825686;fill-rule:evenodd" />
     <rect
        id="floating-tab-focused-bottomright"
        x="55"
        y="420"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:0.90825686;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:0.90825686;fill-rule:evenodd" />
     <rect
        id="floating-tab-focused-bottomleft"
        x="35"
        y="420"
        width="10"
        height="10"
-       style="opacity:0.12999998;fill:#555564;fill-opacity:0.90825686;fill-rule:evenodd" />
+       style="opacity:0.12999998;fill:{RIM_SUBTLE};fill-opacity:0.90825686;fill-rule:evenodd" />
     <rect
        id="floating-tab-normal"
        x="10"
@@ -2097,7 +2097,7 @@
        y="350"
        width="15"
        height="15"
-       style="fill:#6e6e70;fill-rule:evenodd" />
+       style="fill:{RIM_MID};fill-rule:evenodd" />
     <g
        id="tab-close-normal"
        transform="translate(-85,-620)"
@@ -2111,7 +2111,7 @@
          id="rect457" />
       <path
          d="m 268.7501,972 a 1.74961,1.74961 0 0 0 -1.21879,3.00483 l 3.9958,3.9935 -3.9958,3.9958 a 1.74961,1.74961 0 1 0 2.47403,2.47403 l 3.9958,-3.9958 3.9935,3.9958 a 1.74961,1.74961 0 1 0 2.47403,-2.47403 l -3.9935,-3.9958 3.9935,-3.9935 A 1.74961,1.74961 0 0 0 279.24988,972 a 1.74961,1.74961 0 0 0 -1.25524,0.5308 l -3.9935,3.9935 -3.9958,-3.9935 A 1.74961,1.74961 0 0 0 268.7501,972 Z"
-         style="color:#000000;text-indent:0;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:#000000;text-transform:none;white-space:normal;isolation:auto;mix-blend-mode:normal;solid-color:#000000;fill:#aaaaac;fill-opacity:0.97058835;stroke-width:3;stroke-linecap:round;color-rendering:auto;image-rendering:auto;shape-rendering:auto"
+         style="color:#000000;text-indent:0;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:#000000;text-transform:none;white-space:normal;isolation:auto;mix-blend-mode:normal;solid-color:#000000;fill:{RIM_BRIGHT};fill-opacity:0.97058835;stroke-width:3;stroke-linecap:round;color-rendering:auto;image-rendering:auto;shape-rendering:auto"
          id="path459"
          inkscape:connector-curvature="0" />
     </g>
@@ -2128,7 +2128,7 @@
          id="rect462" />
       <path
          d="m 268.7501,972 a 1.74961,1.74961 0 0 0 -1.21879,3.00483 l 3.9958,3.9935 -3.9958,3.9958 a 1.74961,1.74961 0 1 0 2.47403,2.47403 l 3.9958,-3.9958 3.9935,3.9958 a 1.74961,1.74961 0 1 0 2.47403,-2.47403 l -3.9935,-3.9958 3.9935,-3.9935 A 1.74961,1.74961 0 0 0 279.24988,972 a 1.74961,1.74961 0 0 0 -1.25524,0.5308 l -3.9935,3.9935 -3.9958,-3.9935 A 1.74961,1.74961 0 0 0 268.7501,972 Z"
-         style="color:#000000;text-indent:0;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:#000000;text-transform:none;white-space:normal;isolation:auto;mix-blend-mode:normal;solid-color:#000000;fill:#da4453;stroke-width:3;stroke-linecap:round;color-rendering:auto;image-rendering:auto;shape-rendering:auto"
+         style="color:#000000;text-indent:0;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:#000000;text-transform:none;white-space:normal;isolation:auto;mix-blend-mode:normal;solid-color:#000000;fill:{ERROR};stroke-width:3;stroke-linecap:round;color-rendering:auto;image-rendering:auto;shape-rendering:auto"
          id="path464"
          inkscape:connector-curvature="0" />
     </g>
@@ -2145,7 +2145,7 @@
          id="rect467" />
       <path
          d="m 268.7501,972 a 1.74961,1.74961 0 0 0 -1.21879,3.00483 l 3.9958,3.9935 -3.9958,3.9958 a 1.74961,1.74961 0 1 0 2.47403,2.47403 l 3.9958,-3.9958 3.9935,3.9958 a 1.74961,1.74961 0 1 0 2.47403,-2.47403 l -3.9935,-3.9958 3.9935,-3.9935 A 1.74961,1.74961 0 0 0 279.24988,972 a 1.74961,1.74961 0 0 0 -1.25524,0.5308 l -3.9935,3.9935 -3.9958,-3.9935 A 1.74961,1.74961 0 0 0 268.7501,972 Z"
-         style="color:#000000;text-indent:0;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:#000000;text-transform:none;white-space:normal;opacity:0.8;isolation:auto;mix-blend-mode:normal;solid-color:#000000;fill:#da4453;stroke-width:3;stroke-linecap:round;color-rendering:auto;image-rendering:auto;shape-rendering:auto"
+         style="color:#000000;text-indent:0;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:#000000;text-transform:none;white-space:normal;opacity:0.8;isolation:auto;mix-blend-mode:normal;solid-color:#000000;fill:{ERROR};stroke-width:3;stroke-linecap:round;color-rendering:auto;image-rendering:auto;shape-rendering:auto"
          id="path469"
          inkscape:connector-curvature="0" />
     </g>
@@ -2169,7 +2169,7 @@
     <path
        id="tab-toggled"
        d="m 138.9998,354 v 32 h 32 v -32 z"
-       style="opacity:0.6;fill:#1e1f29;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.6;fill:{BG_WIN};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="tab-toggled-left"
@@ -2177,12 +2177,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,-372.5,-427.57652)"
          d="m 316,469 v 32 h 3 v -32 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
          id="path478"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 1.2497 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path480"
          inkscape:connector-curvature="0" />
     </g>
@@ -2192,12 +2192,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,-372.49975,-539.9984)"
          d="m 316,466 v 3 h 3 v -3 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.80000001"
          id="path483"
          inkscape:connector-curvature="0" />
       <path
          d="m 26.25,41.2516 h -5 v 5 h 1.2503 v -3.75 H 26.25 Z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path485"
          inkscape:connector-curvature="0" />
     </g>
@@ -2207,12 +2207,12 @@
       <path
          transform="matrix(0,-1.015625,1.25,0,-560,405.23578)"
          d="m 319,466 v 3 h 32 v -3 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
          id="path488"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 1.25 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path490"
          inkscape:connector-curvature="0" />
     </g>
@@ -2231,12 +2231,12 @@
       <path
          transform="matrix(-1.25,0,0,1.015625,464.99975,-427.57652)"
          d="m 351,469 v 32 h 3 v -32 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
          id="path494"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 1.25 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path496"
          inkscape:connector-curvature="0" />
     </g>
@@ -2246,19 +2246,19 @@
       <path
          transform="matrix(1,0,0,1.5,-144.9997,164.00001)"
          d="m 316,501 v 4 h 3 v -4 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.81649661"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.81649661"
          id="path499"
          inkscape:connector-curvature="0" />
       <path
          d="m 171,921.5 h -1 l 1e-4,-6 h 1 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path501"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="tab-toggled-bottom"
        d="m 139,386 h 31.9998 v 4 h -32 z"
-       style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd"
+       style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="tab-toggled-bottomright"
@@ -2266,12 +2266,12 @@
       <path
          transform="matrix(-1,0,0,1.5,525,164.00016)"
          d="m 351,501 v 4 h 3 v -4 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.81649661"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.81649661"
          id="path505"
          inkscape:connector-curvature="0" />
       <path
          d="M 171.0001,921.5 H 170 l 1e-4,-6 h 1.0001 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path507"
          inkscape:connector-curvature="0" />
     </g>
@@ -2408,7 +2408,7 @@
     <path
        id="tabframe-normal"
        d="m 4,354 v 32 h 32 v -32 z"
-       style="opacity:0.6;fill:#1e1f29;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.6;fill:{BG_WIN};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="tabframe-normal-left"
@@ -2416,12 +2416,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,-222.5,-427.57652)"
          d="m 196,469 v 32 h 3 v -32 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
          id="path531"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 1.2497 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path533"
          inkscape:connector-curvature="0" />
     </g>
@@ -2431,12 +2431,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,-222.5,-539.9984)"
          d="m 196,466 v 3 h 3 v -3 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.80000001"
          id="path536"
          inkscape:connector-curvature="0" />
       <path
          d="m 26.25,41.2516 h -5 v 5 h 1.2497 l -3e-4,-3.75 h 3.7503 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path538"
          inkscape:connector-curvature="0" />
     </g>
@@ -2446,12 +2446,12 @@
       <path
          transform="matrix(0,-1.015625,1.25,0,-560,283.36078)"
          d="m 199,466 v 3 h 32 v -3 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
          id="path541"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 1.25 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path543"
          inkscape:connector-curvature="0" />
     </g>
@@ -2461,7 +2461,7 @@
        width="100%"
        height="100%"
        xlink:href="#tabframe-normal-topleft"
-       style="fill:#1e1e20;fill-opacity:1"
+       style="fill:{BG_WIN};fill-opacity:1"
        x="0"
        y="0" />
     <g
@@ -2470,12 +2470,12 @@
       <path
          transform="matrix(-1.25,0,0,-1.015625,314.99975,557.57973)"
          d="m 231,469 v 32 h 3 v -32 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
          id="path547"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 1.25 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path549"
          inkscape:connector-curvature="0" />
     </g>
@@ -2485,12 +2485,12 @@
       <path
          transform="matrix(0,1.015625,-1.25,0,652.49987,-153.35777)"
          d="m 199,501 v 3 h 32 v -3 z"
-         style="opacity:1;fill:#1e1f29;fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{BG_WIN};fill-opacity:0.6;fill-rule:evenodd;stroke-width:0.88752031"
          id="path552"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 1.2499 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path554"
          inkscape:connector-curvature="0" />
     </g>
@@ -2500,7 +2500,7 @@
        width="100%"
        height="100%"
        xlink:href="#tabframe-normal-topleft"
-       style="fill:#138d21;fill-opacity:1"
+       style="fill:{SUCCESS};fill-opacity:1"
        x="0"
        y="0" />
     <use
@@ -2509,7 +2509,7 @@
        width="100%"
        height="100%"
        xlink:href="#tabframe-normal-topleft"
-       style="fill:#1e1e20;fill-opacity:1"
+       style="fill:{BG_WIN};fill-opacity:1"
        x="0"
        y="0" />
     <g
@@ -2597,7 +2597,7 @@
        y="290"
        width="10"
        height="10"
-       style="fill:#6e6e70" />
+       style="fill:{RIM_MID}" />
     <rect
        id="menubaritem-toggled-bottom"
        x="285"
@@ -2625,7 +2625,7 @@
        y="290"
        width="10"
        height="10"
-       style="fill:#6e6e70" />
+       style="fill:{RIM_MID}" />
     <rect
        id="menubaritem-pressed-right"
        x="330"
@@ -2639,7 +2639,7 @@
        y="290"
        width="10"
        height="10"
-       style="fill:#6e6e70" />
+       style="fill:{RIM_MID}" />
     <rect
        id="menubaritem-pressed-top"
        x="320"
@@ -2790,7 +2790,7 @@
        y="275"
        width="20"
        height="20"
-       style="fill:#1e1f29;fill-opacity:1" />
+       style="fill:{BG_WIN};fill-opacity:1" />
     <rect
        id="menubar-normal-left"
        transform="rotate(90)"
@@ -2798,7 +2798,7 @@
        y="-205"
        width="20"
        height="5"
-       style="opacity:1;fill:#131621;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="menubar-normal-topleft"
        transform="rotate(90)"
@@ -2806,14 +2806,14 @@
        y="-205"
        width="5"
        height="5"
-       style="opacity:1;fill:#131621;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="menubar-normal-top"
        x="205"
        y="270"
        width="20"
        height="5"
-       style="opacity:1;fill:#131621;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="menubar-normal-right"
        transform="rotate(90)"
@@ -2821,7 +2821,7 @@
        y="-230"
        width="20"
        height="5"
-       style="opacity:1;fill:#131621;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="menubar-normal-topright"
        transform="rotate(90)"
@@ -2829,7 +2829,7 @@
        y="-230"
        width="5"
        height="5"
-       style="opacity:1;fill:#131621;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="menubar-normal-bottomleft"
        transform="rotate(90)"
@@ -2837,14 +2837,14 @@
        y="-205"
        width="5"
        height="5"
-       style="opacity:1;fill:#131621;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="menubar-normal-bottom"
        x="205"
        y="295"
        width="20"
        height="5"
-       style="opacity:1;fill:#131621;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
     <rect
        id="menubar-normal-bottomright"
        transform="rotate(90)"
@@ -2852,7 +2852,7 @@
        y="-230"
        width="5"
        height="5"
-       style="opacity:1;fill:#131621;fill-opacity:1" />
+       style="opacity:1;fill:{BG_DEEP};fill-opacity:1" />
   </g>
   <g
      transform="translate(0.00264425,45.000002)"
@@ -2860,47 +2860,47 @@
     <path
        id="menuitem-normal-left"
        d="M 151,276.0002 V 308 h -6 v -32 z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menuitem-normal-bottomleft"
        d="m 151,314 h -6 v -6 h 6 z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menuitem-normal-topleft"
        d="m 145,276 v -6 h 6 v 6 z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menuitem-normal-bottom"
        d="M 151.0002,308 H 183 v 6 h -32 z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menuitem-normal-top"
        d="M 182.9998,276 H 151 v -6 h 32 z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menuitem-normal"
        d="m 151,308 v -32 h 32 v 32 z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menuitem-normal-right"
        d="m 183,276 v 31.9998 h 6 v -32 z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menuitem-normal-bottomright"
        d="m 183.00016,313.99992 6,8e-5 L 189,308 h -5.99984 z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menuitem-normal-topright"
        d="m 188.99984,276.00008 1.6e-4,-5.99992 -6,-8e-5 V 276 Z"
-       style="opacity:0.7;fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="menuitem-tearoff-focused"
@@ -2945,42 +2945,42 @@
     <path
        id="menu-normal-left"
        d="m 0,275 h 5 v 48 H 0 Z"
-       style="color:#000000;opacity:0.8;fill:#1d1f28;fill-opacity:1;fill-rule:evenodd"
+       style="color:#000000;opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menu-normal-topleft"
        d="M 5,270 H 0.0011 l -0.001,5 h 5 z"
-       style="color:#000000;opacity:0.8;fill:#1d1f28;fill-opacity:0.99934894;fill-rule:evenodd"
+       style="color:#000000;opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menu-normal-top"
        d="m 53.0003,270 v 5 h -48 v -5 z"
-       style="opacity:0.8;fill:#1d1f28;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menu-normal-topright"
        d="m 58,275 -3e-4,-4.9989 -5,-0.001 v 5 z"
-       style="opacity:0.8;fill:#1d1f28;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menu-normal-right"
        d="m 57.9998,275 h -5 v 48 h 5 z"
-       style="opacity:0.8;fill:#1d1f28;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menu-normal-bottomright"
        d="m 52.9998,328 h 4.9989 l 10e-4,-5 h -5 z"
-       style="opacity:0.8;fill:#1d1f28;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menu-normal-bottom"
        d="m 5.00075,328 3e-4,-5 h 48 l -3e-4,5 z"
-       style="opacity:0.8;fill:#1d1f28;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="menu-normal-bottomleft"
        d="m 4e-4,323 3e-4,4.9989 5,0.001 v -5 z"
-       style="opacity:0.8;fill:#1d1f28;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="menu-normal"
@@ -2988,7 +2988,7 @@
        y="275"
        width="48"
        height="48"
-       style="opacity:0.8;fill:#1d1f28;fill-opacity:1;fill-rule:evenodd" />
+       style="opacity:{MENU_FILL_OPACITY};fill:{BG_WIN};fill-opacity:{MENU_FILL_OPACITY};fill-rule:evenodd" />
     <path
        id="menu-shadow-left"
        d="m 65.00005,275.0001 v 60 h 5 v -60 z"
@@ -3030,7 +3030,7 @@
        y="335.00009"
        width="2.5"
        height="5"
-       style="fill:#ff00ff" />
+       style="fill:{PRIMARY}" />
     <rect
        id="menu-shadow-hint-right"
        transform="rotate(-90)"
@@ -3038,7 +3038,7 @@
        y="127.99955"
        width="2.5"
        height="5"
-       style="fill:#ff00ff" />
+       style="fill:{PRIMARY}" />
     <rect
        id="menu-shadow-hint-left"
        transform="rotate(-90)"
@@ -3046,7 +3046,7 @@
        y="64.999557"
        width="2.5"
        height="5"
-       style="fill:#ff00ff" />
+       style="fill:{PRIMARY}" />
     <g
        id="menu-shadow-top"
        transform="translate(52.49955,-520.9999)"
@@ -3063,7 +3063,7 @@
        y="270.00009"
        width="2.5"
        height="2.5"
-       style="fill:#ff00ff" />
+       style="fill:{PRIMARY}" />
   </g>
   <g
      transform="translate(0.00264425,45.000002)"
@@ -3075,7 +3075,7 @@
        height="45"
        rx="22.5"
        ry="22.5"
-       style="opacity:0.1;fill:#3c4366;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.1;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        x="0" />
     <g
        id="dial-notches"
@@ -3092,12 +3092,12 @@
          id="g667">
         <path
            d="m 214.625,670 -1.75,1 2.25,3.9063 1.75,-1 z m 20.75,0 -2.25,3.9063 1.75,1 2.25,-3.9063 z M 202.5,689 v 2 h 4.5 v -2 z m 40.5,0 v 2 h 4.5 v -2 z m -27.875,16.0938 -2.25,3.9062 1.75,1 2.25,-3.9062 z m 19.75,0 -1.75,1 2.25,3.9062 1.75,-1 z"
-           style="fill:#8c8c8e;fill-opacity:1"
+           style="fill:{RIM_BRIGHT};fill-opacity:1"
            id="path663"
            inkscape:connector-curvature="0" />
         <path
            d="m 222.9062,667.5938 -0.5,0.0625 0.3125,2.9688 0.5,-0.0312 -0.3125,-3 z m 4.1875,0 -0.3125,3 0.5,0.0312 0.3125,-2.9688 -0.5,-0.0625 z m -8.8125,0.9375 -0.4688,0.1562 0.9375,2.8438 0.4688,-0.1562 z m 13.4375,0 -0.9375,2.8438 0.4688,0.1562 0.9375,-2.8438 z m -21.5938,4.5938 -0.375,0.3125 2.0312,2.25 0.3438,-0.3438 -2,-2.2188 z m 29.75,0 -2,2.2188 0.3438,0.3438 2.0312,-2.25 -0.375,-0.3125 z m -32.9375,3.4375 -0.2812,0.4062 2.4062,1.7812 0.3125,-0.4062 z m 36.125,0 -2.4375,1.7812 0.3125,0.4062 2.4062,-1.7812 z m -38.5,4.0625 -0.2188,0.4375 2.75,1.25 0.1875,-0.4688 -2.7188,-1.2188 z m 40.875,0 -2.7188,1.2188 0.1875,0.4688 2.75,-1.25 -0.2188,-0.4375 z m -42.4062,4.4375 -0.0937,0.5 2.9375,0.625 0.0937,-0.5 z m 43.9375,0 -2.9375,0.625 0.0937,0.5 2.9375,-0.625 z m -41.0938,8.75 -2.9375,0.625 0.0937,0.5 2.9375,-0.625 z m 38.25,0 -0.0937,0.5 2.9375,0.625 0.0937,-0.5 z m -37.0312,3.875 -2.75,1.25 0.2188,0.4375 2.7188,-1.2188 -0.1875,-0.4688 z m 35.8125,0 -0.1875,0.4688 2.7188,1.2188 0.2188,-0.4375 -2.75,-1.25 z m -33.8438,3.5625 -2.4062,1.7812 0.2812,0.4062 2.4375,-1.7812 z m 31.875,0 -0.3125,0.4062 2.4375,1.7812 0.2812,-0.4062 z m -29.1562,3.0625 -2.0312,2.25 0.375,0.3125 2,-2.2188 -0.3438,-0.3438 z m 26.4375,0 -0.3438,0.3438 2,2.2188 0.375,-0.3125 -2.0312,-2.25 z"
-           style="fill:#555761;fill-opacity:1"
+           style="fill:{RIM_SUBTLE};fill-opacity:1"
            id="path665"
            inkscape:connector-curvature="0" />
       </g>
@@ -3107,156 +3107,156 @@
        cx="55"
        cy="220"
        r="5"
-       style="fill:#555761;fill-opacity:1;fill-rule:evenodd" />
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="slider-tick-normal"
        x="115"
        y="215"
        width="5"
        height="1"
-       style="color:#000000;fill:#555761;fill-opacity:1;fill-rule:evenodd" />
+       style="color:#000000;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd" />
   </g>
   <g
      transform="translate(0.00264425,45.000002)"
      id="g703">
     <g
        id="g2039"
-       style="fill:#bd93f9;fill-opacity:1">
+       style="fill:{PRIMARY};fill-opacity:1">
       <path
          inkscape:connector-curvature="0"
-         style="text-transform:none;opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="text-transform:none;opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 235,170 h -5 v 5 h 5 z"
          id="progress-pattern-normal-left" />
       <path
          inkscape:connector-curvature="0"
-         style="text-transform:none;opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="text-transform:none;opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 235,175 h -5 v 5 h 5 z"
          id="progress-pattern-normal-bottomleft" />
       <path
          inkscape:connector-curvature="0"
-         style="text-transform:none;opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="text-transform:none;opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 240,175 h -5 v 5 h 5 z"
          id="progress-pattern-normal-bottom" />
       <path
          inkscape:connector-curvature="0"
-         style="text-transform:none;opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="text-transform:none;opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 245,175 h -5 v 5 h 5 z"
          id="progress-pattern-normal-bottomright" />
       <path
          inkscape:connector-curvature="0"
-         style="text-transform:none;opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="text-transform:none;opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 245,170 h -5 v 5 h 5 z"
          id="progress-pattern-normal-right" />
       <path
          inkscape:connector-curvature="0"
-         style="text-transform:none;opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="text-transform:none;opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 245,165 h -5 v 5 h 5 z"
          id="progress-pattern-normal-topright" />
       <path
          inkscape:connector-curvature="0"
-         style="text-transform:none;opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="text-transform:none;opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 240,165 h -5 v 5 h 5 z"
          id="progress-pattern-normal-top" />
       <path
          inkscape:connector-curvature="0"
-         style="text-transform:none;opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="text-transform:none;opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 235,165 h -5 v 5 h 5 z"
          id="progress-pattern-normal-topleft" />
       <path
          inkscape:connector-curvature="0"
-         style="opacity:0.7;fill:#8be9fd;fill-opacity:1;fill-rule:evenodd"
+         style="opacity:0.7;fill:{SECONDARY};fill-opacity:1;fill-rule:evenodd"
          d="m 240,170 h -5 v 5 h 5 z"
          id="progress-pattern-normal" />
     </g>
     <path
        id="progress-normal-left"
        d="m 255,170 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-normal-bottomleft"
        d="m 255,175 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-normal-bottom"
        d="m 260,175 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-normal-bottomright"
        d="m 265,175 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-normal-right"
        d="m 265,170 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-normal-topright"
        d="m 265,165 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-normal-top"
        d="m 260,165 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-normal-topleft"
        d="m 255,165 h -5 v 5 h 5 z"
-       style="text-transform:none;opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="text-transform:none;opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-normal"
        d="m 260,170 h -5 v 5 h 5 z"
-       style="opacity:0.6;fill:#6e6e70;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.6;fill:{RIM_MID};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled-left"
        d="m 275,170 h -5 v 5 h 5 z"
-       style="text-transform:none;fill:#4b4b4d;fill-rule:evenodd"
+       style="text-transform:none;fill:{RIM_SUBTLE};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled-bottomleft"
        d="m 275,175 h -5 v 5 h 5 z"
-       style="text-transform:none;fill:#4b4b4d;fill-rule:evenodd"
+       style="text-transform:none;fill:{RIM_SUBTLE};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled-bottom"
        d="m 280,175 h -5 v 5 h 5 z"
-       style="text-transform:none;fill:#4b4b4d;fill-rule:evenodd"
+       style="text-transform:none;fill:{RIM_SUBTLE};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled-bottomright"
        d="m 285,175 h -5 v 5 h 5 z"
-       style="text-transform:none;fill:#4b4b4d;fill-rule:evenodd"
+       style="text-transform:none;fill:{RIM_SUBTLE};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled-right"
        d="m 285,170 h -5 v 5 h 5 z"
-       style="text-transform:none;fill:#4b4b4d;fill-rule:evenodd"
+       style="text-transform:none;fill:{RIM_SUBTLE};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled-topright"
        d="m 285,165 h -5 v 5 h 5 z"
-       style="text-transform:none;fill:#4b4b4d;fill-rule:evenodd"
+       style="text-transform:none;fill:{RIM_SUBTLE};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled-top"
        d="m 280,165 h -5 v 5 h 5 z"
-       style="text-transform:none;fill:#4b4b4d;fill-rule:evenodd"
+       style="text-transform:none;fill:{RIM_SUBTLE};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled-topleft"
        d="m 275,165 h -5 v 5 h 5 z"
-       style="text-transform:none;fill:#4b4b4d;fill-rule:evenodd"
+       style="text-transform:none;fill:{RIM_SUBTLE};fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="progress-pattern-disabled"
        d="m 280,170 h -5 v 5 h 5 z"
-       style="fill:#4b4b4d;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="expand-progress-pattern-normal"
@@ -3278,28 +3278,28 @@
        y="165"
        width="8"
        height="12"
-       style="fill:#7e818c;fill-opacity:1" />
+       style="fill:{RIM_MID};fill-opacity:1" />
     <rect
        id="scrollbarslider-focused"
        x="180"
        y="165"
        width="8"
        height="12"
-       style="fill:#a0a4af;fill-opacity:1" />
+       style="fill:{RIM_BRIGHT};fill-opacity:1" />
     <rect
        id="scrollbarslider-pressed"
        x="195"
        y="165"
        width="8"
        height="12"
-       style="fill:#bd93f9;fill-opacity:1" />
+       style="fill:{PRIMARY};fill-opacity:1" />
     <rect
        id="scrollbargroove-normal"
        x="210"
        y="165"
        width="8"
        height="12"
-       style="fill:#414143" />
+       style="fill:{RIM_SUBTLE}" />
   </g>
   <g
      transform="translate(0.00264425,45.000002)"
@@ -3311,13 +3311,13 @@
          cx="69"
          cy="319"
          r="9"
-         style="fill:#16171d;fill-opacity:1"
+         style="fill:{BG_DEEP};fill-opacity:1"
          id="circle711" />
       <circle
          cx="69"
          cy="319"
          r="8"
-         style="fill:#272834;fill-opacity:1"
+         style="fill:{SURFACE};fill-opacity:1"
          id="circle713" />
     </g>
     <g
@@ -3327,13 +3327,13 @@
          cx="69"
          cy="319"
          r="9"
-         style="fill:#16171d;fill-opacity:1"
+         style="fill:{BG_DEEP};fill-opacity:1"
          id="circle716" />
       <circle
          cx="69"
          cy="319"
          r="8"
-         style="fill:#44475a;fill-opacity:1"
+         style="fill:{RIM_SUBTLE};fill-opacity:1"
          id="circle718" />
     </g>
     <g
@@ -3343,7 +3343,7 @@
          cx="69"
          cy="319"
          r="9"
-         style="fill:#44475a;fill-opacity:1"
+         style="fill:{RIM_SUBTLE};fill-opacity:1"
          id="circle721" />
     </g>
     <g
@@ -3353,13 +3353,13 @@
          cx="69"
          cy="319"
          r="9"
-         style="fill:#16171d;fill-opacity:1"
+         style="fill:{BG_DEEP};fill-opacity:1"
          id="circle724" />
       <circle
          cx="69"
          cy="319"
          r="8"
-         style="fill:#16171d;fill-opacity:1"
+         style="fill:{BG_DEEP};fill-opacity:1"
          id="circle726" />
     </g>
   </g>
@@ -3369,22 +3369,22 @@
     <path
        id="slider-toggled-topleft"
        d="m 42,165 c -6.648,0 -12,5.352 -12,12 h 12 z"
-       style="opacity:0;fill:#fc01cb;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0;fill:{PRIMARY};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="slider-toggled-left"
        d="m 30,177 v 16.5003 h 12 v -16.5 H 30 Z"
-       style="opacity:0.7;fill:#ff79c6;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{TERTIARY};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="slider-toggled-topright"
        d="m 42,165 c 6.648,0 12,5.352 12,12 H 42 Z"
-       style="opacity:0;fill:#fc0181;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0;fill:{TERTIARY};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <path
        id="slider-toggled-right"
        d="m 42,177 v 16.5003 h 12 v -16.5 H 42 Z"
-       style="opacity:0.7;fill:#ff79c6;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.7;fill:{TERTIARY};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <use
        id="slider-toggled-bottomleft"
@@ -3402,7 +3402,7 @@
        xlink:href="#slider-toggled-topright"
        x="0"
        y="0"
-       style="opacity:1;fill:#13d931;fill-opacity:1" />
+       style="opacity:1;fill:{SUCCESS};fill-opacity:1" />
     <g
        id="slider-normal-topleft"
        transform="translate(-80,-552.5)"
@@ -3414,7 +3414,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 92,719.5 c -4.5,0 -8,4 -8,9 v 1 h 8 z"
-         style="opacity:0.6;fill:#6e6e70;fill-opacity:1"
+         style="opacity:0.6;fill:{RIM_MID};fill-opacity:1"
          id="path739"
          inkscape:connector-curvature="0" />
     </g>
@@ -3429,7 +3429,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 84,729.5006 v 16.4998 l 8,2e-4 v -16.4994 l -8,-2e-4 z"
-         style="opacity:0.6;fill:#6e6e70;fill-opacity:1"
+         style="opacity:0.6;fill:{RIM_MID};fill-opacity:1"
          id="path744"
          inkscape:connector-curvature="0" />
     </g>
@@ -3444,7 +3444,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 92,719.5 c -4.5,0 -8,4 -8,9 v 1 h 8 z"
-         style="opacity:0.6;fill:#6e6e70;fill-opacity:1"
+         style="opacity:0.6;fill:{RIM_MID};fill-opacity:1"
          id="path749"
          inkscape:connector-curvature="0" />
     </g>
@@ -3459,7 +3459,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 84,729.5006 v 16.4998 l 8,2e-4 v -16.4994 l -8,-2e-4 z"
-         style="opacity:0.6;fill:#6e6e70;fill-opacity:1"
+         style="opacity:0.6;fill:{RIM_MID};fill-opacity:1"
          id="path754"
          inkscape:connector-curvature="0" />
     </g>
@@ -3471,7 +3471,7 @@
        xlink:href="#slider-normal-topleft"
        x="0"
        y="0"
-       style="fill:#131621;fill-opacity:1" />
+       style="fill:{BG_DEEP};fill-opacity:1" />
     <use
        id="slider-normal-bottomright"
        transform="matrix(1,0,0,-1,0,370.5006)"
@@ -3480,7 +3480,7 @@
        xlink:href="#slider-normal-topright"
        x="0"
        y="0"
-       style="fill:#131621;fill-opacity:1" />
+       style="fill:{BG_DEEP};fill-opacity:1" />
   </g>
   <g
      transform="translate(0.00264425,45.000002)"
@@ -3497,7 +3497,7 @@
          id="rect761" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path763"
          inkscape:connector-curvature="0" />
     </g>
@@ -3517,7 +3517,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="rect768" />
     </g>
     <g
@@ -3532,7 +3532,7 @@
          id="rect771" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path773"
          inkscape:connector-curvature="0" />
     </g>
@@ -3552,7 +3552,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="rect778" />
     </g>
     <g
@@ -3567,7 +3567,7 @@
          id="rect781" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path783"
          inkscape:connector-curvature="0" />
     </g>
@@ -3587,7 +3587,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="rect788" />
     </g>
     <g
@@ -3637,7 +3637,7 @@
          id="rect801" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path803"
          inkscape:connector-curvature="0" />
     </g>
@@ -3657,7 +3657,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="rect808" />
     </g>
     <g
@@ -3672,7 +3672,7 @@
          id="rect811" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path813"
          inkscape:connector-curvature="0" />
     </g>
@@ -3692,7 +3692,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="rect818" />
     </g>
     <g
@@ -3707,7 +3707,7 @@
          id="rect821" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path823"
          inkscape:connector-curvature="0" />
     </g>
@@ -3727,7 +3727,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="rect828" />
     </g>
     <g
@@ -3771,35 +3771,35 @@
        y="101"
        width="2"
        height="6"
-       style="color:#000000;opacity:0.5;fill:#e323f0;fill-opacity:1;fill-rule:evenodd" />
+       style="color:#000000;opacity:0.5;fill:{PRIMARY};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="spin-separator-top-pressed"
        x="275"
        y="95"
        width="2"
        height="6"
-       style="color:#000000;opacity:0.5;fill:#e323f0;fill-opacity:1;fill-rule:evenodd" />
+       style="color:#000000;opacity:0.5;fill:{PRIMARY};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="spin-separator-bottom-pressed"
        x="275"
        y="107"
        width="2"
        height="6"
-       style="color:#000000;opacity:0.5;fill:#e323f0;fill-opacity:1;fill-rule:evenodd" />
+       style="color:#000000;opacity:0.5;fill:{PRIMARY};fill-opacity:1;fill-rule:evenodd" />
     <rect
        id="spin-separator-normal"
        x="265"
        y="101"
        width="2"
        height="6"
-       style="color:#000000;opacity:1;fill:#16171d;fill-opacity:1;fill-rule:evenodd" />
+       style="color:#000000;opacity:1;fill:{BG_DEEP};fill-opacity:1;fill-rule:evenodd" />
     <g
        id="spin-separator-top-normal"
        transform="translate(0,-378)"
-       style="color:#000000;fill:#22252e;fill-rule:evenodd;stroke-width:3;stroke-linecap:round;stroke-linejoin:round">
+       style="color:#000000;fill:{BG_WIN};fill-rule:evenodd;stroke-width:3;stroke-linecap:round;stroke-linejoin:round">
       <path
          d="m 265,475 h 2 v 4 h -2 z"
-         style="opacity:1;fill:#16171d;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path845"
          inkscape:connector-curvature="0" />
       <path
@@ -3811,10 +3811,10 @@
     <g
        id="spin-separator-bottom-normal"
        transform="matrix(1,0,0,-1,0,586)"
-       style="color:#000000;fill:#22252e;fill-rule:evenodd;stroke-width:3;stroke-linecap:round;stroke-linejoin:round">
+       style="color:#000000;fill:{BG_WIN};fill-rule:evenodd;stroke-width:3;stroke-linecap:round;stroke-linejoin:round">
       <path
          d="m 265,475 h 2 v 4 h -2 z"
-         style="opacity:1;fill:#16171d;fill-opacity:1"
+         style="opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path850"
          inkscape:connector-curvature="0" />
       <path
@@ -3840,7 +3840,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path859" />
     </g>
     <g
@@ -3856,7 +3856,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path864" />
     </g>
     <g
@@ -3888,7 +3888,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path874" />
     </g>
     <g
@@ -3904,7 +3904,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path879" />
     </g>
     <g
@@ -3936,7 +3936,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path889" />
     </g>
     <g
@@ -3952,7 +3952,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path894" />
     </g>
     <g
@@ -3984,7 +3984,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path904" />
     </g>
     <g
@@ -4000,7 +4000,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path909" />
     </g>
     <g
@@ -4036,7 +4036,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path921" />
     </g>
     <g
@@ -4052,7 +4052,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path926" />
     </g>
     <g
@@ -4068,7 +4068,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path931" />
     </g>
     <g
@@ -4084,7 +4084,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path936" />
     </g>
     <g
@@ -4120,7 +4120,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path948" />
     </g>
     <g
@@ -4136,7 +4136,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path953" />
     </g>
     <g
@@ -4152,7 +4152,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path958" />
     </g>
     <g
@@ -4168,7 +4168,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path963" />
     </g>
     <g
@@ -4200,7 +4200,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path973" />
     </g>
     <g
@@ -4216,7 +4216,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path978" />
     </g>
     <g
@@ -4232,7 +4232,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path983" />
     </g>
     <g
@@ -4248,7 +4248,7 @@
       <path
          transform="matrix(.72168782 0 0 1 52.663678 .42535408)"
          d="m194.45572 532.57465-3.46411 2-3.4641 2v-8l3.4641 2z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path988" />
     </g>
     <g
@@ -4284,7 +4284,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1000"
          inkscape:connector-curvature="0" />
     </g>
@@ -4301,7 +4301,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1005"
          inkscape:connector-curvature="0" />
     </g>
@@ -4318,7 +4318,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1010"
          inkscape:connector-curvature="0" />
     </g>
@@ -4335,7 +4335,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1015"
          inkscape:connector-curvature="0" />
     </g>
@@ -4369,7 +4369,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1025"
          inkscape:connector-curvature="0" />
     </g>
@@ -4386,7 +4386,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1030"
          inkscape:connector-curvature="0" />
     </g>
@@ -4403,7 +4403,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1035"
          inkscape:connector-curvature="0" />
     </g>
@@ -4420,7 +4420,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1040"
          inkscape:connector-curvature="0" />
     </g>
@@ -4454,7 +4454,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1050"
          inkscape:connector-curvature="0" />
     </g>
@@ -4471,7 +4471,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1055"
          inkscape:connector-curvature="0" />
     </g>
@@ -4488,7 +4488,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1060"
          inkscape:connector-curvature="0" />
     </g>
@@ -4505,7 +4505,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1065"
          inkscape:connector-curvature="0" />
     </g>
@@ -4539,7 +4539,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1075"
          inkscape:connector-curvature="0" />
     </g>
@@ -4556,7 +4556,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1080"
          inkscape:connector-curvature="0" />
     </g>
@@ -4573,7 +4573,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1085"
          inkscape:connector-curvature="0" />
     </g>
@@ -4590,7 +4590,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1090"
          inkscape:connector-curvature="0" />
     </g>
@@ -4623,7 +4623,7 @@
          id="rect1098" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1100"
          inkscape:connector-curvature="0" />
     </g>
@@ -4643,7 +4643,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="rect1105" />
     </g>
     <g
@@ -4658,7 +4658,7 @@
          id="rect1108" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1110"
          inkscape:connector-curvature="0" />
     </g>
@@ -4678,7 +4678,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="rect1115" />
     </g>
     <g
@@ -4693,7 +4693,7 @@
          id="rect1118" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1120"
          inkscape:connector-curvature="0" />
     </g>
@@ -4713,7 +4713,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="rect1125" />
     </g>
     <g
@@ -4728,7 +4728,7 @@
          id="rect1128" />
       <path
          d="m 18,317 v 3 h -3 v 2 h 3 v 3 h 2 v -3 h 3 v -2 h -3 v -3 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1130"
          inkscape:connector-curvature="0" />
     </g>
@@ -4748,7 +4748,7 @@
          y="-33"
          width="2"
          height="8"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="rect1135" />
     </g>
     <g
@@ -4803,7 +4803,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1152"
          inkscape:connector-curvature="0" />
     </g>
@@ -4820,7 +4820,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1157"
          inkscape:connector-curvature="0" />
     </g>
@@ -4837,7 +4837,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1162"
          inkscape:connector-curvature="0" />
     </g>
@@ -4854,7 +4854,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1167"
          inkscape:connector-curvature="0" />
     </g>
@@ -4888,7 +4888,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1177"
          inkscape:connector-curvature="0" />
     </g>
@@ -4905,7 +4905,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1182"
          inkscape:connector-curvature="0" />
     </g>
@@ -4922,7 +4922,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1187"
          inkscape:connector-curvature="0" />
     </g>
@@ -4939,7 +4939,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1192"
          inkscape:connector-curvature="0" />
     </g>
@@ -4973,7 +4973,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1202"
          inkscape:connector-curvature="0" />
     </g>
@@ -4990,7 +4990,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1207"
          inkscape:connector-curvature="0" />
     </g>
@@ -5007,7 +5007,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1212"
          inkscape:connector-curvature="0" />
     </g>
@@ -5024,7 +5024,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1217"
          inkscape:connector-curvature="0" />
     </g>
@@ -5058,7 +5058,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1227"
          inkscape:connector-curvature="0" />
     </g>
@@ -5075,7 +5075,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#c8c8ca"
+         style="fill:{FG_SOFT}"
          id="path1232"
          inkscape:connector-curvature="0" />
     </g>
@@ -5092,7 +5092,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#d2d2d4"
+         style="fill:{FG_SOFT}"
          id="path1237"
          inkscape:connector-curvature="0" />
     </g>
@@ -5109,7 +5109,7 @@
       <path
          transform="matrix(0.72168782,0,0,1,52.663678,0.42535408)"
          d="m 194.45572,532.57465 -3.46411,2 -3.4641,2 v -8 l 3.4641,2 z"
-         style="fill:#aaaaac"
+         style="fill:{RIM_BRIGHT}"
          id="path1242"
          inkscape:connector-curvature="0" />
     </g>
@@ -5143,7 +5143,7 @@
          width="16"
          height="16"
          ry="2"
-         style="opacity:1;fill:#323b3f;fill-opacity:1"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1"
          id="rect1252" />
       <rect
          x="86"
@@ -5151,7 +5151,7 @@
          width="14"
          height="14"
          ry="1"
-         style="fill:#323b3f;fill-opacity:1"
+         style="fill:{SURFACE_RAISED};fill-opacity:1"
          id="rect1254" />
     </g>
     <g
@@ -5163,7 +5163,7 @@
          width="16"
          height="16"
          ry="2"
-         style="opacity:1;fill:#17b58e;fill-opacity:1"
+         style="opacity:1;fill:{SECONDARY};fill-opacity:1"
          id="rect1257" />
       <rect
          x="86"
@@ -5171,7 +5171,7 @@
          width="14"
          height="14"
          ry="1"
-         style="fill:#323b3f;fill-opacity:1"
+         style="fill:{SURFACE_RAISED};fill-opacity:1"
          id="rect1259" />
     </g>
     <g
@@ -5180,12 +5180,12 @@
       <path
          transform="translate(-40)"
          d="m 127,125 c -1.108,0 -2,0.892 -2,2 v 12 c 0,1.108 0.892,2 2,2 h 12 c 1.108,0 2,-0.892 2,-2 v -12 c 0,-1.108 -0.892,-2 -2,-2 z"
-         style="fill:#323b3f;fill-opacity:1"
+         style="fill:{SURFACE_RAISED};fill-opacity:1"
          id="path1262"
          inkscape:connector-curvature="0" />
       <path
          d="m 97.783637,128.28067 c -0.337258,0.011 -0.691713,0.1536 -0.956726,0.4185 l -5.740355,5.7404 -1.913451,-1.9134 c -0.530026,-0.5301 -1.349982,-0.5635 -1.853655,-0.06 l -0.119591,0.1196 c -0.503673,0.5036 -0.470231,1.3235 0.05979,1.8536 l 2.660893,2.631 c 0.04659,0.072 0.08653,0.1165 0.149489,0.1794 l 0.11958,0.12 c 0.04791,0.044 0.09781,0.085 0.149489,0.1195 0.01272,0.011 0.01692,0.022 0.0299,0.03 0.06416,0.042 0.141106,0.06 0.209285,0.089 0.05967,0.024 0.116906,0.045 0.179385,0.059 0.02157,0.012 0.03807,0.025 0.05979,0.03 0.165282,0.031 0.340191,0.033 0.508261,0 0.03161,-0.011 0.05857,-0.022 0.0897,-0.03 0.22706,-0.061 0.446334,-0.1773 0.627851,-0.3587 l 0.05979,-0.06 c 0.06296,-0.063 0.102901,-0.1075 0.149488,-0.1794 l 6.487797,-6.4579 c 0.530026,-0.5299 0.563468,-1.3499 0.05979,-1.8537 l -0.11959,-0.1195 c -0.251838,-0.2518 -0.559672,-0.3674 -0.89693,-0.3589 z"
-         style="fill:#17b58e;fill-opacity:1"
+         style="fill:{SECONDARY};fill-opacity:1"
          id="path1264"
          inkscape:connector-curvature="0" />
     </g>
@@ -5195,18 +5195,18 @@
       <path
          transform="translate(-60)"
          d="m 147,125 c -1.108,0 -2,0.892 -2,2 v 12 c 0,1.108 0.892,2 2,2 h 12 c 1.108,0 2,-0.892 2,-2 v -12 c 0,-1.108 -0.892,-2 -2,-2 z"
-         style="fill:#6e6e70"
+         style="fill:{RIM_MID}"
          id="path1267"
          inkscape:connector-curvature="0" />
       <path
          transform="translate(-60)"
          d="m 147,125 c -1.108,0 -2,0.892 -2,2 v 12 c 0,1.108 0.892,2 2,2 h 12 c 1.108,0 2,-0.892 2,-2 v -12 c 0,-1.108 -0.892,-2 -2,-2 z"
-         style="opacity:0.5;fill:#323b3f;fill-opacity:1"
+         style="opacity:0.5;fill:{SURFACE_RAISED};fill-opacity:1"
          id="path1269"
          inkscape:connector-curvature="0" />
       <path
          d="m 97.783637,128.28067 c -0.337258,0.011 -0.691713,0.1536 -0.956726,0.4185 l -5.740355,5.7404 -1.913451,-1.9134 c -0.530026,-0.5301 -1.349982,-0.5635 -1.853655,-0.06 l -0.119591,0.1196 c -0.503673,0.5036 -0.470231,1.3235 0.05979,1.8536 l 2.660893,2.631 c 0.04659,0.072 0.08653,0.1165 0.149489,0.1794 l 0.11958,0.12 c 0.04791,0.044 0.09781,0.085 0.149489,0.1195 0.01272,0.011 0.01692,0.022 0.0299,0.03 0.06416,0.042 0.141106,0.06 0.209285,0.089 0.05967,0.024 0.116906,0.045 0.179385,0.059 0.02157,0.012 0.03807,0.025 0.05979,0.03 0.165282,0.031 0.340191,0.033 0.508261,0 0.03161,-0.011 0.05857,-0.022 0.0897,-0.03 0.22706,-0.061 0.446334,-0.1773 0.627851,-0.3587 l 0.05979,-0.06 c 0.06296,-0.063 0.102901,-0.1075 0.149488,-0.1794 l 6.487797,-6.4579 c 0.530026,-0.5299 0.563468,-1.3499 0.05979,-1.8537 l -0.11959,-0.1195 c -0.251838,-0.2518 -0.559672,-0.3674 -0.89693,-0.3589 z"
-         style="fill:#17b58e;fill-opacity:1"
+         style="fill:{SECONDARY};fill-opacity:1"
          id="path1271"
          inkscape:connector-curvature="0" />
     </g>
@@ -5215,13 +5215,13 @@
        transform="translate(84.74745,-60)">
       <path
          d="m 87.25255,125 c -1.108,0 -2,0.892 -2,2 v 12 c 0,1.108 0.892,2 2,2 h 12 c 1.108,0 2,-0.892 2,-2 v -12 c 0,-1.108 -0.892,-2 -2,-2 z"
-         style="fill:#6e6e70"
+         style="fill:{RIM_MID}"
          id="path1274"
          inkscape:connector-curvature="0" />
       <path
          transform="translate(-79.74745)"
          d="m 172,128 v 4 h -4 v 2 h 4 v 4 h 2 v -4 h 4 v -2 h -4 v -4 z"
-         style="fill:#1e1e20"
+         style="fill:{BG_WIN}"
          id="path1276"
          inkscape:connector-curvature="0" />
     </g>
@@ -5231,7 +5231,7 @@
       <path
          transform="translate(-60)"
          d="m 147,125 c -1.108,0 -2,0.892 -2,2 v 12 c 0,1.108 0.892,2 2,2 h 12 c 1.108,0 2,-0.892 2,-2 v -12 c 0,-1.108 -0.892,-2 -2,-2 z"
-         style="fill:#6e6e70"
+         style="fill:{RIM_MID}"
          id="path1279"
          inkscape:connector-curvature="0" />
       <path
@@ -5242,7 +5242,7 @@
          inkscape:connector-curvature="0" />
       <path
          d="m 92,128 v 4 h -4 v 2 h 4 v 4 h 2 v -4 h 4 v -2 h -4 v -4 z"
-         style="fill:#1e1e20"
+         style="fill:{BG_WIN}"
          id="path1283"
          inkscape:connector-curvature="0" />
     </g>
@@ -5253,17 +5253,17 @@
     <g
        id="radio-normal"
        transform="translate(0,-89)"
-       style="fill:#323b3f;fill-opacity:1">
+       style="fill:{SURFACE_RAISED};fill-opacity:1">
       <path
          d="m 8,154 a 8,8 0 0 0 -8,8 8,8 0 0 0 8,8 8,8 0 0 0 8,-8 8,8 0 0 0 -8,-8 z m 0,2 a 6,6 0 0 1 6,6 6,6 0 0 1 -6,6 6,6 0 0 1 -6,-6 6,6 0 0 1 6,-6 z"
-         style="opacity:1;fill:#323b3f;fill-opacity:1"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1"
          id="path1288"
          inkscape:connector-curvature="0" />
       <circle
          cx="8"
          cy="162"
          r="6"
-         style="fill:#323b3f;fill-opacity:1"
+         style="fill:{SURFACE_RAISED};fill-opacity:1"
          id="circle1290" />
     </g>
     <g
@@ -5271,14 +5271,14 @@
        transform="translate(20,-89)">
       <path
          d="m 8,154 a 8,8 0 0 0 -8,8 8,8 0 0 0 8,8 8,8 0 0 0 8,-8 8,8 0 0 0 -8,-8 z m 0,2 a 6,6 0 0 1 6,6 6,6 0 0 1 -6,6 6,6 0 0 1 -6,-6 6,6 0 0 1 6,-6 z"
-         style="opacity:1;fill:#17b58e;fill-opacity:1"
+         style="opacity:1;fill:{SECONDARY};fill-opacity:1"
          id="path1293"
          inkscape:connector-curvature="0" />
       <circle
          cx="8"
          cy="162"
          r="6"
-         style="fill:#323b3f;fill-opacity:1"
+         style="fill:{SURFACE_RAISED};fill-opacity:1"
          id="circle1295" />
     </g>
     <g
@@ -5286,20 +5286,20 @@
        transform="translate(40,-89)">
       <path
          d="m 8,154 a 8,8 0 0 0 -8,8 8,8 0 0 0 8,8 8,8 0 0 0 8,-8 8,8 0 0 0 -8,-8 z m 0,2 a 6,6 0 0 1 6,6 6,6 0 0 1 -6,6 6,6 0 0 1 -6,-6 6,6 0 0 1 6,-6 z"
-         style="fill:#17b58e;fill-opacity:1"
+         style="fill:{SECONDARY};fill-opacity:1"
          id="path1298"
          inkscape:connector-curvature="0" />
       <circle
          cx="8"
          cy="162"
          r="6"
-         style="fill:#323b3f;fill-opacity:1"
+         style="fill:{SURFACE_RAISED};fill-opacity:1"
          id="circle1300" />
       <circle
          cx="8"
          cy="162"
          r="4"
-         style="fill:#17b58e;fill-opacity:1"
+         style="fill:{SECONDARY};fill-opacity:1"
          id="circle1302" />
     </g>
     <g
@@ -5307,31 +5307,31 @@
        transform="translate(60,-89)">
       <path
          d="m 8,154 a 8,8 0 0 0 -8,8 8,8 0 0 0 8,8 8,8 0 0 0 8,-8 8,8 0 0 0 -8,-8 z m 0,2 a 6,6 0 0 1 6,6 6,6 0 0 1 -6,6 6,6 0 0 1 -6,-6 6,6 0 0 1 6,-6 z"
-         style="fill:#6e6e70"
+         style="fill:{RIM_MID}"
          id="path1305"
          inkscape:connector-curvature="0" />
       <path
          d="m 8,154 a 8,8 0 0 0 -8,8 8,8 0 0 0 8,8 8,8 0 0 0 8,-8 8,8 0 0 0 -8,-8 z m 0,2 a 6,6 0 0 1 6,6 6,6 0 0 1 -6,6 6,6 0 0 1 -6,-6 6,6 0 0 1 6,-6 z"
-         style="opacity:0.5;fill:#17b58e;fill-opacity:1"
+         style="opacity:0.5;fill:{SECONDARY};fill-opacity:1"
          id="path1307"
          inkscape:connector-curvature="0" />
       <circle
          cx="8"
          cy="162"
          r="6"
-         style="fill:#323b3f;fill-opacity:1"
+         style="fill:{SURFACE_RAISED};fill-opacity:1"
          id="circle1309" />
       <circle
          cx="8"
          cy="162"
          r="4"
-         style="fill:#6e6e70"
+         style="fill:{RIM_MID}"
          id="circle1311" />
       <circle
          cx="8"
          cy="162"
          r="4"
-         style="opacity:0.5;fill:#17b58e;fill-opacity:1"
+         style="opacity:0.5;fill:{SECONDARY};fill-opacity:1"
          id="circle1313" />
     </g>
   </g>
@@ -5351,12 +5351,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
          id="path1319"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1321"
          inkscape:connector-curvature="0" />
     </g>
@@ -5366,12 +5366,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
          id="path1324"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1326"
          inkscape:connector-curvature="0" />
     </g>
@@ -5381,12 +5381,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
          id="path1329"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1331"
          inkscape:connector-curvature="0" />
     </g>
@@ -5396,12 +5396,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
          id="path1334"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1336"
          inkscape:connector-curvature="0" />
     </g>
@@ -5411,12 +5411,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
          id="path1339"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1341"
          inkscape:connector-curvature="0" />
     </g>
@@ -5426,12 +5426,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
          id="path1344"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1346"
          inkscape:connector-curvature="0" />
     </g>
@@ -5441,12 +5441,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
          id="path1349"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1351"
          inkscape:connector-curvature="0" />
     </g>
@@ -5456,19 +5456,19 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
          id="path1354"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1356"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="lineedit-normal"
        d="m 241,16 v 32 h 32 V 16 Z"
-       style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="lineedit-focused-left"
@@ -5476,12 +5476,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
          id="path1360"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:#bd93f9;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:{PRIMARY};fill-opacity:1"
          id="path1362"
          inkscape:connector-curvature="0" />
     </g>
@@ -5491,12 +5491,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
          id="path1365"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:#bd93f9;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:{PRIMARY};fill-opacity:1"
          id="path1367"
          inkscape:connector-curvature="0" />
     </g>
@@ -5506,12 +5506,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
          id="path1370"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:#bd93f9;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:{PRIMARY};fill-opacity:1"
          id="path1372"
          inkscape:connector-curvature="0" />
     </g>
@@ -5521,12 +5521,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
          id="path1375"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:#bd93f9;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:{PRIMARY};fill-opacity:1"
          id="path1377"
          inkscape:connector-curvature="0" />
     </g>
@@ -5536,12 +5536,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
          id="path1380"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:#bd93f9;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:{PRIMARY};fill-opacity:1"
          id="path1382"
          inkscape:connector-curvature="0" />
     </g>
@@ -5551,12 +5551,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
          id="path1385"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:#bd93f9;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:{PRIMARY};fill-opacity:1"
          id="path1387"
          inkscape:connector-curvature="0" />
     </g>
@@ -5566,12 +5566,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752"
          id="path1390"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:#bd93f9;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:{PRIMARY};fill-opacity:1"
          id="path1392"
          inkscape:connector-curvature="0" />
     </g>
@@ -5581,19 +5581,19 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
+         style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd;stroke-width:0.8"
          id="path1395"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:#bd93f9;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:0.65;fill:{PRIMARY};fill-opacity:1"
          id="path1397"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="lineedit-focused"
        d="m 291,16 v 32 h 32 V 16 Z"
-       style="opacity:1;fill:#31323e;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:1;fill:{SURFACE_RAISED};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
   </g>
   <g
@@ -5605,12 +5605,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1403"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1405"
          inkscape:connector-curvature="0" />
     </g>
@@ -5620,12 +5620,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1408"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1410"
          inkscape:connector-curvature="0" />
     </g>
@@ -5635,12 +5635,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1413"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1415"
          inkscape:connector-curvature="0" />
     </g>
@@ -5650,12 +5650,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1418"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1420"
          inkscape:connector-curvature="0" />
     </g>
@@ -5665,12 +5665,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1423"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1425"
          inkscape:connector-curvature="0" />
     </g>
@@ -5680,12 +5680,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1428"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1430"
          inkscape:connector-curvature="0" />
     </g>
@@ -5695,12 +5695,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1433"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1435"
          inkscape:connector-curvature="0" />
     </g>
@@ -5710,418 +5710,418 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1438"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1440"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="combo-normal"
        d="m 21.0001,15.999999 v 32 h 32 v -32 z"
-       style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="combo-focused-left"
        transform="matrix(0.8,0,0,0.98461538,48,-32.001575)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1444"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1446"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-focused-bottomleft"
        transform="matrix(0,-0.8,0.8,0,31.99872,70.999901)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1449"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1451"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-focused-bottom"
        transform="matrix(0,-0.8,0.98461538,0,22.99842,70.999901)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1454"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1456"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-focused-bottomright"
        transform="matrix(-0.8,0,0,-0.8,125.9999,87.001281)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1459"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1461"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-focused-right"
        transform="matrix(-0.8,0,0,0.98461538,126,-32.001575)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1464"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1466"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-focused-topright"
        transform="matrix(0,0.8,-0.8,0,142.00128,-6.9999012)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1469"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1471"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-focused-top"
        transform="matrix(0,0.8,-0.98461538,0,151.00158,-7.0000002)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1474"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1476"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-focused-topleft"
        transform="matrix(0.8,0,0,0.8,48,-23.00128)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1479"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1481"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="combo-focused"
        d="m 71,16 v 32 h 32 V 16 Z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="combo-pressed-left"
        transform="matrix(0.8,0,0,0.98461538,98,-32.001575)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1485"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1487"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-pressed-bottomleft"
        transform="matrix(0,-0.8,0.8,0,81.99872,71)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1490"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1492"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-pressed-bottom"
        transform="matrix(0,-0.8,0.98461538,0,72.99842,71)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1495"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1497"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-pressed-bottomright"
        transform="matrix(-0.8,0,0,-0.8,175.9999,87.001281)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1500"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1502"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-pressed-right"
        transform="matrix(-0.8,0,0,0.98461538,176,-32.001575)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1505"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1507"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-pressed-topright"
        transform="matrix(0,0.8,-0.8,0,192.00128,-6.9999012)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1510"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1512"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-pressed-top"
        transform="matrix(0,0.8,-0.98461538,0,201.00158,-7.0000002)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1515"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1517"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-pressed-topleft"
        transform="matrix(0.8,0,0,0.8,98,-23.00128)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1520"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1522"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="combo-pressed"
        d="m 121,16 v 32 h 32 V 16 Z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="combo-toggled-left"
        transform="matrix(0.8,0,0,0.98461538,148,-32.001575)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1526"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1528"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-toggled-bottomleft"
        transform="matrix(0,-0.8,0.8,0,131.99872,70.999901)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1531"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1533"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-toggled-bottom"
        transform="matrix(0,-0.8,0.98461538,0,122.99842,70.999901)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1536"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1538"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-toggled-bottomright"
        transform="matrix(-0.8,0,0,-0.8,225.9999,87.001281)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1541"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1543"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-toggled-right"
        transform="matrix(-0.8,0,0,0.98461538,226,-32.001575)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1546"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1548"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-toggled-topright"
        transform="matrix(0,0.8,-0.8,0,242.00128,-6.9999012)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1551"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1553"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-toggled-top"
        transform="matrix(0,0.8,-0.98461538,0,251.00158,-7.0000002)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1556"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1558"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="combo-toggled-topleft"
        transform="matrix(0.8,0,0,0.8,148,-23.00128)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1561"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1563"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="combo-toggled"
        d="m 171,16 v 32 h 32 V 16 Z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="expand-combo-normal"
@@ -6238,12 +6238,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#272834;fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{SURFACE};fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1597"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1599"
          inkscape:connector-curvature="0" />
     </g>
@@ -6253,12 +6253,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#272834;fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:1;fill:{SURFACE};fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1602"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1604"
          inkscape:connector-curvature="0" />
     </g>
@@ -6268,12 +6268,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#272834;fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{SURFACE};fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1607"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1609"
          inkscape:connector-curvature="0" />
     </g>
@@ -6283,12 +6283,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#272834;fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:1;fill:{SURFACE};fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1612"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1614"
          inkscape:connector-curvature="0" />
     </g>
@@ -6298,12 +6298,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#272834;fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{SURFACE};fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1617"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1619"
          inkscape:connector-curvature="0" />
     </g>
@@ -6313,12 +6313,12 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#272834;fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:1;fill:{SURFACE};fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1622"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1624"
          inkscape:connector-curvature="0" />
     </g>
@@ -6328,12 +6328,12 @@
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#272834;fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{SURFACE};fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1627"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1629"
          inkscape:connector-curvature="0" />
     </g>
@@ -6343,80 +6343,80 @@
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#272834;fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:1;fill:{SURFACE};fill-opacity:0.60000002;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1632"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#16171d;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{BG_DEEP};fill-opacity:1"
          id="path1634"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="button-normal"
        d="m 21,-39.000002 v 32 h 32 v -32 z"
-       style="opacity:0.6;fill:#272834;fill-opacity:1;fill-rule:evenodd"
+       style="opacity:0.6;fill:{SURFACE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="button-focused-left"
        transform="matrix(0.8,0,0,0.98461538,47.999901,-87.001576)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="opacity:1;fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="opacity:1;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1638"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1640"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-focused-bottomleft"
        transform="matrix(0,-0.8,0.8,0,31.99862,15.9999)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:1;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1643"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1645"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-focused-bottom"
        transform="matrix(0,-0.8,0.98461538,0,22.998325,15.9999)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1648"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1650"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-focused-bottomright"
        transform="matrix(-0.8,0,0,-0.8,125.9998,32.00128)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1653"
          inkscape:connector-curvature="0" />
       <path
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1;stroke-width:0.80000001"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1;stroke-width:0.80000001"
          d="m 107.00195,38 c 0,2.5 -1.5,4 -4,4 v 2 c 3.3,4.1e-5 6.00003,-2.699976 6,-6 z"
          transform="matrix(-1.25,0,0,-1.25,157.50306,96.251603)"
          id="path1655"
@@ -6425,337 +6425,337 @@
     <g
        id="button-focused-right"
        transform="matrix(-0.8,0,0,0.98461538,125.9999,-87.001576)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1658"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1660"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-focused-topright"
        transform="matrix(0,0.8,-0.8,0,142.00118,-61.999902)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1663"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1665"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-focused-top"
        transform="matrix(0,0.8,-0.98461538,0,151.00148,-62.000001)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1668"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1670"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-focused-topleft"
        transform="matrix(0.8,0,0,0.8,47.999901,-78.001281)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="opacity:1;fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="opacity:1;fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1673"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;opacity:1;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1675"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="button-focused"
        d="m 70.999901,-39.000001 v 32 H 102.9999 v -32 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="button-pressed-left"
        transform="matrix(0.8,0,0,0.98461538,97.999901,-87.001576)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1679"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1681"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-pressed-bottomleft"
        transform="matrix(0,-0.8,0.8,0,81.998621,15.999999)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1684"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1686"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-pressed-bottom"
        transform="matrix(0,-0.8,0.98461538,0,72.998326,15.999999)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1689"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1691"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-pressed-bottomright"
        transform="matrix(-0.8,0,0,-0.8,175.9998,32.00128)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1694"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1696"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-pressed-right"
        transform="matrix(-0.8,0,0,0.98461538,175.9999,-87.001576)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1699"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1701"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-pressed-topright"
        transform="matrix(0,0.8,-0.8,0,192.00118,-61.999902)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1704"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1706"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-pressed-top"
        transform="matrix(0,0.8,-0.98461538,0,201.00148,-62.000001)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1709"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1711"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-pressed-topleft"
        transform="matrix(0.8,0,0,0.8,97.999901,-78.001281)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1714"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1716"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="button-pressed"
        d="m 120.9999,-39.000001 v 32 h 32 v -32 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <g
        id="button-toggled-left"
        transform="matrix(0.8,0,0,0.98461538,147.9999,-87.001576)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1720"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1722"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-toggled-bottomleft"
        transform="matrix(0,-0.8,0.8,0,131.99862,15.9999)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1725"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1727"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-toggled-bottom"
        transform="matrix(0,-0.8,0.98461538,0,122.99832,15.9999)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1730"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1732"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-toggled-bottomright"
        transform="matrix(-0.8,0,0,-0.8,225.9998,32.00128)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1735"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1737"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-toggled-right"
        transform="matrix(-0.8,0,0,0.98461538,225.9999,-87.001576)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1740"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1742"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-toggled-topright"
        transform="matrix(0,0.8,-0.8,0,242.00118,-61.999902)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1745"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1747"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-toggled-top"
        transform="matrix(0,0.8,-0.98461538,0,251.00148,-62.000001)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.015625,21.249876,27.423476)"
          d="M 2,21 V 53 H 6 V 21 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.88752031"
          id="path1750"
          inkscape:connector-curvature="0" />
       <path
          d="m 21.25,48.7516 v 32.5 h 2.5 v -32.5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1752"
          inkscape:connector-curvature="0" />
     </g>
     <g
        id="button-toggled-topleft"
        transform="matrix(0.8,0,0,0.8,147.9999,-78.001281)"
-       style="fill:#44475a;fill-opacity:1">
+       style="fill:{RIM_SUBTLE};fill-opacity:1">
       <path
          transform="matrix(1.25,0,0,1.25,21.249876,22.501601)"
          d="M 6,17 C 3.5,17 2,18.5 2,21 H 6 Z"
-         style="fill:#44475a;fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
+         style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd;stroke-width:0.80000001"
          id="path1755"
          inkscape:connector-curvature="0" />
       <path
          d="m 28.75,41.2516 c -4.125,-5.1e-5 -7.50003,3.37497 -7.5,7.5 h 2.5 c 0,-3.125 1.875,-5 5,-5 z"
-         style="color:#000000;text-indent:0;text-transform:none;fill:#44475a;fill-opacity:1"
+         style="color:#000000;text-indent:0;text-transform:none;fill:{RIM_SUBTLE};fill-opacity:1"
          id="path1757"
          inkscape:connector-curvature="0" />
     </g>
     <path
        id="button-toggled"
        d="m 170.9999,-39.000001 v 32 h 32 v -32 z"
-       style="fill:#44475a;fill-opacity:1;fill-rule:evenodd"
+       style="fill:{RIM_SUBTLE};fill-opacity:1;fill-rule:evenodd"
        inkscape:connector-curvature="0" />
     <rect
        id="expand-button-normal"

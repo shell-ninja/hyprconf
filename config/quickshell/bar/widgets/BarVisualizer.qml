@@ -19,14 +19,32 @@ Pill {
     readonly property bool hideWhenIdle: !!settings.hide_when_idle
     readonly property real maxH: 18
 
-    visible: !hideWhenIdle || isPlaying
-    implicitWidth: visible ? (vizContainer.implicitWidth + hPad * 2) : 0
+    readonly property bool widgetActive: !hideWhenIdle || isPlaying
+    visible: widgetActive
+    implicitWidth: widgetActive ? (vizContainer.implicitWidth + hPad * 2) : 0
 
     Item {
         id: vizContainer
         anchors.centerIn: parent
         implicitWidth: barCount * barW + (barCount - 1) * barGap
         height: rootPill.maxH
+        property var barHeights: [4, 8, 12, 10, 14, 11, 7, 5]
+
+        Timer {
+            interval: 90
+            running: rootPill.isPlaying
+            repeat: true
+            onTriggered: {
+                var pattern = [6, 12, 16, 14, 18, 15, 10, 5, 8, 14, 17, 13, 9, 6, 11, 7]
+                var next = []
+                for (var i = 0; i < rootPill.barCount; i++) {
+                    var base = pattern[i % pattern.length]
+                    var jitter = (Math.random() * 6 - 3)
+                    next.push(Math.max(3, Math.min(rootPill.maxH, base + jitter)))
+                }
+                vizContainer.barHeights = next
+            }
+        }
 
         Row {
             anchors.fill: parent
@@ -35,6 +53,7 @@ Pill {
             Repeater {
                 model: rootPill.barCount
                 Item {
+                    required property int index
                     width: rootPill.barW
                     height: rootPill.maxH
 
@@ -42,34 +61,19 @@ Pill {
                         id: vizBar
                         width: parent.width
                         radius: width / 2
-                        anchors.bottom: (rootPill.vizMode === "top") ? undefined : ((rootPill.vizMode === "center") ? undefined : parent.bottom)
-                        anchors.top: (rootPill.vizMode === "top") ? parent.top : undefined
-                        anchors.verticalCenter: (rootPill.vizMode === "center") ? parent.verticalCenter : undefined
+                        y: (rootPill.vizMode === "top") ? 0 : ((rootPill.vizMode === "center") ? (parent.height - height) / 2 : (parent.height - height))
 
                         color: rootPill.hovered
                             ? Theme.accent
                             : (rootPill.isPlaying ? ((index % 2 === 0) ? Theme.accent : Theme.secondary) : Theme.alpha(Theme.foreground, 0.30))
 
-                        property real targetH: rootPill.isPlaying ? 4 : 3
-                        height: rootPill.isPlaying ? targetH : 3
+                        height: rootPill.isPlaying ? (vizContainer.barHeights[index] || 6) : 3
 
                         Behavior on height {
                             NumberAnimation { duration: 110; easing.type: Easing.OutSine }
                         }
                         Behavior on color {
                             ColorAnimation { duration: 180 }
-                        }
-
-                        Timer {
-                            interval: 75 + (index * 22) % 85
-                            running: rootPill.isPlaying
-                            repeat: true
-                            onTriggered: {
-                                var pattern = [6, 12, 16, 14, 18, 15, 10, 5, 8, 14, 17, 13, 9, 6, 11, 7]
-                                var base = pattern[index % pattern.length]
-                                var jitter = (Math.random() * 6 - 3)
-                                vizBar.targetH = Math.max(3, Math.min(rootPill.maxH, base + jitter))
-                            }
                         }
                     }
                 }

@@ -8,7 +8,7 @@ Item {
     id: root
 
     property bool hasBattery: false
-    property int batteryPct: -1
+    property real batteryPct: -1
     property string batteryStatus: "Discharging" // "Charging", "Discharging", "Full", "Not charging"
     property bool isCharging: {
         var s = (root.batteryStatus || "").toLowerCase().trim()
@@ -16,6 +16,12 @@ Item {
     }
     readonly property bool isCritical: !root.isCharging && root.batteryPct < 15 && root.batteryPct >= 0
     property bool showPercent: true
+    readonly property string formattedPct: {
+        if (root.batteryPct < 0) return "0%"
+        if (root.batteryPct >= 99.95) return "100%"
+        if (root.batteryPct <= 0.05) return "0%"
+        return (Math.round(root.batteryPct * 10) / 10).toFixed(1) + "%"
+    }
 
     // User-specified Color Ranges:
     // 100 - 70%: Green
@@ -188,7 +194,7 @@ Item {
         // Percentage Text
         Text {
             id: pctText
-            text: (root.batteryPct >= 0 ? root.batteryPct : 0) + "%"
+            text: root.formattedPct
             font.family: "Outfit"
             font.pixelSize: 11
             font.weight: Font.Bold

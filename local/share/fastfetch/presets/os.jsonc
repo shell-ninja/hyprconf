@@ -1,0 +1,20 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "arch_small",
+        "padding": { "top": 1 },
+        "color": { "1": "38;2;65;149;251" }
+    },
+    "display": { "separator": "  " },
+    "modules": [
+        "break",
+        "title",
+        { "type": "os", "key": "os    ", "keyColor": "38;2;65;149;251" },
+        { "type": "kernel", "key": "kernel", "keyColor": "38;2;175;247;59" },
+        { "type": "host", "format": "{5} {1}", "key": "host  ", "keyColor": "38;2;219;124;118" },
+        { "type": "packages", "format": "{} (pacman)", "key": "pkgs  ", "keyColor": "38;2;65;149;251" },
+        { "type": "uptime", "format": "{2}h {3}m", "key": "uptime", "keyColor": "38;2;175;247;59" },
+        { "type": "memory", "key": "memory", "keyColor": "38;2;219;124;118" },
+        "break"
+    ]
+}

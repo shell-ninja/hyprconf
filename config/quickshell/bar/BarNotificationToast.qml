@@ -10,12 +10,13 @@ Item {
     property var bar: null
     property var notifItem: null
     property bool shown: false
+    property var queue: []
 
     readonly property int totalDuration: 4500
     property int remainingTime: totalDuration
     property bool isPaused: hoverHandler.hovered
 
-    readonly property bool hasFrame: (typeof bar !== "undefined" && bar && (bar.capsuleStyle === "glass" || bar.enableScreenFrame))
+    readonly property bool hasFrame: (typeof bar !== "undefined" && bar && bar.hasScreenFrame)
     readonly property int frameThickness: hasFrame ? bar.frameThickness : 0
     readonly property int frameCornerRadius: hasFrame ? bar.frameCornerRadius : 0
 
@@ -47,10 +48,33 @@ Item {
 
     function show(item) {
         if (!item) return
+        if (shown) {
+            var q = queue.slice()
+            if (q.length < 10) {
+                q.push(item)
+                queue = q
+            }
+            return
+        }
+        queueTimer.stop()
         notifItem = item
         remainingTime = totalDuration
         shown = true
         tickTimer.restart()
+    }
+
+    Timer {
+        id: queueTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            if (!root.shown && root.queue.length > 0) {
+                var q = root.queue.slice()
+                var next = q.shift()
+                root.queue = q
+                root.show(next)
+            }
+        }
     }
 
     function dismiss() {
@@ -59,6 +83,7 @@ Item {
         if (notifItem && notifItem.rawNotif && typeof notifItem.rawNotif.dismiss === "function") {
             try { notifItem.rawNotif.dismiss() } catch(e) {}
         }
+        if (queue.length > 0) queueTimer.restart()
     }
 
     function invokeDefault() {
@@ -134,7 +159,7 @@ Item {
             readonly property int fB: root.fB
             readonly property int r: root.r
             readonly property int bodyHeight: root.bodyHeight
-            readonly property color surfaceFill: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
+            readonly property color surfaceFill: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
 
             // Monolithic Fill (closed on right against the frame)
             ShapePath {
@@ -213,7 +238,7 @@ Item {
             visible: !root.hasFrame
             anchors.fill: parent
             radius: 16
-            color: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.surface, bar.barOpacity) : Theme.alpha(Theme.surface, 0.90)
+            color: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
             border.width: 1
             border.color: hoverHandler.hovered ? Theme.alpha(Theme.accent, 0.45) : Theme.alpha(Theme.accent, 0.28)
         }
@@ -269,6 +294,7 @@ Item {
                         border.color: Theme.alpha(Theme.accent, 0.28)
 
                         Image {
+                            id: appIconImg
                             anchors.centerIn: parent
                             width: 16
                             height: 16
@@ -286,7 +312,7 @@ Item {
                             size: 14
                             name: "bell"
                             color: Theme.accent
-                            visible: parent.children[0].status !== Image.Ready
+                            visible: appIconImg.status !== Image.Ready
                         }
                     }
 

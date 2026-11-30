@@ -10,6 +10,11 @@ Item {
     id: root
     anchors.fill: parent
 
+    readonly property string homeDir: {
+        var h = (typeof window !== "undefined" && window && window.homeDir) ? window.homeDir : Quickshell.env("HOME")
+        return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
+    }
+
     // ── Local State ─────────────────────────────────────────────────────────
     property bool isSaving: false
     property bool dockEnabled: true
@@ -55,7 +60,7 @@ Item {
         command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/apps.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '[]')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     root.allAppsList = JSON.parse(text.trim())
@@ -74,7 +79,7 @@ Item {
         command: ["python3", "-c", "import json, os; p1=os.path.expanduser('~/.local/share/hyprconf/dock.json'); p2=os.path.expanduser('~/.hyprconf/quickshell/dock/dock.json'); p=p1 if os.path.exists(p1) else p2; print(open(p, encoding='utf-8').read() if os.path.exists(p) else '{}')"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (!text || text.trim().length === 0) return
                 try {
                     var data = JSON.parse(text.trim())
@@ -146,8 +151,8 @@ Item {
             "pinned_apps": root.pinnedApps
         }
         var jsonStr = JSON.stringify(payload, null, 2)
-        var pyScript = "import json, os\nfor p in [os.path.expanduser('~/.local/share/hyprconf/dock.json'), os.path.expanduser('~/.hyprconf/quickshell/dock/dock.json')]:\n    try:\n        os.makedirs(os.path.dirname(p), exist_ok=True)\n        with open(p, 'w', encoding='utf-8') as f: f.write('''" + jsonStr + "''')\n    except Exception as e: print(e)\n"
-        dockWriter.command = ["python3", "-c", pyScript]
+        var pyScript = "import os, sys\ndata_str = sys.argv[1]\nfor p in [os.path.expanduser('~/.local/share/hyprconf/dock.json'), os.path.expanduser('~/.hyprconf/quickshell/dock/dock.json')]:\n    try:\n        os.makedirs(os.path.dirname(p), exist_ok=True)\n        with open(p, 'w', encoding='utf-8') as f: f.write(data_str)\n    except Exception as e: print(e)\n"
+        dockWriter.command = ["python3", "-c", pyScript, jsonStr]
         dockWriter.running = true
     }
 
@@ -170,23 +175,25 @@ Item {
 
     function isAppPinned(cls, appId) {
         if (!root.pinnedApps) return false
-        var clsL = (cls || "").toLowerCase()
-        var idL = (appId || "").toLowerCase()
+        var clsL = (cls || "").toLowerCase().trim()
+        var idL = (appId || "").toLowerCase().trim()
+        if (!clsL && !idL) return false
         for (var i = 0; i < root.pinnedApps.length; i++) {
             var p = root.pinnedApps[i]
             var pid = (p.id || "").toLowerCase()
             var pexec = (p.exec || "").toLowerCase()
             var matches = p.match || []
-            if (pid === idL || pexec.indexOf(clsL) !== -1 || pid.indexOf(clsL) !== -1) return true
+            if ((idL && pid === idL) || (clsL && (pexec.indexOf(clsL) !== -1 || pid.indexOf(clsL) !== -1))) return true
             for (var m = 0; m < matches.length; m++) {
-                if (matches[m].toLowerCase() === clsL) return true
+                if (clsL && matches[m].toLowerCase() === clsL) return true
             }
         }
         return false
     }
 
     function pinOpenWindow(win) {
-        var cls = (win.lastIpcObject ? win.lastIpcObject["class"] : "") || ""
+        var cls = (win && win.lastIpcObject ? win.lastIpcObject["class"] : "") || ""
+        if (!cls.trim()) return
         var resolved = null
         for (var i = 0; i < root.allAppsList.length; i++) {
             var a = root.allAppsList[i]
@@ -230,13 +237,16 @@ Item {
     }
 
     function addAppToPins(app) {
+        var mList = []
+        if (app.id) mList.push(app.id.replace(".desktop", ""))
+        if (app.exec && app.exec.trim().length > 0) mList.push(app.exec.trim().split(" ")[0])
         var newPin = {
             "id": app.id || (app.name.toLowerCase() + ".desktop"),
             "name": app.name || "App",
             "exec": app.exec || "",
             "icon": app.icon || "",
             "icon_path": app.icon_path || "",
-            "match": [app.id.replace(".desktop", ""), app.exec.split(" ")[0]]
+            "match": mList
         }
         var list = [].concat(root.pinnedApps || [])
         list.push(newPin)
@@ -275,7 +285,7 @@ Item {
                         spacing: 2
 
                         Text {
-                            text: "Application Dock Studio"
+                            text: "Dock & Bottom Bar Studio"
                             color: Theme.foreground
                             font.family: "Outfit"
                             font.pixelSize: 17
@@ -283,7 +293,7 @@ Item {
                         }
 
                         Text {
-                            text: "Customizable application dock with stage visibility"
+                            text: "Customizable application dock with stage visibility, hover physics, and pinned shortcuts"
                             color: Theme.alpha(Theme.foreground, 0.60)
                             font.family: "Outfit"
                             font.pixelSize: 11
@@ -559,6 +569,7 @@ Item {
                             }
                         }
                     }
+
                 }
             }
 
@@ -755,11 +766,11 @@ Item {
                         Rectangle {
                             required property var modelData
                             Layout.fillWidth: true
-                            height: 44
-                            radius: 8
-                            color: root.dockPosition === modelData.id ? Theme.accent : Theme.alpha(Theme.surface, 0.80)
+                            height: 40
+                            radius: 9
+                            color: root.dockPosition === modelData.id ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.background, 0.45)
                             border.width: 1
-                            border.color: root.dockPosition === modelData.id ? Theme.accent : Theme.alpha(Theme.accent, 0.18)
+                            border.color: root.dockPosition === modelData.id ? Theme.accent : Theme.alpha(Theme.foreground, 0.08)
 
                             Row {
                                 anchors.centerIn: parent
@@ -775,7 +786,7 @@ Item {
 
                                 Text {
                                     text: modelData.label
-                                    color: root.dockPosition === modelData.id ? Theme.on_primary : Theme.foreground
+                                    color: root.dockPosition === modelData.id ? Theme.accent : Theme.alpha(Theme.foreground, 0.80)
                                     font.family: "Outfit"
                                     font.pixelSize: 12
                                     font.weight: root.dockPosition === modelData.id ? Font.DemiBold : Font.Normal
@@ -805,45 +816,7 @@ Item {
                     width: parent.width
                     spacing: 14
 
-                    // Slider 1: Background Opacity
-                    Column {
-                        width: parent.width
-                        spacing: 4
-
-                        RowLayout {
-                            width: parent.width
-                            Text {
-                                text: "Background Opacity"
-                                color: Theme.foreground
-                                font.family: "Outfit"
-                                font.pixelSize: 13
-                            }
-                            Item { Layout.fillWidth: true }
-                            Text {
-                                text: Math.round(root.dockBgOpacity * 100) + "%"
-                                color: Theme.accent
-                                font.family: "Outfit"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                            }
-                        }
-
-                        ModernSlider {
-                            width: parent.width
-                            from: 0.10
-                            to: 1.00
-                            stepSize: 0.05
-                            value: root.dockBgOpacity
-                            onValueChanged: {
-                                if (Math.abs(root.dockBgOpacity - value) > 0.01) {
-                                    root.dockBgOpacity = value
-                                    root.triggerAutoSave()
-                                }
-                            }
-                        }
-                    }
-
-                    // Slider 2: Icon Size
+                    // Slider 1: Icon Size
                     Column {
                         width: parent.width
                         spacing: 4

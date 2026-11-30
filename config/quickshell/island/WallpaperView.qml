@@ -4,15 +4,21 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "."
+import "./effects_mod" as Effects
 
 Item {
     id: root
 
     readonly property string homeDir: Quickshell.env("HOME") || "/home/" + Quickshell.env("USER")
 
+    function svgUrl(svgContent) {
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
+    }
+
     property bool active: false
     property bool isClosing: false
     property real animProgress: 1.0
+    property real surfaceOpacity: Theme.hyprOpacity
     signal backClicked()
 
     implicitWidth: 960
@@ -118,24 +124,20 @@ Item {
         // Immediately trigger live desktop & quickshell palette update
         var wallPath = ""
         if (root.filteredWallpapers.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.filteredWallpapers.length) {
-            wallPath = root.filteredWallpapers[root.selectedIndex].path || ""
+            var sel = root.filteredWallpapers[root.selectedIndex]
+            if (sel && sel.is_video) {
+                wallPath = sel.thumb || (root.homeDir + "/.hyprconf/hypr/.cache/current_wallpaper.png")
+            } else if (sel) {
+                wallPath = sel.path || ""
+            }
         }
-        variantUpdater.running = false
+        var args = ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/hypr-colors.py"]
         if (wallPath && wallPath.length > 0 && wallPath.indexOf("http") !== 0) {
-            variantUpdater.command = [
-                "python3",
-                root.homeDir + "/.hyprconf/hypr/scripts/py/hypr-colors.py",
-                wallPath,
-                "--variant", newVariant
-            ]
-        } else {
-            variantUpdater.command = [
-                "python3",
-                root.homeDir + "/.hyprconf/hypr/scripts/py/hypr-colors.py",
-                "--variant", newVariant
-            ]
+            args.push(wallPath)
         }
-        variantUpdater.running = true
+        args.push("--variant")
+        args.push(newVariant)
+        Quickshell.execDetached(args)
     }
 
     // ── DIRECTORY BROWSER STATE & PROCESSES ─────────────────────────────────
@@ -691,24 +693,21 @@ Item {
     function selectCurrentDirectory(path) {
         var p = (path && path.trim().length > 0) ? path : root.browsingPath
         if (!p) return
-        dirSaverProc.running = false
-        dirSaverProc.pathToSave = p
         if (root.activeMode === "live") {
-            dirSaverProc.command = [
+            Quickshell.execDetached([
                 "python3",
                 root.homeDir + "/.hyprconf/hypr/scripts/py/pick-wallpaper-dir.py",
                 "--set-live", p
-            ]
+            ])
             root.currentLiveDir = p
         } else {
-            dirSaverProc.command = [
+            Quickshell.execDetached([
                 "python3",
                 root.homeDir + "/.hyprconf/hypr/scripts/py/pick-wallpaper-dir.py",
                 "--set", p
-            ]
+            ])
             root.currentWallpaperDir = p
         }
-        dirSaverProc.running = true
         root.isBrowsingDirs = false
         root.refreshWallpapers()
         root.focusWallpaper()
@@ -763,7 +762,7 @@ Item {
     }
 
     onAnimProgressChanged: {
-        if (animProgress >= 0.85 && active && !isClosing && !searchEntry.activeFocus) {
+        if (animProgress >= 0.95 && active && !isClosing && !searchEntry.activeFocus) {
             root.focusWallpaper()
         }
     }
@@ -934,21 +933,32 @@ Item {
                 }
                 if (totalWalls > 0) {
                     var wcols = 4
+                    function scrollWallIdx(idx) {
+                        var row = Math.floor(idx / wcols)
+                        var topY = row * 118
+                        var botY = topY + 110
+                        if (topY < wallpapersFlick.contentY) wallpapersFlick.contentY = topY
+                        else if (botY > wallpapersFlick.contentY + wallpapersFlick.height) wallpapersFlick.contentY = Math.max(0, botY - wallpapersFlick.height)
+                    }
                     if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
                         event.accepted = true
                         root.wallpaperSelectedIndex = Math.max(0, root.wallpaperSelectedIndex - 1)
+                        scrollWallIdx(root.wallpaperSelectedIndex)
                         return true
                     } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
                         event.accepted = true
                         root.wallpaperSelectedIndex = Math.min(totalWalls - 1, root.wallpaperSelectedIndex + 1)
+                        scrollWallIdx(root.wallpaperSelectedIndex)
                         return true
                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) {
                         event.accepted = true
                         root.wallpaperSelectedIndex = Math.max(0, root.wallpaperSelectedIndex - wcols)
+                        scrollWallIdx(root.wallpaperSelectedIndex)
                         return true
                     } else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
                         event.accepted = true
                         root.wallpaperSelectedIndex = Math.min(totalWalls - 1, root.wallpaperSelectedIndex + wcols)
+                        scrollWallIdx(root.wallpaperSelectedIndex)
                         return true
                     }
                 }
@@ -1008,15 +1018,27 @@ Item {
                 }
                 return true
             }
-            if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
+            if (event.key === Qt.Key_Up) {
                 event.accepted = true
                 root.selectPrevious()
                 return true
             }
-            if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
+            if (event.key === Qt.Key_Down) {
                 event.accepted = true
                 root.selectNext()
                 return true
+            }
+            if (searchEntry.text.length === 0) {
+                if (event.key === Qt.Key_Left) {
+                    event.accepted = true
+                    root.selectPrevious()
+                    return true
+                }
+                if (event.key === Qt.Key_Right) {
+                    event.accepted = true
+                    root.selectNext()
+                    return true
+                }
             }
             return false
         }
@@ -1072,9 +1094,17 @@ Item {
         anchors.bottom: parent.bottom
         radius: 18 + (24 - 18) * root.animProgress
         clip: true
-        color: Theme.glassBase
+        color: Theme.alpha(Theme.background, root.surfaceOpacity)
         border.color: Theme.alpha(Theme.foreground, 0.14)
         border.width: 1.5
+
+        Effects.SpotlightBorder {
+            cornerRadius: mainPanelBg.radius
+            borderWidth: 1.6
+            spotRadius: 220
+            proximityMargin: 14
+            glowColor: Theme.primary
+        }
 
         Rectangle {
             anchors.top: parent.top
@@ -2029,8 +2059,10 @@ Item {
                     anchors.centerIn: parent
                     spacing: 4
                     Text {
-                        text: root.activeMode === "wallhaven" ? "✦" : "🎲"
-                        font.pixelSize: 11
+                        text: root.activeMode === "wallhaven" ? "+" : "↻"
+                        font.family: "Outfit"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
                         color: Theme.accent
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -2346,14 +2378,12 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
 
-                    Text {
-                        text: root.isSearchingOnline ? "󰑮" : "🔍"
-                        font.pixelSize: 11
-                        color: root.isSearchingOnline ? Theme.accent : Theme.alpha(Theme.foreground, 0.50)
+                    Image {
+                        width: 12
+                        height: 12
+                        sourceSize: Qt.size(24, 24)
+                        source: root.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (root.isSearchingOnline ? Theme.accent : Theme.muted) + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>')
                         anchors.verticalCenter: parent.verticalCenter
-                        RotationAnimation on rotation {
-                            from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: root.isSearchingOnline
-                        }
                     }
 
                     TextInput {
@@ -2644,9 +2674,11 @@ Item {
                     id: hubContent
                     anchors.centerIn: parent
                     spacing: 6
-                    Text {
-                        text: "📖"
-                        font.pixelSize: 11
+                    Image {
+                        width: 13
+                        height: 13
+                        sourceSize: Qt.size(26, 26)
+                        source: root.svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>')
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
@@ -2665,7 +2697,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        Quickshell.execDetached(["xdg-open", root.activeMode === "live" ? root.currentLiveDir : (root.activeMode === "wallhaven" ? Quickshell.env("HOME") + "/.hyprconf/hypr/Wallpaper/wallhaven" : root.currentWallpaperDir)])
+                        Quickshell.execDetached(["xdg-open", root.activeMode === "live" ? root.currentLiveDir : (root.activeMode === "wallhaven" ? root.homeDir + "/.hyprconf/hypr/Wallpaper/wallhaven" : root.currentWallpaperDir)])
                     }
                 }
             }
@@ -2674,7 +2706,7 @@ Item {
             Rectangle {
                 id: applyBtn
                 property bool isApplying: false
-                property bool isCurrentVideo: root.filteredWallpapers.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.filteredWallpapers.length && (root.filteredWallpapers[root.selectedIndex].is_video || root.activeType === "live")
+                property bool isCurrentVideo: root.filteredWallpapers.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.filteredWallpapers.length && (root.filteredWallpapers[root.selectedIndex].is_video || root.activeMode === "live")
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 width: applyContent.implicitWidth + 24
@@ -3487,6 +3519,7 @@ Item {
                                     id: wallThumbImg
                                     anchors.fill: parent
                                     source: "file://" + modelData.path
+                                    sourceSize: Qt.size(240, 135)
                                     fillMode: Image.PreserveAspectCrop
                                     smooth: true
                                     asynchronous: true

@@ -14,14 +14,14 @@ is_bar_mode=false
 
 if [[ -f "$bar_cfg" ]] && grep -q '"top_panel":\s*"bar"' "$bar_cfg" 2>/dev/null; then
     is_bar_mode=true
-elif pgrep -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -f "qs -c island" >/dev/null 2>&1; then
+elif pgrep -u "${UID:-$(id -u)}" -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -u "${UID:-$(id -u)}" -f "qs -c island" >/dev/null 2>&1; then
     is_bar_mode=true
 fi
 
 if [[ "$is_bar_mode" == "true" ]]; then
     # Standalone centered wallpaper browser modal (does not start or touch Dynamic Island)
-    if pgrep -f "qs -c wallpaper" >/dev/null 2>&1; then
-        qs ipc -c wallpaper call wallpaper close 2>/dev/null || pkill -f "qs -c wallpaper" 2>/dev/null || true
+    if pgrep -u "${UID:-$(id -u)}" -f "qs -c wallpaper" >/dev/null 2>&1; then
+        qs ipc -c wallpaper call wallpaper close 2>/dev/null || pkill -u "${UID:-$(id -u)}" -f "qs -c wallpaper" 2>/dev/null || true
         exit 0
     else
         exec qs -c wallpaper

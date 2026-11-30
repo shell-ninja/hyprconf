@@ -19,8 +19,9 @@ Pill {
     readonly property string trackTitle: player ? (player.trackTitle || "") : ""
     readonly property string trackArtist: player ? (player.trackArtist || "") : ""
 
-    visible: trackTitle.length > 0
-    implicitWidth: visible ? (rowContent.implicitWidth + hPad * 2) : 0
+    readonly property bool widgetActive: trackTitle.length > 0
+    visible: widgetActive
+    implicitWidth: widgetActive ? (rowContent.implicitWidth + hPad * 2) : 0
 
     RowLayout {
         id: rowContent

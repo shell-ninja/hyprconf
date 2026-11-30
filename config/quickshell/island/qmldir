@@ -1,5 +1,6 @@
 singleton Theme 1.0 Theme.qml
 IslandShape 1.0 IslandShape.qml
+IslandTravel 1.0 IslandTravel.qml
 CollapsedBar 1.0 CollapsedBar.qml
 DashboardView 1.0 DashboardView.qml
 HomePage 1.0 HomePage.qml
@@ -25,8 +26,18 @@ AudioVisualizer 1.0 AudioVisualizer.qml
 EmojiView 1.0 EmojiView.qml
 KeybindsView 1.0 KeybindsView.qml
 WifiNetworkDialog 1.0 WifiNetworkDialog.qml
+EthernetNetworkDialog 1.0 EthernetNetworkDialog.qml
 WeatherPage 1.0 WeatherPage.qml
+WeatherAtmosphere 1.0 WeatherAtmosphere.qml
 IslandBatteryIndicator 1.0 IslandBatteryIndicator.qml
 IslandMediaIndicators 1.0 IslandMediaIndicators.qml
 GlassRim 1.0 GlassRim.qml
+ControlCenterHeader 1.0 ControlCenterHeader.qml
+ControlCenterGrid 1.0 ControlCenterGrid.qml
+BluetoothDialog 1.0 BluetoothDialog.qml
+AudioMixerDialog 1.0 AudioMixerDialog.qml
+NightLightDialog 1.0 NightLightDialog.qml
+CaffeineDialog 1.0 CaffeineDialog.qml
 WallpaperFx 1.0 WallpaperFx.qml
+MediaDownloaderView 1.0 MediaDownloaderView.qml
+SwitcherView 1.0 SwitcherView.qml

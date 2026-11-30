@@ -1,0 +1,4 @@
+singleton Theme 1.0 Theme.qml
+singleton Config 1.0 Config.qml
+DynamicIsland 1.0 DynamicIsland.qml
+IslandPerimeterAnimation 1.0 IslandPerimeterAnimation.qml

@@ -42,29 +42,29 @@ case "$cmd" in
         if [[ -f "$user_state" ]] && grep -q '"top_panel":\s*"island"' "$user_state" 2>/dev/null; then
             exit 0
         fi
-        pkill -9 -f "qs -c island" 2>/dev/null || true
-        pkill -9 -f "quickshell.*island" 2>/dev/null || true
-        pkill -9 -f "[a]udio-monitor.py" 2>/dev/null || true
-        pkill -9 -f "[n]etwork-speed.py" 2>/dev/null || true
-        pkill -x cava 2>/dev/null || true
-        if ! pgrep -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -f "quickshell -p .*quickshell/bar" >/dev/null 2>&1; then
+        pkill -u "${UID:-$(id -u)}" -9 -f "qs -c island" 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -9 -f "quickshell.*island" 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -9 -f "[a]udio-monitor.py" 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -9 -f "[n]etwork-speed.py" 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -x cava 2>/dev/null || true
+        if ! pgrep -u "${UID:-$(id -u)}" -f "qs -c bar" >/dev/null 2>&1 && ! pgrep -u "${UID:-$(id -u)}" -f "quickshell -p .*quickshell/bar" >/dev/null 2>&1; then
             exec qs -c bar -d
         fi
         ;;
 
     --stop)
         qs ipc -c bar call bar quit 2>/dev/null || true
-        pkill -9 -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
-        pkill -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -9 -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
         ;;
 
     --restart)
-        pkill -9 -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' 2>/dev/null || true
-        pkill -9 -f "[a]udio-monitor.py" 2>/dev/null || true
-        pkill -9 -f "[n]etwork-speed.py" 2>/dev/null || true
-        pkill -x cava 2>/dev/null || true
-        pkill -9 -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
-        pkill -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -9 -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -9 -f "[a]udio-monitor.py" 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -9 -f "[n]etwork-speed.py" 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -x cava 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -9 -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
+        pkill -u "${UID:-$(id -u)}" -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' 2>/dev/null || true
         sleep 0.25
         qs -c bar -d
         ;;
@@ -79,16 +79,16 @@ case "$cmd" in
         if [[ "$current_mode" == "bar" ]]; then
             # Switch to Island
             python3 -c "import json, os; p='$user_state'; d=json.load(open(p)) if os.path.exists(p) else {}; d['top_panel']='island'; json.dump(d, open(p,'w'), indent=2)"
-            pkill -f "qs -c bar" 2>/dev/null || true
-            pkill -f "quickshell -p .*quickshell/bar" 2>/dev/null || true
+            pkill -u "${UID:-$(id -u)}" -f "qs -c bar" 2>/dev/null || true
+            pkill -u "${UID:-$(id -u)}" -f "quickshell -p .*quickshell/bar" 2>/dev/null || true
             sleep 0.25
             nohup bash "$scripts_dir/qs-island.sh" --start >/dev/null 2>&1 &
             notify-send -a "Hyprconf" -t 2000 "Interface Switched" "Active top panel: Dynamic Island"
         else
             # Switch to Bar
             python3 -c "import json, os; p='$user_state'; d=json.load(open(p)) if os.path.exists(p) else {}; d['top_panel']='bar'; json.dump(d, open(p,'w'), indent=2)"
-            pkill -f "qs -c island" 2>/dev/null || true
-            pkill -f "quickshell -p .*quickshell/island" 2>/dev/null || true
+            pkill -u "${UID:-$(id -u)}" -f "qs -c island" 2>/dev/null || true
+            pkill -u "${UID:-$(id -u)}" -f "quickshell -p .*quickshell/island" 2>/dev/null || true
             sleep 0.25
             nohup qs -c bar -d >/dev/null 2>&1 &
             notify-send -a "Hyprconf" -t 2000 "Interface Switched" "Active top panel: Full Top Bar"

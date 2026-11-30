@@ -3,6 +3,9 @@
 > [!IMPORTANT]
 > This document is the authoritative architecture, design, and development manual for AI agents and human contributors working on **Hyprconf**. Read this thoroughly before planning, editing, or introducing changes to this repository.
 
+> [!CAUTION]
+> **Animation files are locked.** The Dynamic Island water-drop travel and the top-bar trail/capsule animations are hand-tuned and frozen. Before editing anything in `quickshell/island/`, `quickshell/bar/`, `quickshell/components/` or `quickshell/island-train/`, read [`ANIMATION_LOCK.md`](ANIMATION_LOCK.md). Do **not** modify, reformat, replace or "restore" the files/regions listed there unless the user explicitly asks for an animation change. When in doubt, stop and ask.
+
 ---
 
 ## 1. Project Philosophy & Core Principles
@@ -270,7 +273,7 @@ When tasked with implementing features, fixing bugs, or refactoring in this repo
 3. When testing or finalizing changes:
    - Verify code within the repository (`config/`).
    - Copy modified files into `~/.hyprconf/` so live desktop updates reflect the work immediately.
-   - Stage changes in git on the active branch (e.g., `v1.0.2`).
+   - Stage changes in git on the active branch (e.g., `qs-v1.0.3`).
 
 ### D. Hyprland Lua API & Dispatcher Rules
 1. **Use Modern Lua Dispatcher Syntax**: Modern Hyprland uses Lua-based dispatch evaluation. Do not pass raw unquoted string commands to `hyprctl dispatch` (such as `hyprctl dispatch focuswindow address:...`), as it will fail with Lua syntax errors (`')' expected`).

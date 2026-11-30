@@ -29,8 +29,8 @@ Item {
 
     function updatePositionFromNorm() {
         if (!isDragging && canvasWidth > 0 && canvasHeight > 0) {
-            x = Math.max(2, Math.min(canvasWidth - width - 2, Math.round(normX * canvasWidth - width / 2)))
-            y = Math.max(2, Math.min(canvasHeight - height - 2, Math.round(normY * canvasHeight - height / 2)))
+            x = Math.round(normX * canvasWidth - width / 2)
+            y = Math.round(normY * canvasHeight - height / 2)
         }
     }
 
@@ -47,45 +47,95 @@ Item {
 
     // Hover & Active Selection / Drag Bounding Ring
     Rectangle {
+        id: selectionRing
         anchors.fill: parent
         anchors.margins: -4
-        radius: 14
+        radius: 12
         visible: root.interactive && (root.isSelected || root.isDragging || root.isResizing || dragArea.containsMouse)
         color: root.isDragging
-            ? Theme.alpha(Theme.accent, 0.16)
-            : (root.isSelected ? Theme.alpha(Theme.accent, 0.08) : "transparent")
-        border.width: (root.isSelected || root.isDragging || root.isResizing) ? 2 : (dragArea.containsMouse ? 1 : 0)
+            ? Theme.alpha(Theme.accent, 0.12)
+            : (root.isSelected ? Theme.alpha(Theme.accent, 0.05) : "transparent")
+        border.width: (root.isSelected || root.isDragging || root.isResizing) ? 1.5 : (dragArea.containsMouse ? 1 : 0)
         border.color: (root.isSelected || root.isDragging || root.isResizing)
             ? Theme.accent
-            : Theme.alpha(Theme.accent, 0.60)
+            : Theme.alpha(Theme.accent, 0.45)
         Behavior on border.width { NumberAnimation { duration: 90 } }
         Behavior on color { ColorAnimation { duration: 110 } }
+
+        // Top-left precision corner handle
+        Rectangle {
+            width: 4; height: 4; radius: 2
+            x: -2; y: -2
+            color: Theme.accent
+            visible: root.isSelected || root.isDragging || root.isResizing
+        }
+        // Top-right precision corner handle
+        Rectangle {
+            width: 4; height: 4; radius: 2
+            x: parent.width - 2; y: -2
+            color: Theme.accent
+            visible: root.isSelected || root.isDragging || root.isResizing
+        }
+        // Bottom-left precision corner handle
+        Rectangle {
+            width: 4; height: 4; radius: 2
+            x: -2; y: parent.height - 2
+            color: Theme.accent
+            visible: root.isSelected || root.isDragging || root.isResizing
+        }
     }
 
-    // Top Coordinate & Scale Pill Badge
+    // Top Coordinate & Scale Pill Badge (Only shows while actively dragging or resizing)
     Rectangle {
         anchors.bottom: parent.top
-        anchors.bottomMargin: 6
+        anchors.bottomMargin: 8
         anchors.horizontalCenter: parent.horizontalCenter
-        height: 20
-        width: dragTagText.implicitWidth + 16
-        radius: 10
-        color: Theme.alpha(Theme.background, 0.94)
+        height: 22
+        width: dragTagRow.implicitWidth + 18
+        radius: 11
+        color: Theme.alpha(Theme.surface, 0.95)
         border.width: 1
-        border.color: (root.isSelected || root.isDragging || root.isResizing) ? Theme.accent : Theme.alpha(Theme.accent, 0.40)
-        visible: root.interactive && (root.isSelected || root.isDragging || root.isResizing || dragArea.containsMouse)
+        border.color: Theme.accent
+        visible: root.interactive && (root.isDragging || root.isResizing)
         z: 200
 
-        Text {
-            id: dragTagText
+        Row {
+            id: dragTagRow
             anchors.centerIn: parent
-            text: root.title + " (" + Math.round(((root.x + root.width / 2) / Math.max(1, root.canvasWidth)) * 100) + "%, "
-                + Math.round(((root.y + root.height / 2) / Math.max(1, root.canvasHeight)) * 100) + "%) • "
-                + root.widgetScale.toFixed(2) + "x"
-            color: Theme.accent
-            font.family: "Outfit"
-            font.pixelSize: 9
-            font.weight: Font.DemiBold
+            spacing: 6
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.title
+                color: Theme.foreground
+                font.family: "Outfit"
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+            }
+
+            Rectangle {
+                width: 1; height: 10
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.alpha(Theme.accent, 0.35)
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Math.round(((root.x + root.width / 2) / Math.max(1, root.canvasWidth)) * 100) + "%, "
+                    + Math.round(((root.y + root.height / 2) / Math.max(1, root.canvasHeight)) * 100) + "%"
+                color: Theme.accent
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 9
+                font.weight: Font.Bold
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "• " + root.widgetScale.toFixed(2) + "x"
+                color: Theme.alpha(Theme.foreground, 0.70)
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 9
+            }
         }
     }
 
@@ -107,10 +157,10 @@ Item {
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         drag.target: root
         drag.axis: Drag.XAndYAxis
-        drag.minimumX: 4
-        drag.maximumX: Math.max(4, root.canvasWidth - root.width - 4)
-        drag.minimumY: 4
-        drag.maximumY: Math.max(4, root.canvasHeight - root.height - 4)
+        drag.minimumX: -root.canvasWidth * 0.85
+        drag.maximumX: root.canvasWidth * 1.85
+        drag.minimumY: -root.canvasHeight * 0.85
+        drag.maximumY: root.canvasHeight * 1.85
 
         onPressed: {
             root.widgetSelected(root.moduleKey)
@@ -138,8 +188,8 @@ Item {
                 root.y = Math.round(rawCenterY - root.height / 2)
             }
 
-            var calcNormX = Math.max(0.05, Math.min(0.95, rawCenterX / Math.max(1, root.canvasWidth)))
-            var calcNormY = Math.max(0.05, Math.min(0.95, rawCenterY / Math.max(1, root.canvasHeight)))
+            var calcNormX = Number((rawCenterX / Math.max(1, root.canvasWidth)).toFixed(4))
+            var calcNormY = Number((rawCenterY / Math.max(1, root.canvasHeight)).toFixed(4))
 
             root.positionDropped(calcNormX, calcNormY)
         }
@@ -148,24 +198,26 @@ Item {
     // Bottom-Right Corner Resize Handle
     Rectangle {
         id: resizeHandle
-        width: 18
-        height: 18
-        radius: 9
+        width: 14
+        height: 14
+        radius: 7
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: -5
         visible: root.interactive && (root.isSelected || dragArea.containsMouse || root.isResizing)
-        color: resizeMouse.containsMouse || root.isResizing ? Theme.accent : Theme.alpha(Theme.background, 0.90)
+        color: resizeMouse.containsMouse || root.isResizing ? Theme.accent : Theme.alpha(Theme.surface, 0.95)
         border.width: 1.5
         border.color: Theme.accent
         z: 300
+        scale: resizeMouse.containsMouse || root.isResizing ? 1.25 : 1.0
+        Behavior on scale { NumberAnimation { duration: 120 } }
 
-        Text {
+        Rectangle {
             anchors.centerIn: parent
-            text: "⤡"
+            width: 4
+            height: 4
+            radius: 2
             color: resizeMouse.containsMouse || root.isResizing ? Theme.on_primary : Theme.accent
-            font.pixelSize: 10
-            font.weight: Font.Bold
         }
 
         MouseArea {

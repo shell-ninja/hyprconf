@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import "."
+import "./island_mod" as IslandMod
 
 PanelWindow {
     id: bar
@@ -20,8 +21,8 @@ PanelWindow {
     }
 
     // ── Theme tokens (Hyprconf dynamic Obsidian Glassmorphism) ─────
-    property color surface: Theme.alpha(Theme.surface, bar.barOpacity)
-    property color pillColor: Theme.alpha(Theme.surface, bar.barOpacity)
+    property color surface: Theme.alpha(Theme.background, bar.barOpacity)
+    property color pillColor: Theme.alpha(Theme.background, bar.barOpacity)
     property color pillDark: Theme.accent
     property color pillBorder: Theme.alpha(Theme.accent, 0.40)
     property color fg: Theme.foreground
@@ -41,11 +42,16 @@ PanelWindow {
     property int capsulePadding: 8
     property string capsuleStyle: "islands"        // "islands" | "glass"
     property string trailStyle: "matrix"          // "matrix" | "thunder" | "none"
-    property real barOpacity: 0.85
+    readonly property real barOpacity: Theme.hyprOpacity
+    property bool _screenFrameConfigured: false
     property bool enableScreenFrame: false
+    readonly property bool hasScreenFrame: bar._screenFrameConfigured ? bar.enableScreenFrame : (bar.capsuleStyle === "glass")
     property bool hidePkgWhenEmpty: false
-    property int frameThickness: 18
-    property int frameCornerRadius: 24
+    property int frameThickness: 8
+    property int frameCornerRadius: 14
+    property string workspaceStyle: "kanji"
+    property bool dndActive: false
+    property var wsTooltipItem: null
 
     readonly property int totalBarHeight: barH + marginTop + 4
 
@@ -54,6 +60,79 @@ PanelWindow {
     property var centerWidgets: ["power_profile", "media", "clock", "notification"]
     property var endWidgets: ["pkg_update", "quick_toggles", "system_info", "volume"]
     property var widgetSettings: ({})
+
+    // Laptop battery auto-detection (one-shot at startup + reactive mock watcher)
+    property bool hasLaptopBattery: false
+    property bool hasMockBattery: false
+
+    FileView {
+        id: barMockBatView1
+        path: bar.homeDir + "/.local/share/hyprconf/.cache/mock_battery.json"
+        watchChanges: true
+        onLoaded: {
+            try {
+                var txt = text().trim()
+                if (txt) {
+                    var d = JSON.parse(txt)
+                    if (d && d.has_battery !== undefined) bar.hasMockBattery = Boolean(d.has_battery)
+                } else {
+                    bar.hasMockBattery = false
+                }
+            } catch(e) {}
+        }
+        onLoadFailed: bar.hasMockBattery = false
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: barMockBatView2
+        path: bar.homeDir + "/.hyprconf/hypr/.cache/mock_battery.json"
+        watchChanges: true
+        onLoaded: {
+            if (barMockBatView1.loaded) return
+            try {
+                var txt = text().trim()
+                if (txt) {
+                    var d = JSON.parse(txt)
+                    if (d && d.has_battery !== undefined) bar.hasMockBattery = Boolean(d.has_battery)
+                } else {
+                    bar.hasMockBattery = false
+                }
+            } catch(e) {}
+        }
+        onLoadFailed: { if (!barMockBatView1.loaded) bar.hasMockBattery = false }
+        onFileChanged: reload()
+    }
+
+    Process {
+        id: barLaptopDetectProc
+        command: ["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/island-battery.py"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    if (text && text.trim().length > 0) {
+                        var d = JSON.parse(text.trim())
+                        bar.hasLaptopBattery = Boolean(d.has_battery || d.is_laptop)
+                    }
+                } catch(e) {}
+            }
+        }
+    }
+
+    readonly property var effectiveEndWidgets: {
+        var list = (bar.endWidgets && Array.isArray(bar.endWidgets)) ? bar.endWidgets.slice(0) : []
+        var hasExplicit = (bar.startWidgets && bar.startWidgets.indexOf("battery") !== -1) ||
+                          (bar.centerWidgets && bar.centerWidgets.indexOf("battery") !== -1) ||
+                          (list.indexOf("battery") !== -1)
+        var disabledByUser = Boolean(bar.widgetSettings && bar.widgetSettings.battery && bar.widgetSettings.battery.enabled === false)
+        if (!hasExplicit && !disabledByUser && (bar.hasLaptopBattery || bar.hasMockBattery)) {
+            var pIdx = list.indexOf("power")
+            if (pIdx !== -1) list.splice(pIdx, 0, "battery")
+            else list.push("battery")
+        }
+        return list
+    }
 
     // ── Triggers (registered dynamically by BarWidgetLoader instances) ──
     property var launcherTrigger: null
@@ -67,6 +146,13 @@ PanelWindow {
     property var volumeTrigger: null
     property var powerTrigger: null
     property var pkgTrigger: null
+    property var mediaTrigger: null
+    property var bluetoothTrigger: null
+    property var recorderTrigger: null
+    property bool recorderActive: false
+    property string recorderBackend: "none"
+    property string recorderFile: ""
+    property bool recorderAudio: true
 
     // ── State ───────────────────────────────────────────────────────
     property bool caffeine: false
@@ -92,6 +178,44 @@ PanelWindow {
     // ── Notifications State ─────────────────────────────────────────
     property var notificationList: []
     property int notifCount: 0
+    property bool autoDndFullscreen: true
+    readonly property string notifHistoryPath: bar.homeDir + "/.local/share/hyprconf/.cache/notif_history.json"
+    property bool _notifHistoryLoaded: false
+
+    FileView {
+        id: notifHistoryReader
+        path: bar.notifHistoryPath
+        onLoaded: {
+            if (bar._notifHistoryLoaded) return
+            bar._notifHistoryLoaded = true
+            try {
+                var arr = JSON.parse(text().trim())
+                if (Array.isArray(arr) && bar.notificationList.length === 0) {
+                    bar.notificationList = arr.slice(0, 40)
+                    bar.notifCount = bar.notificationList.length
+                }
+            } catch (e) {}
+        }
+        onLoadFailed: bar._notifHistoryLoaded = true
+    }
+
+    function saveNotifHistory() {
+        var compact = []
+        for (var i = 0; i < Math.min(40, bar.notificationList.length); i++) {
+            var it = bar.notificationList[i]
+            if (!it) continue
+            compact.push({
+                id: it.id,
+                appName: it.appName || "Notification",
+                summary: it.summary || "",
+                body: it.body || "",
+                appIcon: it.appIcon || "",
+                time: it.time || ""
+            })
+        }
+        var py = "import os, sys\np = sys.argv[1]\nos.makedirs(os.path.dirname(p), exist_ok=True)\nwith open(p, 'w', encoding='utf-8') as f: f.write(sys.argv[2])"
+        Quickshell.execDetached(["python3", "-c", py, bar.notifHistoryPath, JSON.stringify(compact)])
+    }
 
     // ── Dynamic Weather State (hyprconf cache) ─────────────────────
     property string weatherTemp: "24"
@@ -149,6 +273,8 @@ PanelWindow {
     }
 
     readonly property bool trayPopShown: trayPop.shown
+    readonly property bool bluetoothPopShown: bluetoothPop.shown
+    readonly property bool wifiPopShown: wifiPop.shown
 
     // ── CONFIGURATION LOADER ─────────────────────────────────────────
     function parseBarConfig(rawText) {
@@ -159,21 +285,25 @@ PanelWindow {
                 Qt.quit()
                 return
             }
-            if (cfg.height !== undefined) bar.barH = parseInt(cfg.height, 10) || 36
-            if (cfg.margin_top !== undefined) bar.marginTop = parseInt(cfg.margin_top, 10) || 0
-            if (cfg.margin_left !== undefined) bar.marginLeft = parseInt(cfg.margin_left, 10) || 0
-            if (cfg.margin_right !== undefined) bar.marginRight = parseInt(cfg.margin_right, 10) || 0
-            if (cfg.padding !== undefined) bar.padding = parseInt(cfg.padding, 10) || 6
-            if (cfg.widget_spacing !== undefined) bar.widgetSpacing = parseInt(cfg.widget_spacing, 10) || 8
-            if (cfg.capsule_radius !== undefined) bar.capsuleRadius = parseInt(cfg.capsule_radius, 10) || 12
-            if (cfg.capsule_padding !== undefined) bar.capsulePadding = parseInt(cfg.capsule_padding, 10) || 10
+            if (cfg.height !== undefined && !isNaN(parseInt(cfg.height, 10))) bar.barH = parseInt(cfg.height, 10)
+            if (cfg.margin_top !== undefined && !isNaN(parseInt(cfg.margin_top, 10))) bar.marginTop = parseInt(cfg.margin_top, 10)
+            if (cfg.margin_left !== undefined && !isNaN(parseInt(cfg.margin_left, 10))) bar.marginLeft = parseInt(cfg.margin_left, 10)
+            if (cfg.margin_right !== undefined && !isNaN(parseInt(cfg.margin_right, 10))) bar.marginRight = parseInt(cfg.margin_right, 10)
+            if (cfg.padding !== undefined && !isNaN(parseInt(cfg.padding, 10))) bar.padding = parseInt(cfg.padding, 10)
+            if (cfg.widget_spacing !== undefined && !isNaN(parseInt(cfg.widget_spacing, 10))) bar.widgetSpacing = parseInt(cfg.widget_spacing, 10)
+            if (cfg.capsule_radius !== undefined && !isNaN(parseInt(cfg.capsule_radius, 10))) bar.capsuleRadius = parseInt(cfg.capsule_radius, 10)
+            if (cfg.capsule_padding !== undefined && !isNaN(parseInt(cfg.capsule_padding, 10))) bar.capsulePadding = parseInt(cfg.capsule_padding, 10)
             if (cfg.capsule_style !== undefined) bar.capsuleStyle = cfg.capsule_style
             if (cfg.trail_style !== undefined) bar.trailStyle = cfg.trail_style
-            if (cfg.opacity !== undefined) bar.barOpacity = parseFloat(cfg.opacity) || 0.85
-            if (cfg.screen_frame !== undefined) bar.enableScreenFrame = !!cfg.screen_frame
+            if (cfg.workspace_style !== undefined) bar.workspaceStyle = cfg.workspace_style
+            if (cfg.screen_frame !== undefined) {
+                bar._screenFrameConfigured = true
+                bar.enableScreenFrame = !!cfg.screen_frame
+            }
             if (cfg.hide_pkg_empty !== undefined) bar.hidePkgWhenEmpty = !!cfg.hide_pkg_empty
-            if (cfg.frame_thickness !== undefined) bar.frameThickness = parseInt(cfg.frame_thickness, 10) || 18
-            if (cfg.frame_corner_radius !== undefined) bar.frameCornerRadius = parseInt(cfg.frame_corner_radius, 10) || 24
+            if (cfg.auto_dnd_fullscreen !== undefined) bar.autoDndFullscreen = !!cfg.auto_dnd_fullscreen
+            if (cfg.frame_thickness !== undefined && !isNaN(parseInt(cfg.frame_thickness, 10))) bar.frameThickness = parseInt(cfg.frame_thickness, 10)
+            if (cfg.frame_corner_radius !== undefined && !isNaN(parseInt(cfg.frame_corner_radius, 10))) bar.frameCornerRadius = parseInt(cfg.frame_corner_radius, 10)
 
             if (cfg.start && Array.isArray(cfg.start)) bar.startWidgets = cfg.start
             if (cfg.center && Array.isArray(cfg.center)) bar.centerWidgets = cfg.center
@@ -188,10 +318,9 @@ PanelWindow {
 
     Process {
         id: configReader
-        command: ["sh", "-c", "cat " + bar.homeDir + "/.local/share/hyprconf/bar.json 2>/dev/null || cat " + bar.homeDir + "/.hyprconf/quickshell/bar/config.json 2>/dev/null || echo '{}'"]
+        command: ["sh", "-c", "cat \"$1/.local/share/hyprconf/bar.json\" 2>/dev/null || cat \"$1/.hyprconf/quickshell/bar/config.json\" 2>/dev/null || echo '{}'", "_", bar.homeDir]
         running: true
         stdout: StdioCollector {
-            onTextChanged: bar.parseBarConfig(text)
             onStreamFinished: bar.parseBarConfig(text)
         }
     }
@@ -208,6 +337,7 @@ PanelWindow {
             bar.toggleLauncher()
         }
         function openLauncher() {
+            bar.closeAllPopups(launcherPop)
             launcherPop.shown = true
         }
         function closeLauncher() {
@@ -254,6 +384,18 @@ PanelWindow {
         function toggleNetwork() {
             bar.toggleNetwork()
         }
+        function toggleWifi() {
+            bar.toggleWifi()
+        }
+        function openWifi() {
+            bar.toggleWifi()
+        }
+        function toggleBluetooth() {
+            bar.toggleBluetooth()
+        }
+        function openBluetooth() {
+            bar.toggleBluetooth()
+        }
         function toggleMonitor() {
             bar.toggleMonitor()
         }
@@ -265,6 +407,15 @@ PanelWindow {
         }
         function togglePkg() {
             bar.togglePkg()
+        }
+        function toggleMediaDownloader() {
+            bar.toggleMediaDownloader()
+        }
+        function toggleRecorder() {
+            bar.toggleRecorder()
+        }
+        function stopRecording() {
+            Quickshell.execDetached(["bash", bar.homeDir + "/.hyprconf/hypr/scripts/sh/screenrecord.sh", "--stop"])
         }
         function cycleSystemMode() {
             bar.cycleSystemMode()
@@ -279,6 +430,12 @@ PanelWindow {
                     bar.systemMode = m
                     bar.gameModeActive = (m === 1)
                 }
+            } else if (type === "nightlight") {
+                bar.nightLight = (value === "1")
+            } else if (type === "caffeine") {
+                bar.caffeine = (value === "1")
+            } else if (type === "dnd") {
+                bar.dndActive = (value === "1")
             }
             osd.show(type, value, label, icon, subLabel)
         }
@@ -307,7 +464,9 @@ PanelWindow {
             Region { item: (bar.capsuleStyle === "islands") ? endIsland : null },
             Region { item: osd.shown ? osd : null },
             Region { item: notifToast.shown ? notifToast : null },
-            Region { item: (bar.rightPowerMenuShown || togglesPop.shown) ? popupDismissArea : null },
+            Region { item: (bar.rightPowerMenuShown || togglesPop.shown || launcherPop.shown || pkgPop.shown || mediaPop.shown || bluetoothPop.shown || wifiPop.shown || recorderPop.shown) ? popupDismissArea : null },
+            Region { item: (bar.wsTooltipItem && bar.wsTooltipItem.visible) ? bar.wsTooltipItem : null },
+            Region { item: launcherPop.shown ? launcherPop : null },
             Region { item: trayPop.shown ? trayPop : null },
             Region { item: weatherPop.shown ? weatherPop : null },
             Region { item: perfPop.shown ? perfPop : null },
@@ -317,6 +476,10 @@ PanelWindow {
             Region { item: monitorPop.shown ? monitorPop : null },
             Region { item: volumePop.shown ? volumePop : null },
             Region { item: netPop.shown ? netPop : null },
+            Region { item: bluetoothPop.shown ? bluetoothPop : null },
+            Region { item: wifiPop.shown ? wifiPop : null },
+            Region { item: recorderPop.shown ? recorderPop : null },
+            Region { item: mediaPop.shown ? mediaPop : null },
             Region { item: bar.rightPowerMenuShown ? rightPowerMenu : null },
             Region { item: pkgPop.shown ? pkgPop : null }
         ]
@@ -433,45 +596,97 @@ PanelWindow {
             }
         }
     }
+    FileView {
+        id: clipDbWatcher
+        path: bar.homeDir + "/.cache/cliphist/db"
+        watchChanges: true
+        onFileChanged: if (!clipCountProc.running) clipCountProc.running = true
+    }
     Timer {
-        interval: 5000
+        interval: 30000
         running: true
         repeat: true
         onTriggered: if (!clipCountProc.running) clipCountProc.running = true
     }
 
-    // Game & System Mode State Watcher
+    // Game & System Mode State Watcher (FileView + initial fallback)
+    function applyModeState(raw) {
+        if (!raw) return
+        var m = parseInt(raw.trim(), 10)
+        if (!isNaN(m)) {
+            bar.systemMode = m
+            bar.gameModeActive = (m === 1)
+        }
+    }
+
+    FileView {
+        id: systemModeFile
+        path: bar.homeDir + "/.local/share/hyprconf/.cache/system_mode.state"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: bar.applyModeState(text())
+    }
+
     Process {
         id: gameModeChecker
-        command: ["sh", "-c", "cat " + bar.homeDir + "/.local/share/hyprconf/.cache/system_mode.state 2>/dev/null || cat " + bar.homeDir + "/.local/share/hyprconf/.cache/gamemode.state 2>/dev/null || echo '0'"]
+        command: ["sh", "-c", "cat \"$1/.local/share/hyprconf/.cache/system_mode.state\" 2>/dev/null || cat \"$1/.local/share/hyprconf/.cache/gamemode.state\" 2>/dev/null || echo '0'", "_", bar.homeDir]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
-                if (!text) return
-                var m = parseInt(text.trim())
-                if (!isNaN(m)) {
-                    bar.systemMode = m
-                    bar.gameModeActive = (m === 1)
-                }
-            }
+            onStreamFinished: bar.applyModeState(text)
+        }
+    }
+
+    // DND State Watcher
+    FileView {
+        id: dndStateFile
+        path: bar.homeDir + "/.hyprconf/hypr/.cache/dnd_state.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            var txt = text()
+            if (!txt || txt.trim().length === 0) return
+            try { bar.dndActive = !!JSON.parse(txt.trim()).dnd } catch(e) {}
+        }
+    }
+
+    // Night Light & Caffeine State Watchers
+    Process {
+        id: barNightLightWatcher
+        command: [bar.homeDir + "/.hyprconf/hypr/scripts/sh/hyprsunset-manager.sh", "get"]
+        running: true
+        stdout: StdioCollector {
             onStreamFinished: {
-                if (!text) return
-                var m = parseInt(text.trim())
-                if (!isNaN(m)) {
-                    bar.systemMode = m
-                    bar.gameModeActive = (m === 1)
+                if (text && text.trim().length > 0) {
+                    var m = text.trim()
+                    bar.nightLight = (m === "on" || m === "scheduled" || m === "auto" || m === "manual")
                 }
             }
         }
     }
     Timer {
-        interval: 2000
+        interval: 10000
         running: true
         repeat: true
-        onTriggered: {
-            gameModeChecker.running = false
-            gameModeChecker.running = true
+        onTriggered: if (!barNightLightWatcher.running) barNightLightWatcher.running = true
+    }
+
+    Process {
+        id: barCaffeineWatcher
+        command: [bar.homeDir + "/.hyprconf/hypr/scripts/sh/caffeine-manager.sh", "get"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text && text.trim().length > 0) {
+                    bar.caffeine = (text.trim() === "on")
+                }
+            }
         }
+    }
+    Timer {
+        interval: 10000
+        running: true
+        repeat: true
+        onTriggered: if (!barCaffeineWatcher.running) barCaffeineWatcher.running = true
     }
 
     // System stats (CPU / RAM / Disk) via sys-monitor.py
@@ -505,7 +720,7 @@ PanelWindow {
         }
     }
     Timer {
-        interval: (monitorPop && monitorPop.shown) ? 1200 : 3500
+        interval: (monitorPop && monitorPop.shown) ? 1200 : 5000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -515,22 +730,13 @@ PanelWindow {
     // Package updates checker
     Process {
         id: pkgProc
-        command: [
-            "python3", "-c",
-            "import subprocess, json, os; " +
-            "cnt = 0; " +
-            "try:\n" +
-            "    r = subprocess.run(['checkupdates'], capture_output=True, text=True, timeout=8)\n" +
-            "    if r.returncode == 0:\n" +
-            "        cnt += len([l for l in r.stdout.splitlines() if l.strip()])\n" +
-            "except Exception: pass\n" +
-            "print(json.dumps({'count': cnt}))"
-        ]
+        command: ["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/pkg-check.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     var d = JSON.parse(text)
-                    if (d && d.count !== undefined) bar.pkgCount = d.count
+                    if (d && d.total !== undefined) bar.pkgCount = d.total
+                    else if (d && d.count !== undefined) bar.pkgCount = d.count
                 } catch(e) {}
             }
         }
@@ -577,10 +783,10 @@ PanelWindow {
             onStreamFinished: {
                 try {
                     const data = JSON.parse(text)
-                    if (data.temp_C) {
-                        bar.weatherTemp = data.temp_C
+                    if (data.temp_C !== undefined && data.temp_C !== null) {
+                        bar.weatherTemp = data.temp_C.toString()
                         if (data.condition) bar.weatherCond = data.condition.trim()
-                        if (data.feels_like_C) bar.weatherFeels = data.feels_like_C
+                        if (data.feels_like_C !== undefined && data.feels_like_C !== null) bar.weatherFeels = data.feels_like_C.toString()
                     } else if (data.current) {
                         if (data.current.temp !== undefined) bar.weatherTemp = Math.round(data.current.temp).toString()
                         if (data.current.condition) bar.weatherCond = data.current.condition.trim()
@@ -588,30 +794,32 @@ PanelWindow {
                     }
                     if (data.city) bar.weatherCity = data.city
                     if (data.country) bar.weatherCountry = data.country
-                    if (data.humidity) bar.weatherHumidity = data.humidity.toString()
-                    if (data.wind_speed) bar.weatherWind = data.wind_speed + " km/h " + (data.wind_dir || "")
-                    if (data.pressure) bar.weatherPressure = data.pressure + " hPa"
-                    if (data.uv_index) bar.weatherUv = data.uv_index.toString()
+                    if (data.humidity !== undefined && data.humidity !== null) bar.weatherHumidity = data.humidity.toString()
+                    if (data.wind_speed !== undefined && data.wind_speed !== null) bar.weatherWind = data.wind_speed + " km/h " + (data.wind_dir || "")
+                    if (data.pressure !== undefined && data.pressure !== null) bar.weatherPressure = data.pressure + " hPa"
+                    if (data.uv_index !== undefined && data.uv_index !== null) bar.weatherUv = data.uv_index.toString()
                     if (data.weather_category) bar.weatherCategory = data.weather_category
-                    if (data.weather_code) bar.weatherCode = data.weather_code.toString()
+                    if (data.weather_code !== undefined && data.weather_code !== null) bar.weatherCode = data.weather_code.toString()
                     if (data.is_day !== undefined) bar.weatherIsDay = !!data.is_day
                     if (data.forecast_7days && Array.isArray(data.forecast_7days)) {
                         bar.weatherForecast = data.forecast_7days.slice(0, 4)
                     }
 
                     var c = bar.weatherCond.toLowerCase()
-                    if (c.indexOf("sun") !== -1 || c.indexOf("clear") !== -1) {
-                        bar.weatherIconName = clock.date.getHours() >= 18 || clock.date.getHours() < 6 ? "moon" : "sun"
-                    } else if (c.indexOf("rain") !== -1 || c.indexOf("drizzle") !== -1) {
+                    if (c.indexOf("thunder") !== -1 || c.indexOf("storm") !== -1) {
+                        bar.weatherIconName = "thunder"
+                    } else if (c.indexOf("rain") !== -1 || c.indexOf("drizzle") !== -1 || c.indexOf("shower") !== -1) {
                         bar.weatherIconName = "rain"
                     } else if (c.indexOf("snow") !== -1) {
                         bar.weatherIconName = "snow"
-                    } else if (c.indexOf("thunder") !== -1 || c.indexOf("storm") !== -1) {
-                        bar.weatherIconName = "thunder"
-                    } else if (c.indexOf("cloud") !== -1) {
+                    } else if (c.indexOf("partly") !== -1 || c.indexOf("mainly clear") !== -1) {
+                        bar.weatherIconName = bar.weatherIsDay ? "cloudSun" : "cloud"
+                    } else if (c.indexOf("cloud") !== -1 || c.indexOf("overcast") !== -1 || c.indexOf("fog") !== -1) {
                         bar.weatherIconName = "cloud"
+                    } else if (c.indexOf("sun") !== -1 || c.indexOf("clear") !== -1) {
+                        bar.weatherIconName = bar.weatherIsDay ? "sun" : "moon"
                     } else {
-                        bar.weatherIconName = "moon"
+                        bar.weatherIconName = bar.weatherIsDay ? "sun" : "moon"
                     }
                 } catch(e) {}
             }
@@ -625,29 +833,82 @@ PanelWindow {
         onTriggered: weatherProc.running = true
     }
 
-    // ── Caps Lock Hardware Watcher ──────────────────────────────────
-    property int _lastCapsState: -1
+    property int _weatherBootRetries: 0
     Process {
-        id: capsWatcher
-        command: ["sh", "-c", "cat /sys/class/leds/*caps*/brightness 2>/dev/null | head -n 1"]
+        id: barWeatherFetcher
+        command: ["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/weather.py", "--json"]
+        running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!text || text.trim().length === 0) return
-                var val = parseInt(text.trim(), 10)
-                if (isNaN(val)) return
-                if (bar._lastCapsState !== -1 && bar._lastCapsState !== val) {
-                    var on = val > 0
-                    osd.show("capslock", val.toString(), on ? "Caps Lock ON" : "Caps Lock OFF", "lock", on ? "Uppercase Typing Active" : "Standard Lowercase Active")
-                }
-                bar._lastCapsState = val
+                try {
+                    var txt = text ? text.trim() : ""
+                    if (!txt) return
+                    var d = JSON.parse(txt)
+                    if (d.offline === true && d.configured && bar._weatherBootRetries < 12) {
+                        bar._weatherBootRetries += 1
+                        barWeatherRetryTimer.restart()
+                    } else if (d.offline === false) {
+                        bar._weatherBootRetries = 0
+                    }
+                    if (!weatherProc.running) weatherProc.running = true
+                } catch(e) {}
             }
+        }
+    }
+
+    Timer {
+        id: barWeatherRetryTimer
+        interval: 5000
+        repeat: false
+        onTriggered: {
+            if (!barWeatherFetcher.running) barWeatherFetcher.running = true
+        }
+    }
+
+    Timer {
+        interval: 900000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (!barWeatherFetcher.running) barWeatherFetcher.running = true
+        }
+    }
+
+    // ── Caps Lock Hardware Watcher (discover sysfs path once, read via FileView without forking) ──
+    property int _lastCapsState: -1
+    property string _capsPath: ""
+    Process {
+        id: capsPathFinder
+        command: ["sh", "-c", "ls /sys/class/leds/*caps*/brightness 2>/dev/null | head -n 1"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text && text.trim().length > 0) {
+                    bar._capsPath = text.trim()
+                }
+            }
+        }
+    }
+    FileView {
+        id: capsFile
+        path: bar._capsPath
+        onLoaded: {
+            var raw = text()
+            if (!raw || raw.trim().length === 0) return
+            var val = parseInt(raw.trim(), 10)
+            if (isNaN(val)) return
+            if (bar._lastCapsState !== -1 && bar._lastCapsState !== val) {
+                var on = val > 0
+                osd.show("capslock", val.toString(), on ? "Caps Lock ON" : "Caps Lock OFF", "lock", on ? "Uppercase Typing Active" : "Standard Lowercase Active")
+            }
+            bar._lastCapsState = val
         }
     }
     Timer {
         interval: 350
-        running: true
+        running: bar._capsPath.length > 0
         repeat: true
-        onTriggered: if (!capsWatcher.running) capsWatcher.running = true
+        onTriggered: capsFile.reload()
     }
 
     // ── Notifications Helper Handlers ────────────────────────────────
@@ -669,9 +930,16 @@ PanelWindow {
         }
         bar.notificationList = [item].concat(filtered.slice(0, 49))
         bar.notifCount = bar.notificationList.length
+        bar.saveNotifHistory()
 
-        // Pop up modern floating toast notification
-        notifToast.show(item)
+        var inFullscreen = false
+        try {
+            inFullscreen = Boolean(Hyprland.activeToplevel && Hyprland.activeToplevel.fullscreen)
+        } catch (e) {}
+        var suppressToast = bar.dndActive || (bar.autoDndFullscreen && (inFullscreen || bar.gameModeActive || bar.recorderActive))
+        if (!suppressToast) {
+            notifToast.show(item)
+        }
     }
 
     function clearNotifications() {
@@ -683,6 +951,7 @@ PanelWindow {
         }
         bar.notificationList = []
         bar.notifCount = 0
+        bar.saveNotifHistory()
     }
 
     function dismissNotification(id) {
@@ -699,6 +968,7 @@ PanelWindow {
         }
         bar.notificationList = copy
         bar.notifCount = bar.notificationList.length
+        bar.saveNotifHistory()
     }
 
     function clearClipboardHistory() {
@@ -708,46 +978,125 @@ PanelWindow {
     }
 
     // ── Methods & Action Handlers ────────────────────────────────────
-    function toggleTray() { trayPop.shown = !trayPop.shown }
-    function toggleLauncher() { launcherPop.shown = !launcherPop.shown }
-    function toggleWeather() { weatherPop.shown = !weatherPop.shown }
-    function toggleClock() { clockPop.shown = !clockPop.shown }
-    function toggleNotif() { notifPop.shown = !notifPop.shown }
-    function toggleToggles() { togglesPop.shown = !togglesPop.shown }
+    function closeAllPopups(exceptPop) {
+        var pops = [launcherPop, trayPop, weatherPop, perfPop, clockPop, notifPop, pkgPop, togglesPop, monitorPop, volumePop, netPop, mediaPop, bluetoothPop, wifiPop, recorderPop]
+        for (var i = 0; i < pops.length; i++) {
+            if (pops[i] && pops[i] !== exceptPop && pops[i].shown) {
+                pops[i].close()
+            }
+        }
+        if (exceptPop !== rightPowerMenu && typeof rightPowerMenu !== "undefined" && rightPowerMenu && rightPowerMenu.shown) {
+            rightPowerMenu.closeMenu()
+        }
+    }
+
+    function toggleTray() {
+        var next = !trayPop.shown
+        if (next) closeAllPopups(trayPop)
+        trayPop.shown = next
+    }
+    function toggleLauncher() {
+        var next = !launcherPop.shown
+        if (next) closeAllPopups(launcherPop)
+        launcherPop.shown = next
+    }
+    function toggleWeather() {
+        var next = !weatherPop.shown
+        if (next) closeAllPopups(weatherPop)
+        weatherPop.shown = next
+    }
+    function toggleClock() {
+        var next = !clockPop.shown
+        if (next) closeAllPopups(clockPop)
+        clockPop.shown = next
+    }
+    function toggleNotif() {
+        var next = !notifPop.shown
+        if (next) closeAllPopups(notifPop)
+        notifPop.shown = next
+    }
+    function toggleToggles() {
+        var next = !togglesPop.shown
+        if (next) closeAllPopups(togglesPop)
+        togglesPop.shown = next
+    }
     function toggleClipboard(triggerItem) {
         if (triggerItem) bar.togglesTrigger = triggerItem
         clipProc.running = true
         clipCountProc.running = true
-        togglesPop.shown = !togglesPop.shown
+        var next = !togglesPop.shown
+        if (next) closeAllPopups(togglesPop)
+        togglesPop.shown = next
     }
     readonly property bool rightPowerMenuShown: (typeof rightPowerMenu !== "undefined" && rightPowerMenu) ? rightPowerMenu.shown : false
 
-    function toggleMonitor() { monitorPop.shown = !monitorPop.shown }
-    function toggleVolume() { volumePop.shown = !volumePop.shown }
-    function toggleNetwork() { netPop.shown = !netPop.shown }
+    function toggleMonitor() {
+        var next = !monitorPop.shown
+        if (next) closeAllPopups(monitorPop)
+        monitorPop.shown = next
+    }
+    function toggleVolume() {
+        var next = !volumePop.shown
+        if (next) closeAllPopups(volumePop)
+        volumePop.shown = next
+    }
+    function toggleNetwork() {
+        var next = !netPop.shown
+        if (next) closeAllPopups(netPop)
+        netPop.shown = next
+    }
+    function toggleWifi() {
+        var next = !wifiPop.shown
+        if (next) closeAllPopups(wifiPop)
+        wifiPop.shown = next
+    }
+    function toggleBluetooth() {
+        var next = !bluetoothPop.shown
+        if (next) closeAllPopups(bluetoothPop)
+        bluetoothPop.shown = next
+    }
+    function toggleRecorder() {
+        var next = !recorderPop.shown
+        if (next) closeAllPopups(recorderPop)
+        recorderPop.shown = next
+    }
     function togglePower() {
-        if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) rightPowerMenu.toggleMenu()
+        if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) {
+            if (!rightPowerMenu.shown) closeAllPopups(rightPowerMenu)
+            rightPowerMenu.toggleMenu()
+        }
     }
     function openPower() {
+        closeAllPopups(rightPowerMenu)
         if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) rightPowerMenu.openMenu()
     }
     function openPowerFromHover() {
+        closeAllPopups(rightPowerMenu)
         if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) rightPowerMenu.openFromHover()
     }
     function closePower() {
         if (typeof rightPowerMenu !== "undefined" && rightPowerMenu) rightPowerMenu.closeMenu()
     }
-    function togglePkg() { pkgPop.shown = !pkgPop.shown }
+    function togglePkg() {
+        var next = !pkgPop.shown
+        if (next) closeAllPopups(pkgPop)
+        pkgPop.shown = next
+    }
+    function toggleMediaDownloader() {
+        var next = !mediaPop.shown
+        if (next) closeAllPopups(mediaPop)
+        mediaPop.shown = next
+    }
 
     function toggleCaffeine() {
         bar.caffeine = !bar.caffeine
-        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/caffeine-manager.sh"])
+        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/caffeine-manager.sh", "toggle"])
         osd.show("caffeine", bar.caffeine ? "1" : "0", bar.caffeine ? "Awake" : "Normal", "coffee", bar.caffeine ? "Screen Inactivity Suspended" : "Idle Inhibitor Disabled")
     }
 
     function toggleNightLight() {
         bar.nightLight = !bar.nightLight
-        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/hyprsunset-manager.sh"])
+        Quickshell.execDetached([homeDir + "/.hyprconf/hypr/scripts/sh/hyprsunset-manager.sh", "toggle"])
         osd.show("nightlight", bar.nightLight ? "1" : "0", bar.nightLight ? "Warm (4500K)" : "Off", "moon", bar.nightLight ? "Eye Strain Reduction Active" : "Color Temperature Normal")
     }
 
@@ -809,40 +1158,6 @@ PanelWindow {
         Quickshell.execDetached(["pamixer", "--default-source", "-t"])
     }
 
-    function parseStats(txt) {
-        const lines = txt.trim().split("\n")
-        if (lines.length < 3) return
-
-        // CPU
-        const cpuParts = lines[0].trim().split(/\s+/).slice(1).map(Number)
-        if (cpuParts.length >= 4) {
-            const idle = cpuParts[3] + (cpuParts[4] || 0)
-            const total = cpuParts.reduce((a, b) => a + b, 0)
-            if (bar.lastCpu) {
-                const dTotal = total - bar.lastCpu.total
-                const dIdle = idle - bar.lastCpu.idle
-                if (dTotal > 0) {
-                    bar.cpuUsage = Math.max(0, Math.min(100, Math.round((1 - dIdle / dTotal) * 100)))
-                }
-            }
-            bar.lastCpu = { total: total, idle: idle }
-        }
-
-        // Memory
-        const memParts = lines[1].trim().split(/\s+/).map(Number)
-        if (memParts.length >= 2) {
-            bar.memTotalGiB = memParts[0] / 1048576
-            bar.memUsedGiB = memParts[1] / 1048576
-        }
-
-        // Disk
-        const diskParts = lines[2].trim().split(/\s+/).map(Number)
-        if (diskParts.length >= 2) {
-            bar.diskTotalGiB = diskParts[0] / 1073741824
-            bar.diskUsedGiB = diskParts[1] / 1073741824
-        }
-    }
-
     // ── MAIN BAR VISUAL SURFACE ─────────────────────────────────────
     Item {
         id: topStrip
@@ -851,28 +1166,112 @@ PanelWindow {
         width: (bar.capsuleStyle === "glass") ? bar.width : (bar.width - bar.marginLeft - bar.marginRight)
         height: bar.barH
 
-        // Unified Mode: Full-width continuous Obsidian Glass Shelf
+        // Unified Mode / Framed Mode: Continuous terminal-bg surface matching screenFrame
         Rectangle {
             id: barBackground
             anchors.fill: parent
             radius: (bar.capsuleStyle === "glass") ? 0 : Math.min(bar.capsuleRadius + 2, height / 2)
-            color: Theme.alpha(Theme.surface, bar.barOpacity)
-            border.width: (bar.capsuleStyle === "glass") ? 0 : 1
-            border.color: Theme.alpha(Theme.accent, 0.22)
+            color: Theme.alpha(Theme.background, bar.barOpacity)
+            border.width: (!bar.hasScreenFrame && bar.capsuleStyle !== "islands") ? 1 : 0
+            border.color: Theme.alpha(Theme.accent, 0.28)
             visible: (bar.capsuleStyle !== "islands") && bar.barOpacity > 0.05
 
-            // Inner subtle top glass rim
+            // Inner subtle top glass rim (only in frameless floating shelf)
             Rectangle {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width * 0.85
                 height: 1
-                color: Theme.alpha(Theme.foreground, 0.12)
-                visible: bar.capsuleStyle !== "glass"
+                color: Theme.alpha(Theme.foreground, 0.14)
+                visible: !bar.hasScreenFrame && bar.capsuleStyle !== "glass"
+            }
+
+            // Subtle bottom accent horizon line (frameless full-width bar only)
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
+                height: 1
+                visible: !bar.hasScreenFrame && bar.capsuleStyle === "glass"
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.18; color: Theme.alpha(Theme.accent, 0.22) }
+                    GradientStop { position: 0.50; color: Theme.alpha(Theme.accent, 0.36) }
+                    GradientStop { position: 0.82; color: Theme.alpha(Theme.accent, 0.22) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
             }
         }
 
-        // ── 1. LEFT CAPSULE (Start Island) ──────────────────────────
+        // Element zone pods: shown ONLY when screen frames are disabled
+        Rectangle {
+            id: startGlassPod
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "glass" && startRow.implicitWidth > 0
+            anchors.verticalCenter: startRow.verticalCenter
+            anchors.left: startRow.left
+            anchors.leftMargin: -8
+            width: startRow.implicitWidth + 16
+            height: Math.max(22, bar.barH - 6)
+            radius: Math.min(bar.capsuleRadius, height / 2)
+            color: Theme.glassElevated
+            border.width: 1
+            border.color: Theme.alpha(Theme.accent, 0.24)
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width * 0.65
+                height: 1
+                color: Theme.alpha("#ffffff", 0.12)
+            }
+        }
+
+        Rectangle {
+            id: centerGlassPod
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "glass" && centerRow.implicitWidth > 0
+            anchors.centerIn: centerRow
+            width: centerRow.implicitWidth + 18
+            height: Math.max(22, bar.barH - 6)
+            radius: Math.min(bar.capsuleRadius, height / 2)
+            color: Theme.glassElevated
+            border.width: 1
+            border.color: Theme.alpha(Theme.accent, 0.28)
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width * 0.68
+                height: 1
+                color: Theme.alpha("#ffffff", 0.16)
+            }
+        }
+
+        Rectangle {
+            id: endGlassPod
+            visible: !bar.hasScreenFrame && bar.capsuleStyle === "glass" && endRow.implicitWidth > 0
+            anchors.verticalCenter: endRow.verticalCenter
+            anchors.right: endRow.right
+            anchors.rightMargin: -8
+            width: endRow.implicitWidth + 16
+            height: Math.max(22, bar.barH - 6)
+            radius: Math.min(bar.capsuleRadius, height / 2)
+            color: Theme.glassElevated
+            border.width: 1
+            border.color: Theme.alpha(Theme.accent, 0.24)
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width * 0.65
+                height: 1
+                color: Theme.alpha("#ffffff", 0.12)
+            }
+        }
+
+        // ── 1. LEFT CAPSULE (Start Island — bg + border when frames are disabled) ──
         Rectangle {
             id: startIsland
             anchors.left: parent.left
@@ -880,25 +1279,26 @@ PanelWindow {
             width: startRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            color: Theme.alpha(Theme.surface, bar.barOpacity)
-            border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.24)
-            visible: bar.capsuleStyle === "islands"
+            color: bar.hasScreenFrame ? "transparent" : Theme.alpha(Theme.background, bar.barOpacity)
+            border.width: bar.hasScreenFrame ? 0 : 1
+            border.color: Theme.alpha(Theme.accent, 0.28)
+            visible: bar.capsuleStyle === "islands" && startRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width * 0.75
+                width: parent.width * 0.72
                 height: 1
-                color: Theme.alpha(Theme.foreground, 0.12)
+                color: Theme.alpha("#ffffff", 0.18)
+                visible: !bar.hasScreenFrame
             }
         }
 
         RowLayout {
             id: startRow
             anchors.left: (bar.capsuleStyle === "islands") ? startIsland.left : parent.left
-            anchors.leftMargin: (bar.capsuleStyle === "glass") ? (bar.frameThickness + 8) : bar.padding
+            anchors.leftMargin: (bar.capsuleStyle === "islands") ? bar.padding : (bar.hasScreenFrame ? (bar.frameThickness + 8) : (bar.padding + 6))
             anchors.verticalCenter: parent.verticalCenter
             spacing: bar.widgetSpacing
 
@@ -911,25 +1311,26 @@ PanelWindow {
             }
         }
 
-        // ── 2. CENTER CAPSULE (Center Island) ────────────────────────
+        // ── 2. CENTER CAPSULE (Center Island — bg + border when frames are disabled) ──
         Rectangle {
             id: centerIsland
             anchors.centerIn: parent
             width: centerRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            color: Theme.alpha(Theme.surface, bar.barOpacity)
-            border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.24)
-            visible: bar.capsuleStyle === "islands"
+            color: bar.hasScreenFrame ? "transparent" : Theme.alpha(Theme.background, bar.barOpacity)
+            border.width: bar.hasScreenFrame ? 0 : 1
+            border.color: Theme.alpha(Theme.accent, 0.32)
+            visible: bar.capsuleStyle === "islands" && centerRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width * 0.75
+                width: parent.width * 0.72
                 height: 1
-                color: Theme.alpha(Theme.foreground, 0.12)
+                color: Theme.alpha("#ffffff", 0.20)
+                visible: !bar.hasScreenFrame
             }
         }
 
@@ -947,7 +1348,7 @@ PanelWindow {
             }
         }
 
-        // ── 3. RIGHT CAPSULE (End Island) ────────────────────────────
+        // ── 3. RIGHT CAPSULE (End Island — bg + border when frames are disabled) ──
         Rectangle {
             id: endIsland
             anchors.right: parent.right
@@ -955,30 +1356,31 @@ PanelWindow {
             width: endRow.implicitWidth + bar.padding * 2
             height: bar.barH
             radius: Math.min(bar.capsuleRadius + 4, height / 2)
-            color: Theme.alpha(Theme.surface, bar.barOpacity)
-            border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.24)
-            visible: bar.capsuleStyle === "islands"
+            color: bar.hasScreenFrame ? "transparent" : Theme.alpha(Theme.background, bar.barOpacity)
+            border.width: bar.hasScreenFrame ? 0 : 1
+            border.color: Theme.alpha(Theme.accent, 0.28)
+            visible: bar.capsuleStyle === "islands" && endRow.implicitWidth > 0
 
             // Inner subtle glass rim
             Rectangle {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width * 0.75
+                width: parent.width * 0.72
                 height: 1
-                color: Theme.alpha(Theme.foreground, 0.12)
+                color: Theme.alpha("#ffffff", 0.18)
+                visible: !bar.hasScreenFrame
             }
         }
 
         RowLayout {
             id: endRow
             anchors.right: (bar.capsuleStyle === "islands") ? endIsland.right : parent.right
-            anchors.rightMargin: (bar.capsuleStyle === "glass") ? (bar.frameThickness + 8) : bar.padding
+            anchors.rightMargin: (bar.capsuleStyle === "islands") ? bar.padding : (bar.hasScreenFrame ? (bar.frameThickness + 8) : (bar.padding + 6))
             anchors.verticalCenter: parent.verticalCenter
             spacing: bar.widgetSpacing
 
             Repeater {
-                model: bar.endWidgets
+                model: bar.effectiveEndWidgets
                 delegate: BarWidgetLoader {
                     widgetId: modelData
                     zone: "end"
@@ -1016,13 +1418,13 @@ PanelWindow {
     Item {
         id: screenFrame
         anchors.fill: parent
-        visible: ((bar.capsuleStyle === "glass") || bar.enableScreenFrame) && (bar.barOpacity > 0.05)
+        visible: bar.hasScreenFrame && (bar.barOpacity > 0.05)
         z: -1
 
         readonly property int ft: bar.frameThickness
         readonly property int cr: bar.frameCornerRadius
-        readonly property int topH: (bar.capsuleStyle === "glass") ? bar.barH : (bar.barH + bar.marginTop)
-        readonly property color frameFill: Theme.alpha(Theme.surface, bar.barOpacity)
+        readonly property int topH: (bar.hasScreenFrame || bar.capsuleStyle === "glass") ? bar.barH : (bar.barH + bar.marginTop)
+        readonly property color frameFill: Theme.alpha(Theme.background, bar.barOpacity)
 
         // 1. Left Glass Frame Bar
         Rectangle {
@@ -1171,17 +1573,14 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     }
 
-    // Fullscreen dismiss backdrop for click-activated popups (Power, Toggles/Clipboard)
+    // Fullscreen dismiss backdrop for click-activated popups (Power, Toggles/Clipboard, Launcher, Updates, Media)
     MouseArea {
         id: popupDismissArea
         anchors.fill: parent
         z: 15
-        enabled: bar.rightPowerMenuShown || togglesPop.shown
+        enabled: bar.rightPowerMenuShown || togglesPop.shown || launcherPop.shown || pkgPop.shown || mediaPop.shown
         visible: enabled
-        onClicked: {
-            bar.closePower()
-            togglesPop.close()
-        }
+        onClicked: bar.closeAllPopups(null)
     }
 
     // 1. LAUNCHER POPUP
@@ -1196,15 +1595,34 @@ PanelWindow {
         property var allApps: []
         property var apps: []
 
+        Timer {
+            id: launcherFocusTimer
+            interval: 60
+            repeat: false
+            onTriggered: {
+                searchInput.forceActiveFocus()
+                searchInput.selectAll()
+            }
+        }
+
+        onShownChanged: {
+            if (shown) {
+                launcherAppsLoader.running = true
+                launcherFocusTimer.restart()
+            }
+        }
+
         Process {
             id: launcherAppsLoader
-            command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/apps.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '[]')"]
+            command: [bar.homeDir + "/.hyprconf/hypr/scripts/py/app-launcher-index.py"]
             running: true
             stdout: StdioCollector {
                 onStreamFinished: {
                     try {
-                        launcherPop.allApps = JSON.parse(text.trim())
-                        launcherPop.filterApps()
+                        if (text && text.trim().length > 0) {
+                            launcherPop.allApps = JSON.parse(text.trim())
+                            launcherPop.filterApps()
+                        }
                     } catch(e) {}
                 }
             }
@@ -1212,23 +1630,14 @@ PanelWindow {
 
         function filterApps() {
             const q = searchInput.text.toLowerCase().trim()
-            if (!q) {
-                apps = launcherPop.allApps.slice(0, 7).map(a => ({
-                    name: a.name,
-                    icon: a.icon || "",
-                    execute: () => {
-                        Quickshell.execDetached(a.exec ? a.exec.split(" ") : [a.name.toLowerCase()])
-                    }
-                }))
-            } else {
-                apps = launcherPop.allApps.filter(a => a.name.toLowerCase().includes(q)).slice(0, 7).map(a => ({
-                    name: a.name,
-                    icon: a.icon || "",
-                    execute: () => {
-                        Quickshell.execDetached(a.exec ? a.exec.split(" ") : [a.name.toLowerCase()])
-                    }
-                }))
-            }
+            var list = q ? launcherPop.allApps.filter(a => (a.name || "").toLowerCase().includes(q)) : launcherPop.allApps
+            apps = list.slice(0, 7).map(a => ({
+                name: a.name || "App",
+                iconPath: a.icon_path || "",
+                execute: () => {
+                    Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/launch-app.sh", a.id || "", a.exec || (a.name || "").toLowerCase()])
+                }
+            }))
         }
 
         Rectangle {
@@ -1281,7 +1690,7 @@ PanelWindow {
             clip: true
             spacing: 3
             boundsBehavior: Flickable.StopAtBounds
-            model: launcherPop.apps
+            model: launcherPop.shown ? launcherPop.apps : []
 
             delegate: Rectangle {
                 id: appRow
@@ -1296,10 +1705,23 @@ PanelWindow {
                     anchors.leftMargin: 10
                     anchors.rightMargin: 10
                     spacing: 10
-                    SvgIcon {
-                        name: "app"
-                        size: 16
-                        color: appMouse.containsMouse ? Theme.accent : Theme.foreground
+                    Item {
+                        width: 18; height: 18
+                        Image {
+                            id: appRowImg
+                            anchors.fill: parent
+                            source: appRow.modelData.iconPath ? (String(appRow.modelData.iconPath).indexOf("://") !== -1 ? appRow.modelData.iconPath : ("file://" + appRow.modelData.iconPath)) : ""
+                            sourceSize: Qt.size(36, 36)
+                            fillMode: Image.PreserveAspectFit
+                            visible: appRow.modelData.iconPath && status === Image.Ready
+                        }
+                        SvgIcon {
+                            anchors.centerIn: parent
+                            name: "app"
+                            size: 16
+                            color: appMouse.containsMouse ? Theme.accent : Theme.foreground
+                            visible: appRowImg.status !== Image.Ready
+                        }
                     }
                     MonoText {
                         Layout.fillWidth: true
@@ -1327,16 +1749,57 @@ PanelWindow {
     BarPopup {
         id: trayPop
         trigger: bar.trayTrigger
-        popupWidth: Math.max(280, trayFlow.implicitWidth + 32)
+        popupWidth: Math.max(296, trayFlow.implicitWidth + 32)
         surface: bar.surface
         align: "left"
 
+        property var activeTrayMenuItem: null
+        onShownChanged: if (!shown) activeTrayMenuItem = null
+
+        QsMenuOpener {
+            id: trayMenuOpener
+            menu: trayPop.activeTrayMenuItem ? trayPop.activeTrayMenuItem.menu : null
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: trayPop.activeTrayMenuItem ? ((trayPop.activeTrayMenuItem.title || trayPop.activeTrayMenuItem.id || "TRAY") + " MENU").toUpperCase() : "SYSTEM TRAY"
+                font.family: "Outfit"
+                font.bold: true
+                font.pixelSize: 11
+                font.letterSpacing: 0.5
+                color: Theme.muted
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+            Rectangle {
+                visible: trayPop.activeTrayMenuItem !== null
+                Layout.preferredHeight: 20
+                implicitWidth: backMenuLbl.implicitWidth + 12
+                radius: 6
+                color: backMenuMouse.containsMouse ? Theme.alpha(Theme.accent, 0.20) : Theme.alpha(Theme.surface, 0.65)
+                Text {
+                    id: backMenuLbl
+                    anchors.centerIn: parent
+                    text: "← Back"
+                    font.family: "Outfit"; font.pixelSize: 10; font.bold: true; color: Theme.accent
+                }
+                MouseArea {
+                    id: backMenuMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: trayPop.activeTrayMenuItem = null
+                }
+            }
+        }
+
         Text {
-            text: "SYSTEM TRAY"
+            visible: SystemTray.items.values.length === 0
+            text: "No active background tray icons"
             font.family: "Outfit"
-            font.bold: true
             font.pixelSize: 11
-            font.letterSpacing: 0.5
             color: Theme.muted
         }
 
@@ -1344,6 +1807,7 @@ PanelWindow {
             id: trayFlow
             Layout.fillWidth: true
             spacing: 8
+            visible: SystemTray.items.values.length > 0 && trayPop.activeTrayMenuItem === null
 
             Repeater {
                 model: SystemTray.items.values
@@ -1362,6 +1826,7 @@ PanelWindow {
                         width: 20
                         height: 20
                         source: trayItemBox.modelData.icon || ""
+                        sourceSize: Qt.size(40, 40)
                         fillMode: Image.PreserveAspectFit
                     }
 
@@ -1373,9 +1838,83 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
-                                trayItemBox.modelData.secondaryActivate()
+                                if (trayItemBox.modelData.hasMenu && trayItemBox.modelData.menu) {
+                                    trayPop.activeTrayMenuItem = trayItemBox.modelData
+                                } else {
+                                    trayItemBox.modelData.secondaryActivate()
+                                }
                             } else {
                                 trayItemBox.modelData.activate()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Native Obsidian DBus Context Menu Drawer (replaces unstyled GTK/Qt tray popups)
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: trayPop.activeTrayMenuItem !== null
+            spacing: 3
+
+            Repeater {
+                model: (trayMenuOpener.children && trayMenuOpener.children.values) ? trayMenuOpener.children.values : []
+                delegate: Item {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: modelData.isSeparator ? 7 : 28
+
+                    Rectangle {
+                        visible: modelData.isSeparator
+                        anchors.centerIn: parent
+                        width: parent.width
+                        height: 1
+                        color: Theme.alpha(Theme.foreground, 0.10)
+                    }
+
+                    Rectangle {
+                        visible: !modelData.isSeparator
+                        anchors.fill: parent
+                        radius: 7
+                        color: entryMa.containsMouse && modelData.enabled ? Theme.alpha(Theme.accent, 0.18) : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            spacing: 8
+
+                            Rectangle {
+                                visible: modelData.buttonType !== undefined && modelData.buttonType !== 0
+                                width: 6; height: 6; radius: 3
+                                color: modelData.checkState === 2 ? Theme.accent : "transparent"
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.65)
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.text || ""
+                                font.family: "Outfit"
+                                font.pixelSize: 11
+                                color: !modelData.enabled ? Theme.muted : (entryMa.containsMouse ? Theme.accent : Theme.foreground)
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: entryMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: !!modelData.enabled
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (typeof modelData.triggered === "function") {
+                                    modelData.triggered()
+                                }
+                                trayPop.activeTrayMenuItem = null
+                                trayPop.close()
                             }
                         }
                     }
@@ -1392,323 +1931,55 @@ PanelWindow {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            ActionButton { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "wifi"; label: "Wi-Fi"; onClicked: Quickshell.execDetached(["nm-connection-editor"]) }
-            ActionButton { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "bluetooth"; label: "BT"; onClicked: Quickshell.execDetached(["blueman-manager"]) }
-            ActionButton { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "folder"; label: "Files"; onClicked: Quickshell.execDetached(["thunar"]) }
+            ActionButton {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; vertical: false; icon: "wifi"; label: "Wi-Fi"
+                onClicked: {
+                    trayPop.close()
+                    bar.toggleWifi()
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; vertical: false; icon: "bluetooth"; label: "BT"
+                onClicked: {
+                    trayPop.close()
+                    bar.toggleBluetooth()
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; vertical: false; icon: "folder"; label: "Files"
+                onClicked: {
+                    trayPop.close()
+                    Quickshell.execDetached(["thunar"])
+                }
+            }
         }
     }
 
-    // 3. WEATHER POPUP (Realistic Atmospheric Conditions & Multi-Metric Dashboard)
+    // 3. WEATHER POPUP (Shared Island WeatherPage Visuals & Telemetry Canvas — Lazy Loaded)
     BarPopup {
         id: weatherPop
         trigger: bar.weatherTrigger
-        popupWidth: 350
+        popupWidth: 468
+        padding: 14
         surface: bar.surface
         align: "left"
 
-        ColumnLayout {
+        readonly property bool unitF: !!(bar.widgetSettings && bar.widgetSettings.weather && bar.widgetSettings.weather.unit_f)
+
+        Loader {
             Layout.fillWidth: true
-            spacing: 10
-
-            // Atmospheric Realistic Visual Hero Card
-            Rectangle {
-                Layout.fillWidth: true
-                height: 146
-                radius: 14
-                clip: true
-
-                // Dynamic atmospheric background color based on condition and time of day
-                color: {
-                    var c = bar.weatherCategory.toLowerCase()
-                    if (c === "rain" || c === "drizzle") return "#0e1828"
-                    if (c === "thunder" || c === "storm") return "#161026"
-                    if (c === "cloudy" || c === "overcast") return "#141720"
-                    if (c === "snow") return "#101826"
-                    return bar.weatherIsDay ? "#221908" : "#0c1220"
-                }
-                border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.35)
-
-                // Atmospheric ambient glow gradient
-                Rectangle {
+            Layout.preferredWidth: 440
+            Layout.preferredHeight: 458
+            active: weatherPop.shown
+            sourceComponent: Component {
+                IslandMod.WeatherPage {
                     anchors.fill: parent
-                    gradient: Gradient {
-                        GradientStop {
-                            position: 0.0
-                            color: {
-                                var c = bar.weatherCategory.toLowerCase()
-                                if (c === "rain") return Theme.alpha("#38bdf8", 0.22)
-                                if (c === "thunder") return Theme.alpha("#c084fc", 0.25)
-                                if (c === "cloudy") return Theme.alpha("#94a3b8", 0.18)
-                                if (c === "snow") return Theme.alpha("#e2e8f0", 0.20)
-                                return bar.weatherIsDay ? Theme.alpha("#f59e0b", 0.28) : Theme.alpha("#38bdf8", 0.18)
-                            }
-                        }
-                        GradientStop { position: 1.0; color: "transparent" }
+                    popupMode: true
+                    active: weatherPop.shown
+                    Component.onCompleted: {
+                        if (weatherPop.unitF) useFahrenheit = true
                     }
-                }
-
-                // Animated visual rain streaks if rainy condition
-                Item {
-                    anchors.fill: parent
-                    visible: bar.weatherCategory.toLowerCase() === "rain" || bar.weatherCategory.toLowerCase() === "drizzle"
-                    clip: true
-
-                    Repeater {
-                        model: 8
-                        delegate: Rectangle {
-                            required property int index
-                            x: 20 + index * 40
-                            width: 1.5
-                            height: 16
-                            radius: 1
-                            color: Theme.alpha("#38bdf8", 0.50)
-
-                            SequentialAnimation on y {
-                                running: weatherPop.shown
-                                loops: Animation.Infinite
-                                NumberAnimation { from: -20; to: 150; duration: 600 + index * 80; easing.type: Easing.Linear }
-                            }
-                        }
-                    }
-                }
-
-                // Ambient stars if clear night
-                Item {
-                    anchors.fill: parent
-                    visible: (!bar.weatherIsDay) && (bar.weatherCategory.toLowerCase() === "sunny" || bar.weatherCond.toLowerCase().indexOf("clear") !== -1)
-
-                    Repeater {
-                        model: [
-                            { x: 30, y: 20, s: 2, op: 0.8 },
-                            { x: 75, y: 35, s: 1.5, op: 0.6 },
-                            { x: 140, y: 15, s: 2.5, op: 0.9 },
-                            { x: 200, y: 40, s: 1.5, op: 0.5 },
-                            { x: 260, y: 22, s: 2, op: 0.7 },
-                            { x: 310, y: 30, s: 2, op: 0.8 }
-                        ]
-                        delegate: Rectangle {
-                            required property var modelData
-                            required property int index
-                            x: modelData.x; y: modelData.y
-                            width: modelData.s; height: modelData.s; radius: modelData.s / 2
-                            color: "#ffffff"
-                            opacity: modelData.op
-                            SequentialAnimation on opacity {
-                                running: weatherPop.shown
-                                loops: Animation.Infinite
-                                NumberAnimation { from: modelData.op * 0.4; to: modelData.op; duration: 1200 + index * 300; easing.type: Easing.InOutSine }
-                                NumberAnimation { from: modelData.op; to: modelData.op * 0.4; duration: 1200 + index * 300; easing.type: Easing.InOutSine }
-                            }
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 8
-
-                    // Header row: Location & Quick Refresh
-                    RowLayout {
-                        Layout.fillWidth: true
-                        SvgIcon { name: "pin"; size: 12; color: Theme.accent }
-                        Text {
-                            text: bar.weatherCity ? (bar.weatherCity + (bar.weatherCountry ? (", " + bar.weatherCountry) : "")) : "Local Weather"
-                            font.family: "Outfit"
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            color: Theme.foreground
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-                        Rectangle {
-                            width: 22; height: 22; radius: 11
-                            color: refreshMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : Theme.alpha(Theme.surface, 0.60)
-                            SvgIcon { anchors.centerIn: parent; name: "refresh"; size: 11; color: Theme.foreground }
-                            MouseArea {
-                                id: refreshMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/weather.py", "--force"])
-                            }
-                        }
-                    }
-
-                    // Main Weather Metrics Row
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        spacing: 12
-
-                        // Big Temperature
-                        Text {
-                            text: bar.weatherTemp + "°C"
-                            font.family: "Outfit"
-                            font.pixelSize: 34
-                            font.weight: Font.Bold
-                            color: Theme.foreground
-                        }
-
-                        // Condition & Feels-like
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-                            Text {
-                                text: bar.weatherCond
-                                font.family: "Outfit"
-                                font.pixelSize: 13
-                                font.weight: Font.DemiBold
-                                color: Theme.foreground
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
-                            }
-                            Text {
-                                text: "Feels like " + bar.weatherFeels + "°C"
-                                font.family: "Outfit"
-                                font.pixelSize: 10
-                                color: Theme.alpha(Theme.foreground, 0.65)
-                            }
-                        }
-
-                        // Large Weather Emblem Medallion
-                        Rectangle {
-                            width: 46
-                            height: 46
-                            radius: 23
-                            color: Theme.alpha(Theme.surface, 0.75)
-                            border.width: 1.5
-                            border.color: Theme.alpha(Theme.accent, 0.45)
-                            SvgIcon {
-                                anchors.centerIn: parent
-                                name: bar.weatherIconName
-                                size: 26
-                                color: Theme.accent
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4 Micro Atmospheric Metric Badges
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-
-                // 1. Humidity
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1
-                    height: 44; radius: 8
-                    color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
-                    Column {
-                        anchors.centerIn: parent; spacing: 2
-                        Row {
-                            spacing: 3; anchors.horizontalCenter: parent.horizontalCenter
-                            SvgIcon { name: "droplet"; size: 9; color: "#38bdf8" }
-                            Text { text: "Humidity"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.muted }
-                        }
-                        Text { text: bar.weatherHumidity + "%"; font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.foreground; anchors.horizontalCenter: parent.horizontalCenter }
-                    }
-                }
-
-                // 2. Wind
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1
-                    height: 44; radius: 8
-                    color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
-                    Column {
-                        anchors.centerIn: parent; spacing: 2
-                        Row {
-                            spacing: 3; anchors.horizontalCenter: parent.horizontalCenter
-                            SvgIcon { name: "wind"; size: 9; color: "#06b6d4" }
-                            Text { text: "Wind"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.muted }
-                        }
-                        Text { text: bar.weatherWind.split(" ")[0] + " km/h"; font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.foreground; anchors.horizontalCenter: parent.horizontalCenter }
-                    }
-                }
-
-                // 3. UV Index
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1
-                    height: 44; radius: 8
-                    color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
-                    Column {
-                        anchors.centerIn: parent; spacing: 2
-                        Row {
-                            spacing: 3; anchors.horizontalCenter: parent.horizontalCenter
-                            SvgIcon { name: "sun"; size: 9; color: "#f59e0b" }
-                            Text { text: "UV Index"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.muted }
-                        }
-                        Text { text: bar.weatherUv; font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.foreground; anchors.horizontalCenter: parent.horizontalCenter }
-                    }
-                }
-
-                // 4. Pressure
-                Rectangle {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1
-                    height: 44; radius: 8
-                    color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
-                    Column {
-                        anchors.centerIn: parent; spacing: 2
-                        Row {
-                            spacing: 3; anchors.horizontalCenter: parent.horizontalCenter
-                            SvgIcon { name: "gauge"; size: 9; color: Theme.accent }
-                            Text { text: "Pressure"; font.family: "Outfit"; font.pixelSize: 9; color: Theme.muted }
-                        }
-                        Text { text: bar.weatherPressure.split(" ")[0]; font.family: "Outfit"; font.pixelSize: 11; font.bold: true; color: Theme.foreground; anchors.horizontalCenter: parent.horizontalCenter }
-                    }
-                }
-            }
-
-            // 4-Day Mini Forecast Strip (if available)
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                visible: bar.weatherForecast && bar.weatherForecast.length > 0
-
-                Repeater {
-                    model: bar.weatherForecast
-                    delegate: Rectangle {
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true; Layout.preferredWidth: 1
-                        height: 54; radius: 8
-                        color: Theme.alpha(Theme.surface, 0.50)
-                        border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.06)
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            spacing: 2
-                            Text {
-                                text: index === 0 ? "Today" : (modelData.day || modelData.display_date || "")
-                                font.family: "Outfit"; font.pixelSize: 9; font.bold: true; color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            SvgIcon {
-                                name: {
-                                    var cat = (modelData.weather_category || "").toLowerCase()
-                                    if (cat === "rain") return "rain"
-                                    if (cat === "snow") return "snow"
-                                    if (cat === "cloudy") return "cloud"
-                                    return "sun"
-                                }
-                                size: 14
-                                color: Theme.accent
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            Text {
-                                text: (modelData.temp_max_C || "--") + "° / " + (modelData.temp_min_C || "--") + "°"
-                                font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 9; color: Theme.foreground
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
+                    onWeatherUpdated: if (!weatherProc.running) weatherProc.running = true
                 }
             }
         }
@@ -1770,7 +2041,7 @@ PanelWindow {
                 height: 58
                 radius: 10
                 color: Theme.alpha(Theme.surface, 0.60)
-                border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                border.width: 0
 
                 Column {
                     anchors.centerIn: parent
@@ -1865,17 +2136,20 @@ PanelWindow {
     BarPopup {
         id: notifPop
         trigger: bar.notifTrigger
-        popupWidth: 320
+        popupWidth: 368
         surface: bar.surface
         align: "center"
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            Layout.maximumWidth: 332
+            spacing: 10
 
-            // Header with unread count and Clear All button
+            // Header with unread count, Auto-DND toggle, and Clear button
             RowLayout {
                 Layout.fillWidth: true
+                spacing: 6
+
                 SvgIcon { name: "bell"; size: 14; color: Theme.accent }
                 Text {
                     text: "NOTIFICATIONS"
@@ -1883,16 +2157,70 @@ PanelWindow {
                 }
                 Rectangle {
                     visible: bar.notifCount > 0
-                    width: 18; height: 18; radius: 9
+                    Layout.preferredWidth: 18
+                    Layout.preferredHeight: 18
+                    radius: 9
                     color: Theme.accent
                     Text { anchors.centerIn: parent; text: bar.notifCount.toString(); font.family: "Outfit"; font.pixelSize: 10; font.bold: true; color: Theme.background }
                 }
+
                 Item { Layout.fillWidth: true }
-                ActionButton {
-                    icon: "trash"
-                    label: "Clear All"
+
+                Rectangle {
+                    Layout.preferredHeight: 22
+                    implicitWidth: autoDndTxt.implicitWidth + 14
+                    radius: 7
+                    color: bar.autoDndFullscreen ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.surface, 0.70)
+                    border.width: 1
+                    border.color: bar.autoDndFullscreen ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.12)
+                    Text {
+                        id: autoDndTxt
+                        anchors.centerIn: parent
+                        text: bar.autoDndFullscreen ? "AUTO-DND" : "MANUAL"
+                        font.family: "JetBrainsMono Nerd Font, monospace"
+                        font.pixelSize: 9
+                        font.bold: true
+                        color: bar.autoDndFullscreen ? Theme.accent : Theme.muted
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            bar.autoDndFullscreen = !bar.autoDndFullscreen
+                            var py = "import json, os, sys\np = os.path.expanduser('~/.local/share/hyprconf/bar.json')\ntry: d = json.load(open(p))\nexcept Exception: d = {}\nd['auto_dnd_fullscreen'] = (sys.argv[1] == 'true')\njson.dump(d, open(p, 'w'), indent=2)\n"
+                            Quickshell.execDetached(["python3", "-c", py, bar.autoDndFullscreen ? "true" : "false"])
+                        }
+                    }
+                }
+
+                Rectangle {
                     visible: bar.notifCount > 0
-                    onClicked: bar.clearNotifications()
+                    Layout.preferredHeight: 22
+                    implicitWidth: clrRow.implicitWidth + 14
+                    radius: 7
+                    color: clrNotifMouse.containsMouse ? Theme.alpha(Theme.error, 0.22) : Theme.alpha(Theme.surface, 0.65)
+                    border.width: 1
+                    border.color: clrNotifMouse.containsMouse ? Theme.alpha(Theme.error, 0.45) : Theme.alpha(Theme.foreground, 0.12)
+
+                    RowLayout {
+                        id: clrRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        SvgIcon { name: "trash"; size: 11; color: clrNotifMouse.containsMouse ? Theme.error : Theme.muted }
+                        Text {
+                            text: "Clear"
+                            font.family: "Outfit"; font.pixelSize: 10; font.bold: true
+                            color: clrNotifMouse.containsMouse ? Theme.error : Theme.foreground
+                        }
+                    }
+
+                    MouseArea {
+                        id: clrNotifMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.clearNotifications()
+                    }
                 }
             }
 
@@ -1925,8 +2253,15 @@ PanelWindow {
                         height: 56
                         radius: 8
                         color: notifMouse.containsMouse ? Theme.alpha(Theme.surface, 0.90) : Theme.alpha(Theme.surface, 0.55)
-                        border.width: 1
-                        border.color: notifMouse.containsMouse ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.foreground, 0.06)
+                        border.width: notifMouse.containsMouse ? 1 : 0
+                        border.color: Theme.alpha(Theme.accent, 0.35)
+
+                        MouseArea {
+                            id: notifMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: bar.dismissNotification(modelData.id)
+                        }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -1970,13 +2305,6 @@ PanelWindow {
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
-                        }
-
-                        MouseArea {
-                            id: notifMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: bar.dismissNotification(modelData.id)
                         }
                     }
                 }
@@ -2076,6 +2404,7 @@ PanelWindow {
                 ActionButton {
                     icon: "trash"
                     label: "Clear All"
+                    vertical: false
                     visible: bar.clipCount > 0
                     onClicked: bar.clearClipboardHistory()
                 }
@@ -2191,7 +2520,7 @@ PanelWindow {
                     Layout.fillWidth: true; Layout.preferredWidth: 1
                     height: 52; radius: 8
                     color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                    border.width: 0
                     Column {
                         anchors.centerIn: parent; spacing: 2
                         Text {
@@ -2213,11 +2542,11 @@ PanelWindow {
                     Layout.fillWidth: true; Layout.preferredWidth: 1
                     height: 52; radius: 8
                     color: Theme.alpha(Theme.surface, 0.60)
-                    border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                    border.width: 0
                     Column {
                         anchors.centerIn: parent; spacing: 2
                         Text {
-                            text: "RAM (DDR4)"
+                            text: "SYSTEM MEMORY"
                             font.family: "Outfit"; font.pixelSize: 9; font.bold: true; color: Theme.muted
                             anchors.horizontalCenter: parent.horizontalCenter
                         }
@@ -2236,7 +2565,7 @@ PanelWindow {
                 height: 64
                 radius: 8
                 color: Theme.alpha(Theme.surface, 0.50)
-                border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                border.width: 0
                 clip: true
 
                 // 50% guideline
@@ -2327,8 +2656,7 @@ PanelWindow {
                             height: 30
                             radius: 6
                             color: Theme.alpha(Theme.surface, 0.65)
-                            border.width: 1
-                            border.color: Theme.alpha(Theme.foreground, 0.06)
+                            border.width: 0
 
                             Column {
                                 anchors.fill: parent
@@ -2373,7 +2701,7 @@ PanelWindow {
                 implicitHeight: gpuLayout.implicitHeight + 12
                 radius: 8
                 color: Theme.alpha(Theme.surface, 0.60)
-                border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                border.width: 0
                 visible: bar.gpuStats !== null
 
                 ColumnLayout {
@@ -2411,7 +2739,8 @@ PanelWindow {
                         color: Theme.alpha(Theme.surface, 0.90)
 
                         Rectangle {
-                            width: parent.width * Math.min(1.0, Math.max(0.04, (bar.gpuStats ? (bar.gpuStats.vram_percent || bar.gpuStats.load) : 0) / 100))
+                            readonly property real gpuPct: bar.gpuStats ? ((bar.gpuStats.vram_percent !== undefined && bar.gpuStats.vram_percent !== null) ? bar.gpuStats.vram_percent : (bar.gpuStats.load || 0)) : 0
+                            width: gpuPct <= 0 ? 0 : parent.width * Math.min(1.0, Math.max(0.04, gpuPct / 100))
                             height: parent.height; radius: 2.5
                             color: Theme.accent
                         }
@@ -2425,7 +2754,7 @@ PanelWindow {
                 height: 42
                 radius: 8
                 color: Theme.alpha(Theme.surface, 0.60)
-                border.width: 1; border.color: Theme.alpha(Theme.foreground, 0.08)
+                border.width: 0
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -2654,11 +2983,10 @@ PanelWindow {
                                 width: 22; height: 22; radius: 5
                                 color: streamCol.modelData.muted ? Theme.alpha(Theme.error, 0.20) : Theme.alpha(Theme.accent, 0.15)
 
-                                Text {
+                                SvgIcon {
                                     anchors.centerIn: parent
-                                    text: streamCol.modelData.muted ? "󰝟" : "󰕾"
-                                    font.family: "JetBrainsMono Nerd Font, monospace"
-                                    font.pixelSize: 11
+                                    name: streamCol.modelData.muted ? "volumeMute" : "volume"
+                                    size: 12
                                     color: streamCol.modelData.muted ? Theme.error : Theme.accent
                                 }
 
@@ -2705,11 +3033,13 @@ PanelWindow {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 hoverEnabled: true
-                                onClicked: mouse => {
-                                    var pct = Math.round((mouse.x / width) * 100)
+                                function applyPos(mx) {
+                                    var pct = Math.max(0, Math.min(100, Math.round((mx / Math.max(1, width)) * 100)))
                                     Quickshell.execDetached(["python3", bar.homeDir + "/.hyprconf/hypr/scripts/py/audio-streams.py", "--set-vol", streamCol.modelData.id.toString(), pct.toString()])
                                     streamRefreshTimer.restart()
                                 }
+                                onClicked: mouse => applyPos(mouse.x)
+                                onPositionChanged: mouse => { if (pressed) applyPos(mouse.x) }
                                 onWheel: wheel => {
                                     var delta = wheel.angleDelta.y > 0 ? 5 : -5
                                     var newPct = Math.max(0, Math.min(150, Math.round(streamCol.modelData.volume * 100) + delta))
@@ -2728,8 +3058,8 @@ PanelWindow {
                 height: 28
                 radius: 6
                 color: devSwitchMouse.containsMouse ? Theme.alpha(Theme.surface, 0.95) : Theme.alpha(Theme.surface, 0.45)
-                border.width: 1
-                border.color: bar.showDeviceSwitcher ? Theme.accent : Theme.alpha(Theme.foreground, 0.12)
+                border.width: bar.showDeviceSwitcher ? 1 : 0
+                border.color: Theme.accent
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -2745,10 +3075,12 @@ PanelWindow {
                         color: bar.showDeviceSwitcher ? Theme.accent : Theme.muted
                     }
                     Item { Layout.fillWidth: true }
-                    Text {
-                        text: bar.showDeviceSwitcher ? "▲" : "▼"
-                        font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 9
+                    SvgIcon {
+                        name: "chevronDown"
+                        size: 12
                         color: bar.showDeviceSwitcher ? Theme.accent : Theme.muted
+                        rotation: bar.showDeviceSwitcher ? 180 : 0
+                        Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     }
                 }
 
@@ -2762,6 +3094,13 @@ PanelWindow {
                         if (bar.showDeviceSwitcher) audioDevicesProc.running = true
                     }
                 }
+            }
+
+            Timer {
+                id: audioDeviceRefreshTimer
+                interval: 150
+                repeat: false
+                onTriggered: audioDevicesProc.running = true
             }
 
             // Expanded Audio Device List (Output Sinks & Input Sources)
@@ -2815,7 +3154,7 @@ PanelWindow {
                             hoverEnabled: true
                             onClicked: {
                                 Quickshell.execDetached(["wpctl", "set-default", sinkItem.modelData.id.toString()])
-                                audioDevicesProc.running = true
+                                audioDeviceRefreshTimer.restart()
                             }
                         }
                     }
@@ -2867,7 +3206,7 @@ PanelWindow {
                             hoverEnabled: true
                             onClicked: {
                                 Quickshell.execDetached(["wpctl", "set-default", srcItem.modelData.id.toString()])
-                                audioDevicesProc.running = true
+                                audioDeviceRefreshTimer.restart()
                             }
                         }
                     }
@@ -2910,34 +3249,34 @@ PanelWindow {
     BarPopup {
         id: netPop
         trigger: bar.netTrigger
-        popupWidth: 320
+        popupWidth: 376
         surface: bar.surface
         align: "center"
         hoverOpen: true
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            Layout.maximumWidth: 340
+            spacing: 10
 
-            // Header Row: Network Icon, Title, and Overall Throughput Badge
+            // Header Row: Network Icon, Title, Overall Throughput Badge, and Wi-Fi Button
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 6
 
                 SvgIcon { name: "wifi"; size: 14; color: Theme.accent }
                 Text {
-                    text: "NETWORK ACTIVITY"
+                    text: "NET ACTIVITY"
                     font.family: "Outfit"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.5; color: Theme.muted
                 }
                 Item { Layout.fillWidth: true }
 
                 Rectangle {
-                    height: 20
-                    implicitWidth: netSumRow.implicitWidth + 10
-                    radius: 4
+                    Layout.preferredHeight: 22
+                    implicitWidth: netSumRow.implicitWidth + 12
+                    radius: 6
                     color: Theme.alpha(Theme.surface, 0.75)
-                    border.width: 1
-                    border.color: Theme.alpha(Theme.foreground, 0.12)
+                    border.width: 0
 
                     RowLayout {
                         id: netSumRow
@@ -2946,6 +3285,29 @@ PanelWindow {
 
                         Text { text: "↓ " + bar.netDownStr; font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 9; font.bold: true; color: "#06b6d4" }
                         Text { text: "↑ " + bar.netUpStr; font.family: "JetBrainsMono Nerd Font, monospace"; font.pixelSize: 9; font.bold: true; color: "#f59e0b" }
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredHeight: 22
+                    implicitWidth: wifiMgrRow.implicitWidth + 12
+                    radius: 6
+                    color: wifiMgrMouse.containsMouse ? Theme.alpha(Theme.accent, 0.24) : Theme.alpha(Theme.accent, 0.14)
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.accent, 0.35)
+                    RowLayout {
+                        id: wifiMgrRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        SvgIcon { name: "wifi"; size: 11; color: Theme.accent }
+                        Text { text: "Wi-Fi"; font.family: "Outfit"; font.pixelSize: 10; font.bold: true; color: Theme.accent }
+                    }
+                    MouseArea {
+                        id: wifiMgrMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.toggleWifi()
                     }
                 }
             }
@@ -3031,6 +3393,321 @@ PanelWindow {
                         id: procMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                    }
+                }
+            }
+        }
+    }
+
+    // 12. MEDIA DOWNLOADER POPUP
+    BarPopup {
+        id: mediaPop
+        trigger: bar.mediaTrigger
+        popupWidth: 340
+        surface: bar.surface
+        align: "right"
+        hoverOpen: false
+
+        property bool _mediaScriptExists: false
+        property bool _mediaEntryOk: false
+        readonly property bool mediaPluginInstalled: _mediaScriptExists && _mediaEntryOk
+
+        FileView {
+            id: barMediaScriptWatcher
+            path: bar.homeDir + "/.local/share/hyprconf/plugins/media-downloader/bin/downloader.py"
+            watchChanges: true
+            onLoaded: mediaPop._mediaScriptExists = true
+            onLoadFailed: mediaPop._mediaScriptExists = false
+            onFileChanged: reload()
+        }
+
+        FileView {
+            id: barMediaInstalledWatcher
+            path: bar.homeDir + "/.local/share/hyprconf/plugins/installed.json"
+            watchChanges: true
+            onLoaded: {
+                try {
+                    var parsed = JSON.parse(text().trim() || "{}")
+                    var entry = parsed["media-downloader"]
+                    mediaPop._mediaEntryOk = Boolean(entry && entry.enabled !== false)
+                } catch (e) {
+                    mediaPop._mediaEntryOk = false
+                }
+            }
+            onLoadFailed: mediaPop._mediaEntryOk = false
+            onFileChanged: reload()
+        }
+
+        onShownChanged: {
+            if (shown) {
+                barMediaScriptWatcher.reload()
+                barMediaInstalledWatcher.reload()
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                SvgIcon { name: "download"; size: 24; color: Theme.accent }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    MonoText { text: "Media Downloader"; font.bold: true; font.pixelSize: 13 }
+                    MonoText {
+                        text: mediaPop.mediaPluginInstalled ? "1,800+ sites supported" : "Plugin not installed"
+                        font.pixelSize: 10
+                        color: mediaPop.mediaPluginInstalled ? Theme.muted : Theme.error
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: !mediaPop.mediaPluginInstalled
+                implicitHeight: missingMsgText.implicitHeight + 16
+                radius: 10
+                color: Theme.alpha(Theme.error, 0.12)
+                border.width: 1
+                border.color: Theme.alpha(Theme.error, 0.35)
+
+                Text {
+                    id: missingMsgText
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    text: "Media Downloader plugin is not installed. Install it from the Settings app."
+                    color: Theme.foreground
+                    font.family: "Outfit"
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            ActionButton {
+                Layout.fillWidth: true
+                visible: !mediaPop.mediaPluginInstalled
+                vertical: false
+                icon: "settings"
+                label: "Open Settings (Plugins)"
+                active: true
+                onClicked: {
+                    mediaPop.close()
+                    Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/qs-settings.sh", "--plugins"])
+                }
+            }
+
+            ActionButton {
+                Layout.fillWidth: true
+                visible: mediaPop.mediaPluginInstalled
+                vertical: false
+                icon: "download"
+                label: "Open Media Downloader Studio"
+                active: true
+                onClicked: {
+                    mediaPop.close()
+                    Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/qs-island.sh", "--media"])
+                }
+            }
+
+            ActionButton {
+                Layout.fillWidth: true
+                visible: mediaPop.mediaPluginInstalled
+                vertical: false
+                icon: "folder"
+                label: "Open Downloads Folder"
+                active: false
+                onClicked: {
+                    mediaPop.close()
+                    Quickshell.execDetached(["xdg-open", bar.homeDir + "/Downloads"])
+                }
+            }
+        }
+    }
+
+    // 13. BLUETOOTH MANAGER POPUP (Shared Native BluetoothDialog — Lazy Loaded)
+    BarPopup {
+        id: bluetoothPop
+        trigger: bar.bluetoothTrigger || bar.trayTrigger || bar.togglesTrigger
+        popupWidth: 420
+        padding: 0
+        surface: bar.surface
+        align: "right"
+        hoverOpen: false
+
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 450
+
+            Loader {
+                anchors.fill: parent
+                active: bluetoothPop.shown
+                sourceComponent: Component {
+                    IslandMod.BluetoothDialog {
+                        anchors.fill: parent
+                        isOpen: bluetoothPop.shown
+                        onClosed: bluetoothPop.close()
+                    }
+                }
+                onLoaded: {
+                    if (item && bluetoothPop.shown) item.open()
+                }
+            }
+        }
+    }
+
+    // 14. WI-FI NETWORK MANAGER POPUP (Shared Native WifiNetworkDialog — Lazy Loaded)
+    BarPopup {
+        id: wifiPop
+        trigger: bar.netTrigger || bar.trayTrigger || bar.togglesTrigger
+        popupWidth: 430
+        padding: 0
+        surface: bar.surface
+        align: "right"
+        hoverOpen: false
+
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 455
+
+            Loader {
+                anchors.fill: parent
+                active: wifiPop.shown
+                sourceComponent: Component {
+                    IslandMod.WifiNetworkDialog {
+                        anchors.fill: parent
+                        isOpen: wifiPop.shown
+                        onClosed: wifiPop.close()
+                    }
+                }
+                onLoaded: {
+                    if (item && wifiPop.shown) item.open()
+                }
+            }
+        }
+    }
+
+    // 15. SCREEN RECORDER & CAPTURE STUDIO POPUP
+    BarPopup {
+        id: recorderPop
+        trigger: bar.recorderTrigger || bar.trayTrigger || bar.togglesTrigger
+        popupWidth: 320
+        surface: bar.surface
+        align: "right"
+        hoverOpen: false
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                SvgIcon { name: "video"; size: 15; color: bar.recorderActive ? "#ef4444" : Theme.accent }
+                MonoText {
+                    text: bar.recorderActive ? "RECORDING ACTIVE" : "SCREEN RECORDER"
+                    font.bold: true
+                    font.pixelSize: 11
+                    color: bar.recorderActive ? "#ef4444" : Theme.muted
+                }
+                Item { Layout.fillWidth: true }
+                Rectangle {
+                    height: 18
+                    implicitWidth: recBkLbl.implicitWidth + 10
+                    radius: 5
+                    color: Theme.alpha(Theme.surface, 0.75)
+                    Text {
+                        id: recBkLbl
+                        anchors.centerIn: parent
+                        text: bar.recorderBackend === "none" ? "NO BACKEND" : bar.recorderBackend
+                        font.family: "JetBrainsMono Nerd Font, monospace"
+                        font.pixelSize: 9
+                        color: bar.recorderBackend === "none" ? "#f59e0b" : Theme.accent
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: bar.recorderBackend === "none"
+                radius: 8
+                implicitHeight: recWarnTxt.implicitHeight + 12
+                color: Theme.alpha("#f59e0b", 0.12)
+                border.width: 1
+                border.color: Theme.alpha("#f59e0b", 0.35)
+                Text {
+                    id: recWarnTxt
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    wrapMode: Text.WordWrap
+                    text: "Install wf-recorder or gpu-screen-recorder to capture video."
+                    font.family: "Outfit"; font.pixelSize: 10; color: "#f59e0b"
+                }
+            }
+
+            ActionButton {
+                Layout.fillWidth: true
+                vertical: false
+                icon: bar.recorderAudio ? "volume" : "volumeMute"
+                label: bar.recorderAudio ? "System Audio: Enabled" : "System Audio: Muted"
+                active: bar.recorderAudio
+                onClicked: bar.recorderAudio = !bar.recorderAudio
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                ActionButton {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    vertical: false
+                    icon: "desktop"
+                    label: "Full Screen"
+                    active: true
+                    onClicked: {
+                        recorderPop.close()
+                        var flag = bar.recorderAudio ? "--audio" : "--no-audio"
+                        Quickshell.execDetached(["bash", bar.homeDir + "/.hyprconf/hypr/scripts/sh/screenrecord.sh", "--start", "--screen", flag])
+                    }
+                }
+                ActionButton {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    vertical: false
+                    icon: "camera"
+                    label: "Region"
+                    active: false
+                    onClicked: {
+                        recorderPop.close()
+                        var flag = bar.recorderAudio ? "--audio" : "--no-audio"
+                        Quickshell.execDetached(["bash", bar.homeDir + "/.hyprconf/hypr/scripts/sh/screenrecord.sh", "--start", "--area", flag])
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                ActionButton {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    vertical: false
+                    icon: "camera"
+                    label: "Screenshot"
+                    active: false
+                    onClicked: {
+                        recorderPop.close()
+                        Quickshell.execDetached([bar.homeDir + "/.hyprconf/hypr/scripts/sh/qs-screenshot.sh"])
+                    }
+                }
+                ActionButton {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    vertical: false
+                    icon: "folder"
+                    label: "Recordings"
+                    active: false
+                    onClicked: {
+                        recorderPop.close()
+                        Quickshell.execDetached(["xdg-open", bar.homeDir + "/Videos/Recordings"])
                     }
                 }
             }

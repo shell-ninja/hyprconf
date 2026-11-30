@@ -12,8 +12,9 @@ Pill {
     readonly property var settings: (typeof bar !== "undefined" && bar && bar.widgetSettings && bar.widgetSettings.pkg_update) ? bar.widgetSettings.pkg_update : ({})
     readonly property int count: (typeof bar !== "undefined" && bar) ? bar.pkgCount : 0
     readonly property bool hideEmpty: (settings.hide_when_zero !== undefined) ? !!settings.hide_when_zero : ((typeof bar !== "undefined" && bar) ? bar.hidePkgWhenEmpty : false)
+    readonly property bool widgetActive: !(hideEmpty && count === 0)
 
-    visible: !(hideEmpty && count === 0)
+    visible: widgetActive
 
     SvgIcon {
         name: "package"

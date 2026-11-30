@@ -98,7 +98,7 @@ PanelWindow {
         width: 660
         height: 410
         radius: 18
-        color: Theme.alpha(Theme.surface, 0.94)
+        color: Theme.glassBase
         border.width: 1.5
         border.color: Theme.alpha(Theme.accent, 0.35)
         scale: root.animScale
@@ -116,6 +116,7 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 12
             active: true
+            isClosing: root.isExiting
             onCloseRequested: root.closeWindow()
             onStartTimerScreenshot: function(seconds, targetMode, useSatty, playSound) {
                 root.closeWindow()
