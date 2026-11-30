@@ -883,17 +883,35 @@ if [[ -f "$island_dir/qmldir" ]]; then
     grep -q "WallpaperFx" "$island_dir/qmldir" || echo "WallpaperFx 1.0 WallpaperFx.qml" >> "$island_dir/qmldir"
 fi
 
-# Ensure Qt6 RHI shader binaries for wallpaper transitions exist and are compiled
-shaders_dir="$HOME/.hyprconf/quickshell/island/shaders"
-if [[ -d "$shaders_dir" ]]; then
-    qsb_bin="$(command -v qsb 2>/dev/null || echo "/usr/lib/qt6/bin/qsb")"
-    if [[ -x "$qsb_bin" ]]; then
-        for s in wallfx.frag wallfx.vert; do
-            if [[ -f "$shaders_dir/$s" && ( ! -f "$shaders_dir/${s}.qsb" || "$shaders_dir/$s" -nt "$shaders_dir/${s}.qsb" ) ]]; then
-                "$qsb_bin" --qt6 -o "$shaders_dir/${s}.qsb" "$shaders_dir/$s" >> "$log" 2>&1 || true
+# Ensure Qt6 RHI shader binaries match host Qt6 version (Arch, Fedora, Debian/Ubuntu)
+qsb_bin=""
+for cand in \
+    "$(command -v qsb 2>/dev/null || true)" \
+    "$(command -v qsb-qt6 2>/dev/null || true)" \
+    "/usr/lib/qt6/bin/qsb" \
+    "/usr/lib64/qt6/bin/qsb" \
+    "/usr/lib/x86_64-linux-gnu/qt6/bin/qsb" \
+    "/usr/lib/aarch64-linux-gnu/qt6/bin/qsb" \
+    /usr/lib/*/qt6/bin/qsb; do
+    if [[ -n "$cand" && -x "$cand" ]]; then
+        qsb_bin="$cand"
+        break
+    fi
+done
+if [[ -n "$qsb_bin" ]]; then
+    for shaders_dir in "$HOME/.hyprconf/quickshell/island/shaders" "$HOME/.hyprconf/quickshell/effects"; do
+        [[ -d "$shaders_dir" ]] || continue
+        for s in wallfx.frag wallfx.vert spotlight.frag spotlight.vert; do
+            if [[ -f "$shaders_dir/$s" ]]; then
+                tmp_qsb="$shaders_dir/${s}.qsb.tmp"
+                if "$qsb_bin" --qt6 -o "$tmp_qsb" "$shaders_dir/$s" >> "$log" 2>&1 && [[ -s "$tmp_qsb" ]]; then
+                    mv -f "$tmp_qsb" "$shaders_dir/${s}.qsb"
+                else
+                    rm -f "$tmp_qsb"
+                fi
             fi
         done
-    fi
+    done
 fi
 
 local_hyprconf=""
@@ -1070,19 +1088,36 @@ if command -v python3 &>/dev/null; then
     need_venv=false
     if [[ ! -x "$venv_dir/bin/python3" ]]; then
         need_venv=true
-    else
-        if ! "$venv_dir/bin/python3" -c "import PIL, cv2, numpy, onnxruntime" &>/dev/null; then
-            need_venv=true
-        fi
+    elif ! "$venv_dir/bin/python3" -c "import PIL, cv2, numpy" &>/dev/null; then
+        need_venv=true
+    elif [[ ! -f "$venv_dir/.ort_checked" ]] && ! "$venv_dir/bin/python3" -c "import onnxruntime" &>/dev/null; then
+        need_venv=true
     fi
 
     if [[ "$need_venv" == "true" ]]; then
         step_start "Setting up Python environment for wallpaper transitions"
         mkdir -p "$(dirname "$venv_dir")"
-        python3 -m venv --system-site-packages "$venv_dir" >> "$log" 2>&1 || python3 -m venv "$venv_dir" >> "$log" 2>&1 || true
+        if ! python3 -m venv --system-site-packages "$venv_dir" >> "$log" 2>&1; then
+            python3 -m venv "$venv_dir" >> "$log" 2>&1 || true
+        fi
         if [[ -x "$venv_dir/bin/pip" ]]; then
-            "$venv_dir/bin/pip" install --quiet --upgrade pip >> "$log" 2>&1 || true
-            "$venv_dir/bin/pip" install --quiet pillow numpy opencv-python onnxruntime >> "$log" 2>&1 || true
+            "$venv_dir/bin/pip" install --disable-pip-version-check --quiet --upgrade pip >> "$log" 2>&1 || true
+            declare -A _py_mods=(
+                [pillow]="PIL"
+                [numpy]="numpy"
+                [opencv-python-headless]="cv2"
+                [onnxruntime]="onnxruntime"
+            )
+            for _pkg in pillow numpy opencv-python-headless onnxruntime; do
+                _mod="${_py_mods[$_pkg]}"
+                if ! "$venv_dir/bin/python3" -c "import $_mod" &>/dev/null; then
+                    "$venv_dir/bin/pip" install --disable-pip-version-check --quiet "$_pkg" >> "$log" 2>&1 || true
+                fi
+            done
+            touch "$venv_dir/.ort_checked" 2>/dev/null || true
+        elif [[ ! -x "$venv_dir/bin/python3" ]] || ! "$venv_dir/bin/python3" -c "import PIL, numpy" &>/dev/null; then
+            # Avoid leaving an unusable partial venv (e.g., Debian without python3-venv)
+            rm -rf "$venv_dir" 2>/dev/null || true
         fi
         step_done
     fi

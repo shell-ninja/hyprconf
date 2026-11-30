@@ -103,7 +103,8 @@ Scope {
     }
 
     function awwwImg(path, extra) {
-        return ["awww", "img", path].concat(root.onlyScreen ? ["--outputs", root.onlyScreen] : [], extra)
+        const args = ["img", path].concat(root.onlyScreen ? ["--outputs", root.onlyScreen] : [], extra)
+        return ["sh", "-c", "eng=$(command -v awww || command -v swww) || exit 1; exec \"$eng\" \"$@\"", "sh"].concat(args)
     }
 
     function swap() {

@@ -149,8 +149,9 @@ fi
 
 # Start daemon if not already running
 start_daemon() {
-    if ! pgrep -u "${UID:-$(id -u)}" -x "${ENGINE}-daemon" >/dev/null 2>&1; then
-        ${ENGINE}-daemon &>/dev/null &
+    local uid="${UID:-$(id -u)}"
+    if ! pgrep -u "$uid" -f '(awww|swww)-daemon' >/dev/null 2>&1; then
+        "${ENGINE}-daemon" &>/dev/null &
         disown
         sleep 0.5
     fi
@@ -262,9 +263,10 @@ PYEOF
     start_daemon
 
     # Check if native Quickshell shader transition (wallfx) is enabled (default: true)
+    uid="${UID:-$(id -u)}"
     old_wallpaper=""
-    if command -v awww >/dev/null 2>&1; then
-        old_wallpaper="$(awww query 2>/dev/null | sed -n 's/.*currently displaying: image: //p' | head -n1)"
+    if command -v "${ENGINE}" >/dev/null 2>&1; then
+        old_wallpaper="$("${ENGINE}" query 2>/dev/null | sed -n 's/.*currently displaying: image: //p' | head -n1 || true)"
     fi
     if [[ -z "$old_wallpaper" || ! -f "$old_wallpaper" ]]; then
         old_wallpaper="$(realpath -e "$cache_dir/current_wallpaper.png" 2>/dev/null || true)"
@@ -276,17 +278,19 @@ PYEOF
         [[ "$sketch_val" == "false" ]] && wallfx_enabled=0
     fi
 
+    real_old=$(realpath -e "$old_wallpaper" 2>/dev/null || echo "$old_wallpaper")
+    realp=$(realpath -e "$target_wallpaper" 2>/dev/null || echo "$target_wallpaper")
+
     wallfx_played=0
-    if [[ $wallfx_enabled -eq 1 && -n "$old_wallpaper" && -f "$old_wallpaper" && "$old_wallpaper" != "$target_wallpaper" ]]; then
+    if [[ $wallfx_enabled -eq 1 && -n "$old_wallpaper" && -f "$old_wallpaper" && "$real_old" != "$realp" ]]; then
         fx_kind=""
         fx_field=""
         fx_line=""
 
         # Ultra-fast bash cache check (<25ms, zero python overhead)
-        realp=$(realpath "$target_wallpaper" 2>/dev/null || true)
         if [[ -n "$realp" && -f "$realp" ]]; then
             st=$(stat -c "%s|%Y" "$realp" 2>/dev/null || true)
-            key=$(echo -n "${realp}|${st}" | sha1sum 2>/dev/null | cut -c1-16 || true)
+            key=$(printf '%s' "${realp}|${st}" | sha1sum 2>/dev/null | cut -c1-16 || true)
             base="$HOME/.cache/wallfx/perfil/$key"
             if [[ -f "${base}.json" ]]; then
                 if grep -q '"ok":\s*true' "${base}.json" 2>/dev/null && [[ -f "${base}-campo.png" && -f "${base}-linea.png" ]]; then
@@ -302,21 +306,22 @@ PYEOF
             fi
         fi
 
-        # Fallback to python3 wallfx.py if uncached
-        if [[ -z "$fx_kind" && -f "$py_dir/wallfx.py" ]]; then
+        # Fallback to python3 wallfx.py if uncached or spread pool missing
+        if [[ ( -z "$fx_kind" || ! -f "$fx_field" ) && -f "$py_dir/wallfx.py" ]]; then
             read -r fx_kind fx_field fx_line < <(python3 "$py_dir/wallfx.py" elige "$target_wallpaper" 2>/dev/null || true)
         fi
 
         if [[ -n "$fx_kind" && -n "$fx_field" && -f "$fx_field" ]]; then
             qs_target="island"
-            if pgrep -u "${UID:-$(id -u)}" -f "qs -c bar" >/dev/null 2>&1; then
+            if pgrep -u "$uid" -f '(^|/)(qs|quickshell)\s+(-c\s+bar|-p\s+.*quickshell/bar)' >/dev/null 2>&1; then
                 qs_target="bar"
             fi
             res=$(qs ipc -c "$qs_target" call wallfx play "$old_wallpaper" "$target_wallpaper" "$fx_kind" "$fx_field" "${fx_line:-$fx_field}" 2>/dev/null || true)
             if [[ "$res" == "ok" ]]; then
                 wallfx_played=1
-            elif [[ "$qs_target" == "island" ]]; then
-                res=$(qs ipc -c bar call wallfx play "$old_wallpaper" "$target_wallpaper" "$fx_kind" "$fx_field" "${fx_line:-$fx_field}" 2>/dev/null || true)
+            else
+                other_target=$([[ "$qs_target" == "island" ]] && echo "bar" || echo "island")
+                res=$(qs ipc -c "$other_target" call wallfx play "$old_wallpaper" "$target_wallpaper" "$fx_kind" "$fx_field" "${fx_line:-$fx_field}" 2>/dev/null || true)
                 [[ "$res" == "ok" ]] && wallfx_played=1
             fi
         fi
@@ -342,7 +347,7 @@ PYEOF
     fi
 
     # Trigger instant wallpaper reload in running Quickshell Island or Bar
-    if pgrep -u "${UID:-$(id -u)}" -f "qs -c island" >/dev/null 2>&1; then
+    if pgrep -u "$uid" -f '(^|/)(qs|quickshell)\s+(-c\s+island|-p\s+.*quickshell/island)' >/dev/null 2>&1; then
         qs ipc -c island call island reloadWallpaper >/dev/null 2>&1 || true
     fi
 fi

@@ -100,9 +100,15 @@ if len(sys.argv) >= 2:
             except Exception:
                 pass
 
-# Uncached heavy path: re-exec into dedicated venv if available
+# Uncached heavy path: re-exec into dedicated venv if available (single hop guard)
 VENV_PY = Path.home() / ".local" / "share" / "hyprconf" / "venv" / "bin" / "python3"
-if sys.executable != str(VENV_PY) and VENV_PY.exists():
+if (
+    os.environ.get("WALLFX_VENV_TRIED") != "1"
+    and sys.executable != str(VENV_PY)
+    and VENV_PY.exists()
+    and os.access(VENV_PY, os.X_OK)
+):
+    os.environ["WALLFX_VENV_TRIED"] = "1"
     try:
         os.execv(str(VENV_PY), [str(VENV_PY), os.path.abspath(__file__), *sys.argv[1:]])
     except Exception:
@@ -114,21 +120,37 @@ os.environ.setdefault("OPENCV_FFMPEG_LOGLEVEL", "-8")
 
 import heapq
 import importlib
+import math
+import struct
+import zlib
 
+HAS_PIL = False
+HAS_NP = False
 HAS_CV2 = False
-cv2 = None
+Image = None
 np = None
+cv2 = None
+
 try:
-    cv2 = importlib.import_module("cv2")
-    np = importlib.import_module("numpy")
-    from PIL import Image
-    HAS_CV2 = True
+    from PIL import Image as _PILImage
+    Image = _PILImage
+    HAS_PIL = True
 except Exception:
-    HAS_CV2 = False
+    pass
+
+try:
+    np = importlib.import_module("numpy")
+    HAS_NP = True
+except Exception:
+    np = None
+
+if HAS_NP:
     try:
-        from PIL import Image
+        cv2 = importlib.import_module("cv2")
+        HAS_CV2 = True
     except Exception:
-        sys.exit(1)
+        cv2 = None
+        HAS_CV2 = False
 
 MODEL_PATH = os.path.join(HOME, ".hyprconf", "hypr", "scripts", "models", "face_detection_yunet.onnx")
 
@@ -225,16 +247,146 @@ def contagion_map(seed):
     return _ranked(_arrival(cost, seeds, w, h), (h, w))
 
 
+def _save_png_rgb_bytes(dest, rgb_bytes, w, h):
+    """Save raw 8-bit RGB bytes atomically via Pillow or pure-stdlib zlib PNG."""
+    tmp = f"{dest}.{os.getpid()}.tmp.png"
+    if HAS_PIL:
+        Image.frombytes("RGB", (w, h), bytes(rgb_bytes)).save(tmp)
+    else:
+        stride = w * 3
+        raw = bytearray((stride + 1) * h)
+        for y in range(h):
+            off_in = y * stride
+            off_out = y * (stride + 1)
+            raw[off_out] = 0
+            raw[off_out + 1:off_out + 1 + stride] = rgb_bytes[off_in:off_in + stride]
+
+        def _chunk(tag, data):
+            body = tag + data
+            return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+
+        ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+        idat = zlib.compress(bytes(raw), 1)
+        with open(tmp, "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\n")
+            f.write(_chunk(b"IHDR", ihdr))
+            f.write(_chunk(b"IDAT", idat))
+            f.write(_chunk(b"IEND", b""))
+    os.replace(tmp, dest)
+
+
 def _write_pair(path, liso, a):
-    h, w = a.shape
-    rgb = np.zeros((h, w, 3), np.uint8)
-    rgb[..., 0] = a >> 8
-    rgb[..., 1] = a & 255
-    smooth = _blur(a.astype(np.float64) / 65535.0, 2.5)
-    for dest, arr in ((path, rgb), (liso, _rgb16(smooth))):
-        tmp = f"{dest}.{os.getpid()}.tmp.png"
-        Image.fromarray(arr, "RGB").save(tmp)
-        os.replace(tmp, dest)
+    if HAS_NP:
+        h, w = a.shape
+        rgb = np.zeros((h, w, 3), np.uint8)
+        rgb[..., 0] = a >> 8
+        rgb[..., 1] = a & 255
+        smooth = _blur(a.astype(np.float64) / 65535.0, 2.5)
+        liso_arr = _rgb16(smooth)
+        _save_png_rgb_bytes(path, rgb.tobytes(), w, h)
+        _save_png_rgb_bytes(liso, liso_arr.tobytes(), w, h)
+        return
+    # Pure-Python fallback pair writer receives (w, h, rgb_bytes, liso_bytes)
+    w, h, rgb_bytes, liso_bytes = a
+    _save_png_rgb_bytes(path, rgb_bytes, w, h)
+    _save_png_rgb_bytes(liso, liso_bytes, w, h)
+
+
+def _contagion_map_py(seed):
+    """Pure-Python contagion map fallback when numpy is unavailable."""
+    w, h = GW * 2, GH * 2
+    rng = random.Random(seed)
+
+    def _vnoise(scale):
+        nx, ny = int(w / scale) + 3, int(h / scale) + 3
+        lat = [[rng.random() for _ in range(nx)] for _ in range(ny)]
+        out = [0.0] * (w * h)
+        inv = 1.0 / scale
+        for y in range(h):
+            ys = y * inv
+            iy = int(ys)
+            fy = ys - iy
+            fy = fy * fy * (3.0 - 2.0 * fy)
+            row0 = lat[iy]
+            row1 = lat[iy + 1]
+            off = y * w
+            for x in range(w):
+                xs = x * inv
+                ix = int(xs)
+                fx = xs - ix
+                fx = fx * fx * (3.0 - 2.0 * fx)
+                top = row0[ix] * (1.0 - fx) + row0[ix + 1] * fx
+                bot = row1[ix] * (1.0 - fx) + row1[ix + 1] * fx
+                out[off + x] = top * (1.0 - fy) + bot * fy
+        return out
+
+    n1 = _vnoise(rng.uniform(18.0, 65.0))
+    n2 = _vnoise(rng.uniform(7.0, 20.0))
+    n3 = _vnoise(rng.uniform(2.0, 6.0))
+    exp_k = rng.uniform(5.0, 9.0)
+    jit_k = rng.uniform(0.15, 0.65)
+    total = w * h
+    cost = [0.0] * total
+    for i in range(total):
+        nv = 0.52 * n1[i] + 0.30 * n2[i] + 0.18 * n3[i]
+        cost[i] = 0.12 + math.exp(exp_k * (nv - 0.5)) + jit_k * rng.random()
+
+    seeds = []
+    for _ in range(rng.randint(6, 12)):
+        sx = int(rng.uniform(0.06, 0.94) * w)
+        sy = int(rng.uniform(0.08, 0.92) * h)
+        seeds.append((sy * w + sx, rng.uniform(0.0, (total ** 0.5) * 0.12)))
+
+    arrival = _arrival(cost, seeds, w, h)
+    order = sorted(range(total), key=arrival.__getitem__)
+    norm = [0.0] * total
+    denom = float(max(total - 1, 1))
+    rgb_bytes = bytearray(total * 3)
+    for r_idx, pix_idx in enumerate(order):
+        v = r_idx / denom
+        norm[pix_idx] = v
+        q = int(v * 65535.0 + 0.5)
+        if q < 0:
+            q = 0
+        elif q > 65535:
+            q = 65535
+        o = pix_idx * 3
+        rgb_bytes[o] = (q >> 8) & 0xFF
+        rgb_bytes[o + 1] = q & 0xFF
+
+    # 2-pass separable box blur (radius 2) to approximate smooth field
+    buf = list(norm)
+    tmp = [0.0] * total
+    for _ in range(2):
+        for y in range(h):
+            off = y * w
+            for x in range(w):
+                acc = 0.0
+                for dx in (-2, -1, 0, 1, 2):
+                    xx = min(max(x + dx, 0), w - 1)
+                    acc += buf[off + xx]
+                tmp[off + x] = acc * 0.2
+        for y in range(h):
+            off = y * w
+            for x in range(w):
+                acc = 0.0
+                for dy in (-2, -1, 0, 1, 2):
+                    yy = min(max(y + dy, 0), h - 1)
+                    acc += tmp[yy * w + x]
+                buf[off + x] = acc * 0.2
+
+    liso_bytes = bytearray(total * 3)
+    for i, v in enumerate(buf):
+        q = int(v * 65535.0 + 0.5)
+        if q < 0:
+            q = 0
+        elif q > 65535:
+            q = 65535
+        o = i * 3
+        liso_bytes[o + 1] = (q >> 8) & 0xFF
+        liso_bytes[o + 2] = q & 0xFF
+
+    return w, h, rgb_bytes, liso_bytes
 
 
 def spread():
@@ -244,7 +396,9 @@ def spread():
     path = os.path.join(d, f"spread-{k}.png")
     liso = os.path.join(d, f"spread-{k}-liso.png")
     if not (os.path.exists(path) and os.path.exists(liso)):
-        _write_pair(path, liso, contagion_map(random.randrange(1 << 30)))
+        seed = random.randrange(1 << 30)
+        data = contagion_map(seed) if HAS_NP else _contagion_map_py(seed)
+        _write_pair(path, liso, data)
     return path, liso
 
 
@@ -253,8 +407,9 @@ def renew(path):
     time.sleep(3)
     k = os.path.basename(path).split("-")[1].split(".")[0]
     d = os.path.dirname(path)
-    _write_pair(os.path.join(d, f"spread-{k}.png"), os.path.join(d, f"spread-{k}-liso.png"),
-                contagion_map(random.randrange(1 << 30)))
+    seed = random.randrange(1 << 30)
+    data = contagion_map(seed) if HAS_NP else _contagion_map_py(seed)
+    _write_pair(os.path.join(d, f"spread-{k}.png"), os.path.join(d, f"spread-{k}-liso.png"), data)
 
 
 # ───────────────────────────── outline ─────────────────────────────
@@ -428,7 +583,7 @@ def _fill_holes(mask):
 
 
 def perfil(img, force=False):
-    if not HAS_CV2:
+    if not HAS_CV2 or not HAS_PIL:
         return None
     d = os.path.join(CACHE, "perfil")
     os.makedirs(d, exist_ok=True)
