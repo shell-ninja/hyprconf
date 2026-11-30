@@ -225,7 +225,7 @@ Item {
         command: [homeDir + "/.hyprconf/hypr/scripts/py/app-launcher-index.py"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)

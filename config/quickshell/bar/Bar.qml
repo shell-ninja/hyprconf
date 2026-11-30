@@ -1614,13 +1614,15 @@ PanelWindow {
 
         Process {
             id: launcherAppsLoader
-            command: ["python3", "-c", "import json, os; p=os.path.expanduser('~/.hyprconf/hypr/.cache/apps.json'); print(open(p, encoding='utf-8').read() if os.path.exists(p) else '[]')"]
+            command: [bar.homeDir + "/.hyprconf/hypr/scripts/py/app-launcher-index.py"]
             running: true
             stdout: StdioCollector {
                 onStreamFinished: {
                     try {
-                        launcherPop.allApps = JSON.parse(text.trim())
-                        launcherPop.filterApps()
+                        if (text && text.trim().length > 0) {
+                            launcherPop.allApps = JSON.parse(text.trim())
+                            launcherPop.filterApps()
+                        }
                     } catch(e) {}
                 }
             }
