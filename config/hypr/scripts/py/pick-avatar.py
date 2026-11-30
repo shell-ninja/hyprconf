@@ -16,7 +16,9 @@ HOME = Path(os.environ.get("HOME", str(Path.home())))
 CACHE_DIR = HOME / ".hyprconf" / "hypr" / ".cache"
 FACE_DEST = CACHE_DIR / ".face"
 BACKUP_FACE = CACHE_DIR / ".face.bkp"
-LOCKSCREEN_JSON = HOME / ".hyprconf" / "quickshell" / "lockscreen.json"
+_USER_LOCKSCREEN = HOME / ".local" / "share" / "hyprconf" / "lockscreen.json"
+_LEGACY_LOCKSCREEN = HOME / ".hyprconf" / "quickshell" / "lockscreen.json"
+LOCKSCREEN_JSON = _USER_LOCKSCREEN if _USER_LOCKSCREEN.exists() else _LEGACY_LOCKSCREEN
 
 def process_avatar(src_path: str, dst_path: Path):
     """Crop image to center square, convert to RGBA PNG, and save."""

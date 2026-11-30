@@ -4,17 +4,20 @@ Dynamic Weather Fetcher & Cache Manager for Hyprland / Quickshell
 Fetches live weather and astronomy data from Open-Meteo (with wttr.in fallback)
 using configured City and Country. Generates current conditions and 7-day forecast.
 """
-import sys
-import os
 import json
+import os
+import sys
+import tempfile
 import time
-import urllib.request
 import urllib.parse
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 HOME = Path(os.environ.get("HOME", str(Path.home())))
-CONFIG_FILE = HOME / ".hyprconf/quickshell/lockscreen.json"
+USER_LOCKSCREEN = HOME / ".local/share/hyprconf/lockscreen.json"
+LEGACY_LOCKSCREEN = HOME / ".hyprconf/quickshell/lockscreen.json"
+CONFIG_FILE = USER_LOCKSCREEN if USER_LOCKSCREEN.exists() else LEGACY_LOCKSCREEN
 CACHE_FILE = HOME / ".hyprconf/hypr/.cache/weather_cache.json"
 CACHE_TTL = 900  # 15 minutes
 
@@ -84,19 +87,24 @@ def load_location_config():
 
 
 def save_location_config(city: str, country: str):
-    """Save weather_city and weather_country into lockscreen.json."""
+    """Save weather_city and weather_country atomically into lockscreen.json."""
     try:
-        CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        target = Path(os.path.realpath(CONFIG_FILE))
+        target.parent.mkdir(parents=True, exist_ok=True)
         data = {}
-        if CONFIG_FILE.exists():
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+        if target.exists():
+            with open(target, "r", encoding="utf-8") as f:
                 data = json.load(f)
         if "modules" not in data:
             data["modules"] = {}
         data["modules"]["weather_city"] = city.strip()
         data["modules"]["weather_country"] = country.strip()
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+        fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".lockscreen_", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, target)
         return True
     except Exception as e:
         print(f"Error saving location config: {e}", file=sys.stderr)

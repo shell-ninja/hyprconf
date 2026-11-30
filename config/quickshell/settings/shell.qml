@@ -21,7 +21,8 @@ FloatingWindow {
         return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
     }
 
-    readonly property string configPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
+    readonly property string configPath: homeDir + "/.local/share/hyprconf/lockscreen.json"
+    readonly property string fallbackConfigPath: homeDir + "/.hyprconf/quickshell/lockscreen.json"
     property real avatarTimestamp: 1
     readonly property string avatarPath: "file://" + homeDir + "/.hyprconf/hypr/.cache/.face" + (avatarTimestamp > 1 ? ("?t=" + avatarTimestamp) : "")
     property real wallpaperTimestamp: Date.now()
@@ -183,14 +184,19 @@ FloatingWindow {
                 corner_session_badge: false
             },
             positions: {
-                clock: { x: 0.50, y: 0.20, preset: "top-center" },
-                quote: { x: 0.50, y: 0.33, preset: "top-center" },
-                avatar: { x: 0.50, y: 0.52, preset: "center" },
-                weather: { x: 0.80, y: 0.09, preset: "top-right" },
-                media_player: { x: 0.25, y: 0.88, preset: "bottom-left" },
-                system_stats: { x: 0.50, y: 0.88, preset: "bottom-center" },
-                power_controls: { x: 0.91, y: 0.07, preset: "top-right" },
-                status_pill: { x: 0.14, y: 0.92, preset: "bottom-left" }
+                clock: { x: 0.50, y: 0.18, scale: 1.0, preset: "top-center" },
+                quote: { x: 0.50, y: 0.20, scale: 1.0, preset: "top-center" },
+                user_avatar: { x: 0.50, y: 0.38, scale: 1.0, preset: "center" },
+                username: { x: 0.50, y: 0.49, scale: 1.0, preset: "center" },
+                session_lock: { x: 0.50, y: 0.53, scale: 1.0, preset: "center" },
+                input_field: { x: 0.50, y: 0.60, scale: 1.0, preset: "center" },
+                avatar: { x: 0.50, y: 0.52, scale: 1.0, preset: "center" },
+                audio_visualizer: { x: 0.50, y: 0.72, scale: 1.0, preset: "bottom-center" },
+                weather: { x: 0.50, y: 0.84, scale: 1.0, preset: "custom" },
+                media_player: { x: 0.25, y: 0.88, scale: 1.0, preset: "bottom-left" },
+                system_stats: { x: 0.50, y: 0.92, scale: 1.0, preset: "bottom-center" },
+                power_controls: { x: 0.91, y: 0.07, scale: 1.0, preset: "top-right" },
+                status_pill: { x: 0.14, y: 0.92, scale: 1.0, preset: "bottom-left" }
             },
             clock: {
                 enabled: true,
@@ -214,11 +220,16 @@ FloatingWindow {
                 show_status: true
             },
             modules: {
+                user_avatar: true,
+                username: true,
+                session_lock: true,
+                input_field: true,
+                audio_visualizer: true,
                 media_player: false,
                 media_always_show: false,
                 custom_quote: false,
                 quote_text: "Crafting the digital realm.",
-                system_stats: false,
+                system_stats: true,
                 weather_widget: true,
                 weather_city: "",
                 weather_country: "",
@@ -265,6 +276,8 @@ FloatingWindow {
     property int activeSection: (Quickshell.env("QS_SETTINGS_SECTION") === "fastfetch" ? 17 : (Quickshell.env("QS_SETTINGS_SECTION") === "plugins" ? 16 : (Quickshell.env("QS_SETTINGS_SECTION") === "updates" ? 15 : (Quickshell.env("QS_SETTINGS_SECTION") === "keybinds" ? 6 : (Quickshell.env("QS_SETTINGS_SECTION") === "display" ? 2 : (Quickshell.env("QS_SETTINGS_SECTION") === "bar" ? 14 : (Quickshell.env("QS_SETTINGS_SECTION") === "island" ? 10 : (Quickshell.env("QS_SETTINGS_SECTION") === "widgets" ? 11 : (Quickshell.env("QS_SETTINGS_SECTION") === "dock" ? 12 : (Quickshell.env("QS_SETTINGS_SECTION") === "weather" ? 7 : (Quickshell.env("QS_SETTINGS_SECTION") === "lockscreen" ? 9 : 0)))))))))))
     property int activeTab: 0 // Subtab in Lockscreen (0: Layout, 1: Clock, 2: Avatar, 3: Widgets, 4: Backdrop)
     property bool isDirty: false
+    property bool lockscreenLoaded: false
+    property bool lockscreenDirty: false
     property bool showSaveToast: false
     property string toastMessage: "Settings Saved"
     property var liveIdle: ({ lock_timeout: 0, dpms_timeout: 300, suspend_timeout: 1800, ignore_dbus_inhibit: false })
@@ -283,12 +296,12 @@ FloatingWindow {
     readonly property var keybindsSection: (typeof keybindsSectionLoader !== "undefined") ? keybindsSectionLoader.item : null
 
     onActiveRootNavChanged: {
-        if (window.activeRootNav === 4 && !loadProc.running) {
+        if (window.activeRootNav === 4 && !window.lockscreenDirty && !loadProc.running) {
             loadProc.running = true
         }
     }
     Component.onCompleted: {
-        if (window.activeRootNav === 4 && !loadProc.running) {
+        if (!loadProc.running) {
             loadProc.running = true
         }
     }
@@ -802,22 +815,26 @@ FloatingWindow {
     // ── Lockscreen Config Save/Load ──────────────────────────────────────────
     Process {
         id: loadProc
-        command: ["cat", window.configPath]
-        running: false
+        command: ["sh", "-c", "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || echo '{}'", "_", window.configPath, window.fallbackConfigPath]
+        running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     try {
                         var parsed = JSON.parse(text)
                         var base = window.getDefaultConfig()
                         window.mergeConfig(base, parsed)
                         window.config = base
+                        window.lockscreenLoaded = true
+                        window.lockscreenDirty = false
                         if (base.modules) {
                             if (base.modules.weather_city !== undefined) window.liveWeatherCity = base.modules.weather_city
                             if (base.modules.weather_country !== undefined) window.liveWeatherCountry = base.modules.weather_country
                         }
-                        window.isDirty = false
-                    } catch(e) {}
+                        window.isDirty = Object.keys(window.pendingHyprChanges).length > 0
+                    } catch(e) {
+                        console.log("[settings loadProc parse error]", e)
+                    }
                 }
             }
         }
@@ -826,9 +843,10 @@ FloatingWindow {
     Process {
         id: saveProc
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.indexOf("SUCCESS") !== -1) {
-                    window.isDirty = false
+                    window.lockscreenDirty = false
+                    window.isDirty = Object.keys(window.pendingHyprChanges).length > 0
                     window.toastMessage = "Lockscreen Settings Saved!"
                     window.showSaveToast = true
                     toastTimer.restart()
@@ -836,15 +854,16 @@ FloatingWindow {
             }
         }
         stderr: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 if (text && text.trim().length > 0) {
                     console.log("[settings saveProc error]", text)
                 }
             }
         }
         onRunningChanged: {
-            if (!running && window.isDirty) {
-                window.isDirty = false
+            if (!running && window.lockscreenDirty) {
+                window.lockscreenDirty = false
+                window.isDirty = Object.keys(window.pendingHyprChanges).length > 0
                 window.toastMessage = "Lockscreen Settings Saved!"
                 window.showSaveToast = true
                 toastTimer.restart()
@@ -866,14 +885,14 @@ FloatingWindow {
                             window.toastMessage = "Avatar Updated Successfully!"
                             window.showSaveToast = true
                             toastTimer.restart()
-                            window.markDirty()
+                            if (!window.lockscreenDirty && !loadProc.running) loadProc.running = true
                             backendGetProc.running = true
                         } else if (res.status === "reset") {
                             window.avatarTimestamp = Date.now()
                             window.toastMessage = "Avatar Restored to Default!"
                             window.showSaveToast = true
                             toastTimer.restart()
-                            window.markDirty()
+                            if (!window.lockscreenDirty && !loadProc.running) loadProc.running = true
                             backendGetProc.running = true
                         }
                     } catch(e) {}
@@ -911,7 +930,7 @@ FloatingWindow {
                 window.toastMessage = "Avatar Restored to Default!"
                 window.showSaveToast = true
                 toastTimer.restart()
-                window.markDirty()
+                if (!window.lockscreenDirty && !loadProc.running) loadProc.running = true
                 backendGetProc.running = true
             }
         }
@@ -935,6 +954,7 @@ FloatingWindow {
     }
 
     function markDirty() {
+        window.lockscreenDirty = true
         window.isDirty = true
         var cloned = JSON.parse(JSON.stringify(window.config))
         window.config = cloned
@@ -967,6 +987,7 @@ FloatingWindow {
         }
 
         window.pendingHyprChanges = ({})
+        window.lockscreenDirty = false
         window.isDirty = false
         backendGetProc.running = true
         loadProc.running = true
@@ -1003,13 +1024,29 @@ FloatingWindow {
             backendApplyProc.running = true
         }
 
-        var pySave = "import sys, json, os\n" +
+        // Only persist lockscreen.json when Lockscreen Studio is active or explicitly edited
+        // and the file has finished loading; never overwrite lockscreen.json from other tabs.
+        if (!window.lockscreenLoaded || (window.activeRootNav !== 4 && !window.lockscreenDirty)) {
+            return
+        }
+
+        var pySave = "import sys, json, os, tempfile\n" +
                      "try:\n" +
                      "    data = json.loads(sys.argv[1])\n" +
+                     "    seen = set()\n" +
                      "    for path in [os.path.expanduser('~/.local/share/hyprconf/lockscreen.json'), os.path.expanduser('~/.hyprconf/quickshell/lockscreen.json')]:\n" +
                      "        real = os.path.realpath(path)\n" +
-                     "        os.makedirs(os.path.dirname(real), exist_ok=True)\n" +
-                     "        with open(real, 'w', encoding='utf-8') as f: json.dump(data, f, indent=4)\n" +
+                     "        if real in seen:\n" +
+                     "            continue\n" +
+                     "        seen.add(real)\n" +
+                     "        d = os.path.dirname(real)\n" +
+                     "        os.makedirs(d, exist_ok=True)\n" +
+                     "        fd, tmp = tempfile.mkstemp(dir=d, prefix='.lockscreen_', suffix='.tmp')\n" +
+                     "        with os.fdopen(fd, 'w', encoding='utf-8') as f:\n" +
+                     "            json.dump(data, f, indent=4)\n" +
+                     "            f.flush()\n" +
+                     "            os.fsync(f.fileno())\n" +
+                     "        os.replace(tmp, real)\n" +
                      "    print('SUCCESS')\n" +
                      "except Exception as e:\n" +
                      "    print('ERROR:', e, file=sys.stderr); sys.exit(1)\n"
@@ -1272,6 +1309,8 @@ FloatingWindow {
                 window.isDirty = islandSection.isDirty
             } else if (it.rootNav === 2 && typeof widgetsSection !== "undefined" && widgetsSection) {
                 window.isDirty = widgetsSection.isDirty
+            } else {
+                window.isDirty = window.lockscreenDirty || Object.keys(window.pendingHyprChanges).length > 0
             }
         }
     }

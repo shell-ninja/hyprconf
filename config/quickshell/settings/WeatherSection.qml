@@ -73,11 +73,11 @@ Item {
                         weatherRoot.weatherData = parsed
                         if (parsed.city !== undefined && parsed.city.length > 0) {
                             window.liveWeatherCity = parsed.city
-                            if (window.config.modules) window.config.modules.weather_city = parsed.city
+                            if (window.lockscreenLoaded && window.config && window.config.modules) window.config.modules.weather_city = parsed.city
                         }
                         if (parsed.country !== undefined && parsed.country.length > 0) {
                             window.liveWeatherCountry = parsed.country
-                            if (window.config.modules) window.config.modules.weather_country = parsed.country
+                            if (window.lockscreenLoaded && window.config && window.config.modules) window.config.modules.weather_country = parsed.country
                             if (countryInput.text.trim().length === 0) countryInput.text = parsed.country
                         }
                         if (weatherRoot.pendingSaveToast) {
