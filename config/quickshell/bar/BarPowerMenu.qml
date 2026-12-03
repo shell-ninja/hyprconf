@@ -23,26 +23,66 @@ Item {
     // Centered directly on screen
     anchors.centerIn: parent
 
-    // Smooth bloom scale & opacity animation from center
+    // Smooth bloom scale & opacity animation from center (Caelestia damped spring)
+    property real animScale: 0.86
+    property real animOpacity: 0.0
     transformOrigin: Item.Center
-    scale: root.isExpanded ? 1.0 : 0.92
-    opacity: root.isExpanded ? 1.0 : 0.0
+    scale: animScale
+    opacity: animOpacity
     visible: opacity > 0.005
 
-    Behavior on scale {
-        NumberAnimation {
-            duration: root.isExpanded ? 260 : 180
-            easing.type: root.isExpanded ? Easing.OutBack : Easing.InQuad
-            easing.overshoot: 1.15
+    states: [
+        State {
+            name: "open"
+            when: root.isExpanded
+            PropertyChanges {
+                target: root
+                animScale: 1.0
+                animOpacity: 1.0
+            }
         }
-    }
+    ]
 
-    Behavior on opacity {
-        NumberAnimation {
-            duration: root.isExpanded ? 220 : 160
-            easing.type: Easing.OutCubic
+    transitions: [
+        Transition {
+            to: "open"
+            ParallelAnimation {
+                SpringAnimation {
+                    target: root
+                    property: "animScale"
+                    spring: 5.4
+                    damping: 0.27
+                    epsilon: 0.003
+                }
+                NumberAnimation {
+                    target: root
+                    property: "animOpacity"
+                    duration: 180
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.34, 0.80, 0.34, 1.0, 1, 1 ]
+                }
+            }
+        },
+        Transition {
+            to: ""
+            ParallelAnimation {
+                NumberAnimation {
+                    target: root
+                    property: "animScale"
+                    duration: 165
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                }
+                NumberAnimation {
+                    target: root
+                    property: "animOpacity"
+                    duration: 145
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                }
+            }
         }
-    }
+    ]
 
     readonly property string homeDir: bar ? bar.homeDir : (Quickshell.env("HOME") || "/home/" + (Quickshell.env("USER") || "user"))
     readonly property string userName: (Quickshell.env("USER") || "user") + "@" + (Quickshell.env("HOSTNAME") || "hyprconf")

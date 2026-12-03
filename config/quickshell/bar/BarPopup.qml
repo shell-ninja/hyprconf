@@ -19,7 +19,7 @@ Item {
     property int bottomRadius: 18
     property int fillet: 16
     property int padding: 18
-    property int duration: 320
+    property int duration: 400
     readonly property int topOverlap: 1   // hides the AA seam against the bar
 
     readonly property int minScreenX: (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.frameThickness + 4) : 8
@@ -45,16 +45,62 @@ Item {
 
     readonly property bool wantOpen: (trigger ? trigger.hovered : false) || hover.hovered
     readonly property real fullHeight: Math.min(contentHolder.implicitHeight + padding * 2 + topOverlap, maxContentHeight)
-    property real revealHeight: shown ? fullHeight : 0
+    property real openFraction: 0.0
+    property real contentOpacity: 0.0
+    readonly property real revealHeight: Math.max(0, fullHeight * openFraction)
 
-    // Bouncy spring animation when opening, snappy clean cubic when closing
-    Behavior on revealHeight {
-        NumberAnimation {
-            duration: popup.shown ? popup.duration : 180
-            easing.type: popup.shown ? Easing.OutBack : Easing.OutCubic
-            easing.overshoot: 1.30
+    states: [
+        State {
+            name: "open"
+            when: popup.shown
+            PropertyChanges {
+                target: popup
+                openFraction: 1.0
+                contentOpacity: 1.0
+            }
         }
-    }
+    ]
+
+    transitions: [
+        Transition {
+            to: "open"
+            ParallelAnimation {
+                SpringAnimation {
+                    target: popup
+                    property: "openFraction"
+                    spring: 5.2
+                    damping: 0.27
+                    epsilon: 0.003
+                }
+                NumberAnimation {
+                    target: popup
+                    property: "contentOpacity"
+                    duration: 180
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.34, 0.80, 0.34, 1.0, 1, 1 ]
+                }
+            }
+        },
+        Transition {
+            to: ""
+            ParallelAnimation {
+                NumberAnimation {
+                    target: popup
+                    property: "openFraction"
+                    duration: 165
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                }
+                NumberAnimation {
+                    target: popup
+                    property: "contentOpacity"
+                    duration: 135
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                }
+            }
+        }
+    ]
 
     function reposition() {
         if (!parent) return
@@ -144,6 +190,9 @@ Item {
         readonly property int br: popup.bottomRadius
         readonly property int w: popup.popupWidth
         readonly property int h: popup.height
+        readonly property real effFL: Math.min(fL, h * 0.48)
+        readonly property real effFR: Math.min(fR, h * 0.48)
+        readonly property real effBr: Math.min(br, h * 0.48)
 
         // 1. Fill Path (Monolithic Dropdown Fill)
         ShapePath {
@@ -156,48 +205,48 @@ Item {
 
             PathArc {
                 x: unifiedBg.fL
-                y: unifiedBg.fL
-                radiusX: Math.max(1, unifiedBg.fL)
-                radiusY: Math.max(1, unifiedBg.fL)
+                y: unifiedBg.effFL
+                radiusX: Math.max(1, unifiedBg.effFL)
+                radiusY: Math.max(1, unifiedBg.effFL)
                 direction: PathArc.Clockwise
             }
 
             PathLine {
                 x: unifiedBg.fL
-                y: Math.max(unifiedBg.fL, unifiedBg.h - unifiedBg.br)
+                y: Math.max(unifiedBg.effFL, unifiedBg.h - unifiedBg.effBr)
             }
 
             PathArc {
-                x: unifiedBg.fL + unifiedBg.br
+                x: unifiedBg.fL + unifiedBg.effBr
                 y: unifiedBg.h
-                radiusX: unifiedBg.br
-                radiusY: unifiedBg.br
+                radiusX: Math.max(1, unifiedBg.effBr)
+                radiusY: Math.max(1, unifiedBg.effBr)
                 direction: PathArc.Counterclockwise
             }
 
             PathLine {
-                x: unifiedBg.fL + unifiedBg.w - unifiedBg.br
+                x: unifiedBg.fL + unifiedBg.w - unifiedBg.effBr
                 y: unifiedBg.h
             }
 
             PathArc {
                 x: unifiedBg.fL + unifiedBg.w
-                y: Math.max(unifiedBg.fL, unifiedBg.h - unifiedBg.br)
-                radiusX: unifiedBg.br
-                radiusY: unifiedBg.br
+                y: Math.max(unifiedBg.effFL, unifiedBg.h - unifiedBg.effBr)
+                radiusX: Math.max(1, unifiedBg.effBr)
+                radiusY: Math.max(1, unifiedBg.effBr)
                 direction: PathArc.Counterclockwise
             }
 
             PathLine {
                 x: unifiedBg.fL + unifiedBg.w
-                y: unifiedBg.fR
+                y: unifiedBg.effFR
             }
 
             PathArc {
                 x: unifiedBg.fL + unifiedBg.w + unifiedBg.fR
                 y: 0
-                radiusX: Math.max(1, unifiedBg.fR)
-                radiusY: Math.max(1, unifiedBg.fR)
+                radiusX: Math.max(1, unifiedBg.effFR)
+                radiusY: Math.max(1, unifiedBg.effFR)
                 direction: PathArc.Clockwise
             }
 
@@ -298,22 +347,11 @@ Item {
             width: popup.popupWidth - popup.padding * 2
             spacing: 10
 
-            opacity: popup.shown ? 1 : 0
-            scale: popup.shown ? 1.0 : 0.94
+            opacity: popup.contentOpacity
+            scale: 0.88 + 0.12 * popup.openFraction
             transformOrigin: Item.Top
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: popup.shown ? 220 : 140
-                    easing.type: Easing.OutCubic
-                }
-            }
-            Behavior on scale {
-                NumberAnimation {
-                    duration: popup.shown ? popup.duration : 180
-                    easing.type: popup.shown ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: 1.30
-                }
+            transform: Translate {
+                y: -14 * (1.0 - popup.openFraction)
             }
         }
     }

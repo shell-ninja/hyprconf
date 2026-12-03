@@ -15,6 +15,22 @@ Pill {
     property var occupiedWorkspaces: []
     property var windowsByWs: ({})
     property int hoveredWsId: 0
+    property int _lastWsId: 0
+    onHoveredWsIdChanged: {
+        if (hoveredWsId > 0) {
+            _lastWsId = hoveredWsId
+            wsTooltipCloseTimer.stop()
+        }
+    }
+
+    Timer {
+        id: wsTooltipCloseTimer
+        interval: 90
+        repeat: false
+        onTriggered: {
+            if (!wsTooltip.hovered) rootPill.hoveredWsId = 0
+        }
+    }
 
     function getWsWindows(wid) {
         return (rootPill.windowsByWs && rootPill.windowsByWs[wid]) ? rootPill.windowsByWs[wid] : []
@@ -198,10 +214,13 @@ Pill {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: rootPill.hoveredWsId = slotItem.wsId
+                        onEntered: {
+                            wsTooltipCloseTimer.stop()
+                            rootPill.hoveredWsId = slotItem.wsId
+                        }
                         onExited: {
                             if (rootPill.hoveredWsId === slotItem.wsId) {
-                                rootPill.hoveredWsId = 0
+                                wsTooltipCloseTimer.restart()
                             }
                         }
                         onClicked: {
@@ -229,7 +248,13 @@ Pill {
                             scale: slotMouse.containsMouse ? 1.15 : 1.0
 
                             Behavior on opacity { NumberAnimation { duration: 160 } }
-                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: 280
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: [ 0.42, 1.67, 0.21, 0.90, 1, 1 ]
+                                }
+                            }
                             Behavior on color { ColorAnimation { duration: 160 } }
                         }
 
@@ -273,7 +298,10 @@ Pill {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onEntered: rootPill.hoveredWsId = slotItem.wsId
+                                    onEntered: {
+                                        wsTooltipCloseTimer.stop()
+                                        rootPill.hoveredWsId = slotItem.wsId
+                                    }
                                     onClicked: {
                                         if (appWin && appWin.address) {
                                             rootPill.focusWindow(appWin.address)
@@ -304,243 +332,118 @@ Pill {
             }
         }
 
-        // Rich Hover Tooltip displaying open windows on hovered workspace
-        Item {
+        // Rich Hover Tooltip displaying open windows on hovered workspace (Caelestia bouncy drop)
+        BarTooltip {
             id: wsTooltip
-            readonly property var winList: rootPill.getWsWindows(rootPill.hoveredWsId)
-            visible: rootPill.hoveredWsId > 0 && winList.length > 0
-            z: 999
+            readonly property int displayWsId: (rootPill.hoveredWsId > 0) ? rootPill.hoveredWsId : rootPill._lastWsId
+            readonly property var winList: rootPill.getWsWindows(displayWsId)
+            readonly property var activeWinList: rootPill.getWsWindows(rootPill.hoveredWsId)
 
-            readonly property bool isGlass: (typeof bar !== "undefined" && bar && (bar.hasScreenFrame || bar.capsuleStyle === "glass"))
-            readonly property int fL: isGlass ? 10 : 0
-            readonly property int fR: isGlass ? 10 : 0
-            readonly property int br: 10
-            readonly property int bodyWidth: Math.max(160, Math.min(280, tooltipCol.implicitWidth + 24))
-            readonly property int w: bodyWidth
-            readonly property int h: height
-            readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
-            readonly property color strokeColor: Theme.alpha(Theme.accent, 0.35)
+            anchorItem: wsCluster
+            targetItem: (displayWsId >= 1 && displayWsId <= rootPill.maxSlots && slotsRepeater.count >= displayWsId)
+                        ? slotsRepeater.itemAt(displayWsId - 1)
+                        : wsCluster
+            shown: rootPill.hoveredWsId > 0 && activeWinList.length > 0
+            paddingX: 8
+            paddingY: 8
+            bottomRadius: 10
 
-            x: {
-                var item = (rootPill.hoveredWsId >= 1 && rootPill.hoveredWsId <= rootPill.maxSlots && slotsRepeater.count >= rootPill.hoveredWsId)
-                    ? slotsRepeater.itemAt(rootPill.hoveredWsId - 1)
-                    : null
-                if (!item) return 0
-                var idealBodyX = item.x + item.width / 2 - bodyWidth / 2
-                try {
-                    var screenClusterX = wsCluster.mapToItem(null, 0, 0).x
-                    var minScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.frameThickness + 4) : 8
-                    var maxScreenX = (typeof bar !== "undefined" && bar && bar.hasScreenFrame) ? (bar.width - bar.frameThickness - 4) : (bar.width - 8)
-                    var clampedBodyX = Math.max(minScreenX - screenClusterX, Math.min(maxScreenX - bodyWidth - screenClusterX, idealBodyX))
-                    return clampedBodyX - fL
-                } catch(e) {
-                    return idealBodyX - fL
-                }
-            }
-            y: isGlass ? Math.round((bar.barH + wsCluster.height) / 2 - 1) : (parent.height + 6)
-            width: bodyWidth + fL + fR
-            height: tooltipCol.implicitHeight + 16
-
-            // Glass Attached Monolithic Shape
-            Shape {
-                anchors.fill: parent
-                antialiasing: true
-                preferredRendererType: Shape.CurveRenderer
-                visible: wsTooltip.isGlass
-
-                // 1. Fill Path (Closed across top)
-                ShapePath {
-                    fillColor: wsTooltip.surface
-                    strokeColor: "transparent"
-                    strokeWidth: 0
-
-                    startX: 0
-                    startY: 0
-
-                    PathArc {
-                        x: wsTooltip.fL
-                        y: wsTooltip.fL
-                        radiusX: Math.max(1, wsTooltip.fL)
-                        radiusY: Math.max(1, wsTooltip.fL)
-                        direction: PathArc.Clockwise
-                    }
-                    PathLine { x: wsTooltip.fL; y: Math.max(wsTooltip.fL, wsTooltip.h - wsTooltip.br) }
-                    PathArc {
-                        x: wsTooltip.fL + wsTooltip.br
-                        y: wsTooltip.h
-                        radiusX: wsTooltip.br
-                        radiusY: wsTooltip.br
-                        direction: PathArc.Counterclockwise
-                    }
-                    PathLine { x: wsTooltip.fL + wsTooltip.w - wsTooltip.br; y: wsTooltip.h }
-                    PathArc {
-                        x: wsTooltip.fL + wsTooltip.w
-                        y: Math.max(wsTooltip.fL, wsTooltip.h - wsTooltip.br)
-                        radiusX: wsTooltip.br
-                        radiusY: wsTooltip.br
-                        direction: PathArc.Counterclockwise
-                    }
-                    PathLine { x: wsTooltip.fL + wsTooltip.w; y: wsTooltip.fR }
-                    PathArc {
-                        x: wsTooltip.fL + wsTooltip.w + wsTooltip.fR
-                        y: 0
-                        radiusX: Math.max(1, wsTooltip.fR)
-                        radiusY: Math.max(1, wsTooltip.fR)
-                        direction: PathArc.Clockwise
-                    }
-                    PathLine { x: 0; y: 0 }
-                }
-
-                // 2. Stroke Path (Borderless — zero-seam glass attachment)
-                ShapePath {
-                    fillColor: "transparent"
-                    strokeColor: "transparent"
-                    strokeWidth: 0
-
-                    startX: 0
-                    startY: 0
-
-                    PathArc {
-                        x: wsTooltip.fL
-                        y: wsTooltip.fL
-                        radiusX: Math.max(1, wsTooltip.fL)
-                        radiusY: Math.max(1, wsTooltip.fL)
-                        direction: PathArc.Clockwise
-                    }
-                    PathLine { x: wsTooltip.fL; y: Math.max(wsTooltip.fL, wsTooltip.h - wsTooltip.br) }
-                    PathArc {
-                        x: wsTooltip.fL + wsTooltip.br
-                        y: wsTooltip.h
-                        radiusX: wsTooltip.br
-                        radiusY: wsTooltip.br
-                        direction: PathArc.Counterclockwise
-                    }
-                    PathLine { x: wsTooltip.fL + wsTooltip.w - wsTooltip.br; y: wsTooltip.h }
-                    PathArc {
-                        x: wsTooltip.fL + wsTooltip.w
-                        y: Math.max(wsTooltip.fL, wsTooltip.h - wsTooltip.br)
-                        radiusX: wsTooltip.br
-                        radiusY: wsTooltip.br
-                        direction: PathArc.Counterclockwise
-                    }
-                    PathLine { x: wsTooltip.fL + wsTooltip.w; y: wsTooltip.fR }
-                    PathArc {
-                        x: wsTooltip.fL + wsTooltip.w + wsTooltip.fR
-                        y: 0
-                        radiusX: Math.max(1, wsTooltip.fR)
-                        radiusY: Math.max(1, wsTooltip.fR)
-                        direction: PathArc.Clockwise
-                    }
+            onHoveredChanged: {
+                if (!hovered && rootPill.hoveredWsId > 0) {
+                    wsTooltipCloseTimer.restart()
                 }
             }
 
-            // Floating Card Background (Islands style)
-            Rectangle {
-                anchors.fill: parent
-                visible: !wsTooltip.isGlass
-                radius: wsTooltip.br
-                color: wsTooltip.surface
-                border.width: 0
-                border.color: "transparent"
-            }
-
-            ColumnLayout {
-                id: tooltipCol
-                x: wsTooltip.fL + 8
-                y: 8
-                width: wsTooltip.bodyWidth - 16
-                spacing: 4
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 5
-                    Rectangle { width: 5; height: 5; radius: 2.5; color: Theme.accent }
+            RowLayout {
+                id: wsHeaderRow
+                Layout.fillWidth: true
+                spacing: 5
+                Rectangle { width: 5; height: 5; radius: 2.5; color: Theme.accent }
+                Text {
+                    text: "WORKSPACE " + wsTooltip.displayWsId
+                    font.family: "Outfit"; font.bold: true; font.pixelSize: 9
+                    color: Theme.accent; font.letterSpacing: 0.6
+                }
+                Item { Layout.fillWidth: true }
+                Rectangle {
+                    implicitWidth: openBadgeTxt.implicitWidth + 10
+                    implicitHeight: 14
+                    radius: 7
+                    color: Theme.alpha(Theme.primary, 0.20)
+                    border.width: 0
+                    border.color: "transparent"
                     Text {
-                        text: "WORKSPACE " + rootPill.hoveredWsId
-                        font.family: "Outfit"; font.bold: true; font.pixelSize: 9
-                        color: Theme.accent; font.letterSpacing: 0.6
-                    }
-                    Item { Layout.fillWidth: true }
-                    Rectangle {
-                        implicitWidth: openBadgeTxt.implicitWidth + 10
-                        implicitHeight: 14
-                        radius: 7
-                        color: Theme.alpha(Theme.primary, 0.20)
-                        border.width: 0
-                        border.color: "transparent"
-                        Text {
-                            id: openBadgeTxt
-                            anchors.centerIn: parent
-                            text: wsTooltip.winList.length + " open"
-                            font.family: "Outfit"; font.bold: true; font.pixelSize: 8
-                            color: Theme.primary
-                        }
+                        id: openBadgeTxt
+                        anchors.centerIn: parent
+                        text: wsTooltip.winList.length + " open"
+                        font.family: "Outfit"; font.bold: true; font.pixelSize: 8
+                        color: Theme.primary
                     }
                 }
+            }
 
-                Repeater {
-                    model: wsTooltip.winList
-                    delegate: Rectangle {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        height: 22
-                        radius: 4
-                        color: tipMouse.containsMouse ? Theme.alpha(Theme.accent, 0.20) : "transparent"
+            Repeater {
+                model: wsTooltip.winList
+                delegate: Rectangle {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    height: 22
+                    radius: 4
+                    color: tipMouse.containsMouse ? Theme.alpha(Theme.accent, 0.20) : "transparent"
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 6; anchors.rightMargin: 6
-                            spacing: 6
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 6; anchors.rightMargin: 6
+                        spacing: 6
 
-                            Item {
-                                Layout.alignment: Qt.AlignVCenter
-                                implicitWidth: 16
-                                implicitHeight: 16
-                                readonly property string tipIcon: rootPill.getAppIconSource(modelData.class, modelData.title)
+                        Item {
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: 16
+                            implicitHeight: 16
+                            readonly property string tipIcon: rootPill.getAppIconSource(modelData.class, modelData.title)
 
-                                Image {
-                                    id: tipAppImg
-                                    anchors.centerIn: parent
-                                    width: 16
-                                    height: 16
-                                    source: parent.tipIcon
-                                    sourceSize: Qt.size(32, 32)
-                                    fillMode: Image.PreserveAspectFit
-                                    visible: parent.tipIcon.length > 0 && status === Image.Ready
-                                    asynchronous: true
-                                    smooth: true
-                                    mipmap: true
-                                }
-
-                                SvgIcon {
-                                    anchors.centerIn: parent
-                                    name: rootPill.getAppSvgIcon(modelData.class, modelData.title)
-                                    size: 13
-                                    color: Theme.accent
-                                    visible: tipAppImg.status !== Image.Ready
-                                }
+                            Image {
+                                id: tipAppImg
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                source: parent.tipIcon
+                                sourceSize: Qt.size(32, 32)
+                                fillMode: Image.PreserveAspectFit
+                                visible: parent.tipIcon.length > 0 && status === Image.Ready
+                                asynchronous: true
+                                smooth: true
+                                mipmap: true
                             }
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: modelData.title || modelData.class
-                                font.family: "Outfit"; font.pixelSize: 10
-                                color: Theme.foreground
-                                elide: Text.ElideRight
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                name: rootPill.getAppSvgIcon(modelData.class, modelData.title)
+                                size: 13
+                                color: Theme.accent
+                                visible: tipAppImg.status !== Image.Ready
                             }
                         }
 
-                        MouseArea {
-                            id: tipMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (modelData.address) {
-                                    rootPill.focusWindow(modelData.address)
-                                } else {
-                                    rootPill.switchWorkspace(rootPill.hoveredWsId)
-                                }
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.title || modelData.class
+                            font.family: "Outfit"; font.pixelSize: 10
+                            color: Theme.foreground
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    MouseArea {
+                        id: tipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (modelData.address) {
+                                rootPill.focusWindow(modelData.address)
+                            } else {
+                                rootPill.switchWorkspace(wsTooltip.displayWsId)
                             }
                         }
                     }

@@ -12,15 +12,30 @@ PopupWindow {
     property var itemData: null
     property string dockPosition: "bottom"
     property int windowCount: 0
+    property bool shown: false
+    readonly property int pad: 6
 
-    implicitWidth: Math.max(80, Math.max(tooltipHeaderRow.implicitWidth, peekCol.visible ? peekCol.implicitWidth : 0) + 24)
-    implicitHeight: Math.max(28, peekMainCol.implicitHeight + 14)
+    implicitWidth: Math.max(80, Math.max(tooltipHeaderRow.implicitWidth, peekCol.visible ? peekCol.implicitWidth : 0) + 24) + pad * 2
+    implicitHeight: Math.max(28, peekMainCol.implicitHeight + 14) + pad * 2
 
     readonly property var peekWindows: (itemData && itemData.windows) ? itemData.windows.slice(0, 3) : []
     readonly property int extraCount: (itemData && itemData.windows && itemData.windows.length > 3) ? (itemData.windows.length - 3) : 0
 
+    Timer {
+        id: hideCloseTimer
+        interval: 165
+        repeat: false
+        onTriggered: {
+            if (!tooltipRoot.shown) {
+                tooltipRoot.visible = false
+                tooltipRoot.itemData = null
+            }
+        }
+    }
+
     function show(item, visualItem, position, parentWin, winCount) {
         if (!item || !item.name || !visualItem || !parentWin) return
+        hideCloseTimer.stop()
         itemData = item
         dockPosition = position
         windowCount = winCount || 0
@@ -30,47 +45,121 @@ PopupWindow {
         if (dockPosition === "bottom") {
             anchor.edges = Edges.Top
             anchor.gravity = Edges.Top
-            anchor.margins.bottom = 12
+            anchor.margins.bottom = 6
             anchor.margins.top = 0
             anchor.margins.left = 0
             anchor.margins.right = 0
         } else if (dockPosition === "top") {
             anchor.edges = Edges.Bottom
             anchor.gravity = Edges.Bottom
-            anchor.margins.top = 12
+            anchor.margins.top = 6
             anchor.margins.bottom = 0
             anchor.margins.left = 0
             anchor.margins.right = 0
         } else if (dockPosition === "left") {
             anchor.edges = Edges.Right
             anchor.gravity = Edges.Right
-            anchor.margins.left = 12
+            anchor.margins.left = 6
             anchor.margins.right = 0
             anchor.margins.top = 0
             anchor.margins.bottom = 0
         } else if (dockPosition === "right") {
             anchor.edges = Edges.Left
             anchor.gravity = Edges.Left
-            anchor.margins.right = 12
+            anchor.margins.right = 6
             anchor.margins.left = 0
             anchor.margins.top = 0
             anchor.margins.bottom = 0
         }
         visible = true
+        Qt.callLater(function() {
+            if (tooltipRoot.visible) tooltipRoot.shown = true
+        })
     }
 
     function hide() {
-        visible = false
-        itemData = null
+        shown = false
+        hideCloseTimer.restart()
     }
 
     Rectangle {
+        id: tipCard
         anchors.fill: parent
+        anchors.margins: tooltipRoot.pad
         radius: 12
         clip: true
         color: Theme.glassElevated
         border.width: 0
         border.color: "transparent"
+
+        property real openFraction: 0.0
+        property real fadeOpacity: 0.0
+        opacity: fadeOpacity
+        scale: 0.82 + 0.18 * openFraction
+        transformOrigin: {
+            if (tooltipRoot.dockPosition === "top") return Item.Top
+            if (tooltipRoot.dockPosition === "left") return Item.Left
+            if (tooltipRoot.dockPosition === "right") return Item.Right
+            return Item.Bottom
+        }
+        transform: Translate {
+            readonly property real dist: 10 * (1.0 - tipCard.openFraction)
+            y: tooltipRoot.dockPosition === "bottom" ? dist : (tooltipRoot.dockPosition === "top" ? -dist : 0)
+            x: tooltipRoot.dockPosition === "left" ? -dist : (tooltipRoot.dockPosition === "right" ? dist : 0)
+        }
+
+        states: [
+            State {
+                name: "open"
+                when: tooltipRoot.shown
+                PropertyChanges {
+                    target: tipCard
+                    openFraction: 1.0
+                    fadeOpacity: 1.0
+                }
+            }
+        ]
+
+        transitions: [
+            Transition {
+                to: "open"
+                ParallelAnimation {
+                    SpringAnimation {
+                        target: tipCard
+                        property: "openFraction"
+                        spring: 6.2
+                        damping: 0.26
+                        epsilon: 0.003
+                    }
+                    NumberAnimation {
+                        target: tipCard
+                        property: "fadeOpacity"
+                        duration: 150
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: [ 0.34, 0.80, 0.34, 1.0, 1, 1 ]
+                    }
+                }
+            },
+            Transition {
+                to: ""
+                ParallelAnimation {
+                    NumberAnimation {
+                        target: tipCard
+                        property: "openFraction"
+                        duration: 140
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                    }
+                    NumberAnimation {
+                        target: tipCard
+                        property: "fadeOpacity"
+                        duration: 120
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                    }
+                }
+            }
+        ]
 
         // Specular top rim on floating tooltip pill
         Rectangle {

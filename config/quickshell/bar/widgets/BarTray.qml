@@ -19,7 +19,11 @@ Pill {
         color: rootPill.fgColor
         rotation: (typeof bar !== "undefined" && bar && bar.trayPopShown) ? 180 : 0
         Behavior on rotation {
-            NumberAnimation { duration: 250; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+            NumberAnimation {
+                duration: 320
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [ 0.42, 1.67, 0.21, 0.90, 1, 1 ]
+            }
         }
     }
 

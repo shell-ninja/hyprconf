@@ -53,9 +53,9 @@ Pill {
 
         Behavior on implicitWidth {
             NumberAnimation {
-                duration: 240
-                easing.type: Easing.OutBack
-                easing.overshoot: 1.15
+                duration: 320
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [ 0.42, 1.67, 0.21, 0.90, 1, 1 ]
             }
         }
         Behavior on opacity {

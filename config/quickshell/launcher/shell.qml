@@ -336,77 +336,126 @@ PanelWindow {
         }
     }
 
-    // ── BUBBLY OPENING / CLOSING ANIMATIONS ────────────────────────────────
-    property real animScale: root.isBottomAttached ? 1.0 : 0.82
+    // ── BUBBLY OPENING / CLOSING ANIMATIONS (Caelestia Damped Spring) ─────────
+    property real animScale: root.isBottomAttached ? 1.0 : 0.84
     property real animOpacity: 0.0
-    property real animTranslateY: root.isBottomAttached ? 180 : 0
+    property real animTranslateY: 0
+    property real attachedReveal: 0.0
+    property bool isOpen: false
     property bool isExiting: false
 
-    ParallelAnimation {
-        id: openAnim
-        running: true
-        NumberAnimation {
-            target: root
-            property: "animScale"
-            from: root.isBottomAttached ? 1.0 : 0.82
-            to: 1.0
-            duration: 300
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.35
-        }
-        NumberAnimation {
-            target: root
-            property: "animTranslateY"
-            from: root.isBottomAttached ? 180 : 0
-            to: 0
-            duration: 320
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.25
-        }
-        NumberAnimation {
-            target: root
-            property: "animOpacity"
-            from: 0.0
-            to: 1.0
-            duration: 200
-            easing.type: Easing.OutQuad
+    Timer {
+        id: startOpenTimer
+        interval: 35
+        repeat: false
+        onTriggered: {
+            if (!root.isExiting) {
+                root.isOpen = true
+            }
         }
     }
 
-    ParallelAnimation {
-        id: closeAnim
-        NumberAnimation {
-            target: root
-            property: "animScale"
-            to: root.isBottomAttached ? 1.0 : 0.86
-            duration: 190
-            easing.type: Easing.InBack
-            easing.overshoot: 1.15
-        }
-        NumberAnimation {
-            target: root
-            property: "animTranslateY"
-            to: root.isBottomAttached ? 180 : 0
-            duration: 180
-            easing.type: Easing.InCubic
-        }
-        NumberAnimation {
-            target: root
-            property: "animOpacity"
-            to: 0.0
-            duration: 170
-            easing.type: Easing.InQuad
-        }
-        onFinished: {
-            Qt.quit()
-        }
+    Item {
+        id: animDriver
+        visible: false
+        width: 0
+        height: 0
+
+        states: [
+            State {
+                name: "shown"
+                when: root.isOpen && !root.isExiting
+                PropertyChanges {
+                    target: root
+                    animScale: 1.0
+                    attachedReveal: 1.0
+                    animOpacity: 1.0
+                }
+            }
+        ]
+
+        transitions: [
+            Transition {
+                to: "shown"
+                ParallelAnimation {
+                    SpringAnimation {
+                        target: root
+                        property: "animScale"
+                        spring: 5.4
+                        damping: 0.27
+                        epsilon: 0.003
+                    }
+                    SpringAnimation {
+                        target: root
+                        property: "attachedReveal"
+                        spring: 5.6
+                        damping: 0.26
+                        epsilon: 0.003
+                    }
+                    NumberAnimation {
+                        target: root
+                        property: "animOpacity"
+                        duration: 160
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: [ 0.34, 0.80, 0.34, 1.0, 1, 1 ]
+                    }
+                }
+            },
+            Transition {
+                from: "shown"
+                to: ""
+                SequentialAnimation {
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: root
+                            property: "animScale"
+                            duration: root.isBottomAttached ? 1 : 170
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                        }
+                        NumberAnimation {
+                            target: root
+                            property: "attachedReveal"
+                            duration: root.isBottomAttached ? 165 : 1
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                        }
+                        NumberAnimation {
+                            target: root
+                            property: "animOpacity"
+                            duration: 150
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                        }
+                    }
+                    ScriptAction {
+                        script: {
+                            if (root.isExiting) Qt.quit()
+                        }
+                    }
+                }
+            }
+        ]
+    }
+
+    Timer {
+        id: closeSafetyTimer
+        interval: 230
+        repeat: false
+        onTriggered: if (root.isExiting) Qt.quit()
     }
 
     function requestClose() {
         if (root.isExiting || root.isLaunching) return
+        startOpenTimer.stop()
+        if (!root.isOpen) {
+            root.isExiting = true
+            Qt.quit()
+            return
+        }
         root.isExiting = true
-        openAnim.stop()
-        closeAnim.restart()
+        root.isOpen = false
+        closeSafetyTimer.restart()
     }
 
     signal closeRequested()
@@ -452,17 +501,6 @@ PanelWindow {
         onTriggered: root.focusLauncher()
     }
 
-    // Bottom Glass Frame Bar (Seamless fusion under the attached spotlight)
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: root.frameThickness
-        color: Theme.alpha(Theme.surface, root.barOpacity)
-        visible: root.isBottomAttached
-        z: 0
-    }
-
     // ── Dynamic Launcher Theme Loader & Bubbly Animations ────────────────────
     Loader {
         id: themeLoader
@@ -472,13 +510,10 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: root.isBottomAttached ? undefined : parent.verticalCenter
         anchors.bottom: root.isBottomAttached ? parent.bottom : undefined
-        anchors.bottomMargin: root.isBottomAttached ? (root.frameThickness - 1) : 0
+        anchors.bottomMargin: root.isBottomAttached ? (root.barOpacity >= 0.99 ? (root.frameThickness - 1) : root.frameThickness) : 0
 
         scale: root.animScale
         opacity: root.animOpacity
-        transform: Translate {
-            y: root.animTranslateY
-        }
         transformOrigin: root.isBottomAttached ? Item.Bottom : Item.Center
         sourceComponent: {
             if (root.currentTheme === "spotlight" || root.currentTheme === "style-3") return spotlightComponent
@@ -486,6 +521,7 @@ PanelWindow {
             return style1Component
         }
         onLoaded: {
+            startOpenTimer.restart()
             if (item && item.focusInput) {
                 item.focusInput()
             }

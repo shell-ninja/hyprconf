@@ -140,23 +140,66 @@ Item {
     height: 52
     z: 99
 
-    opacity: shown ? 1.0 : 0.0
-    scale: shown ? 1.0 : 0.92
-    transformOrigin: Item.Center
+    property real openFraction: 0.0
+    property real fadeOpacity: 0.0
 
-    Behavior on opacity {
-        NumberAnimation {
-            duration: root.shown ? 180 : (root.instantHide ? 0 : 180)
-            easing.type: Easing.OutCubic
+    states: [
+        State {
+            name: "open"
+            when: root.shown
+            PropertyChanges {
+                target: root
+                openFraction: 1.0
+                fadeOpacity: 1.0
+            }
         }
-    }
-    Behavior on scale {
-        NumberAnimation {
-            duration: root.shown ? 220 : (root.instantHide ? 0 : 160)
-            easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
-            easing.overshoot: 1.25
+    ]
+
+    transitions: [
+        Transition {
+            to: "open"
+            ParallelAnimation {
+                SpringAnimation {
+                    target: root
+                    property: "openFraction"
+                    spring: 5.8
+                    damping: 0.27
+                    epsilon: 0.003
+                }
+                NumberAnimation {
+                    target: root
+                    property: "fadeOpacity"
+                    duration: 160
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.34, 0.80, 0.34, 1.0, 1, 1 ]
+                }
+            }
+        },
+        Transition {
+            to: ""
+            ParallelAnimation {
+                NumberAnimation {
+                    target: root
+                    property: "openFraction"
+                    duration: root.instantHide ? 0 : 150
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                }
+                NumberAnimation {
+                    target: root
+                    property: "fadeOpacity"
+                    duration: root.instantHide ? 0 : 135
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                }
+            }
         }
-    }
+    ]
+
+    opacity: fadeOpacity
+    scale: 0.84 + 0.16 * openFraction
+    transformOrigin: Item.Top
+    transform: Translate { y: -14 * (1.0 - root.openFraction) }
 
     visible: !instantHide && opacity > 0.001
 

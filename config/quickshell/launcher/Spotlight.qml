@@ -15,9 +15,18 @@ Rectangle {
 
     readonly property bool isIsland: Boolean(rootWindow && rootWindow.isIslandView)
     readonly property bool isBottomAttached: Boolean(rootWindow && rootWindow.isBottomAttached)
+    readonly property real revealFactor: (isBottomAttached && rootWindow && rootWindow.attachedReveal !== undefined) ? rootWindow.attachedReveal : 1.0
 
     implicitWidth: 680
     implicitHeight: Math.min(560, mainLayout.implicitHeight + (card.isBottomAttached ? 18 : 24))
+    Behavior on implicitHeight {
+        enabled: card.isBottomAttached
+        SpringAnimation {
+            spring: 5.5
+            damping: 0.28
+            epsilon: 0.5
+        }
+    }
     width: isIsland ? parent.width : implicitWidth
     height: isIsland ? parent.height : implicitHeight
     anchors.fill: isIsland ? parent : undefined
@@ -33,131 +42,85 @@ Rectangle {
         return (h && h.length > 0) ? h : (Quickshell.env("USER") ? ("/home/" + Quickshell.env("USER")) : "/home")
     }
 
-    // Attached Bottom Glass Frame Monolithic Shape
+    // Attached Bottom Glass Frame Monolithic Shape (Bottom seam stays welded to frame; top rises smoothly)
     Shape {
         id: bottomAttachedBg
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: card.width + fL + fR
+        height: Math.max(0, Math.round(card.height * card.revealFactor))
         antialiasing: true
         preferredRendererType: Shape.CurveRenderer
-        visible: card.isBottomAttached
+        visible: card.isBottomAttached && height > 2
 
         readonly property color surfaceFill: (rootWindow && rootWindow.barOpacity !== undefined)
-                                             ? Theme.alpha(Theme.surface, rootWindow.barOpacity)
+                                             ? Theme.alpha(Theme.background, rootWindow.barOpacity)
                                              : Theme.glassBase
-        readonly property color strokeColor: Theme.alpha(Theme.foreground, 0.16)
+        readonly property color strokeColor: "transparent"
         readonly property int fL: 14
         readonly property int fR: 14
         readonly property int tr: 16
         readonly property int w: card.width
-        readonly property int h: card.height
+        readonly property int h: height
+        readonly property real effFL: Math.min(fL, h * 0.48)
+        readonly property real effFR: Math.min(fR, h * 0.48)
+        readonly property real effTr: Math.min(tr, h * 0.48)
 
-        // 1. Closed Fill Path (Seamless fusion with bottom frame)
+        // 1. Closed Fill Path (Seamless borderless fusion with bottom screen frame)
         ShapePath {
             fillColor: bottomAttachedBg.surfaceFill
             strokeColor: "transparent"
             strokeWidth: 0
 
             startX: 0
-            startY: bottomAttachedBg.h + 2
-
-            // Edge from below frame up to bottom frame seam
-            PathLine { x: 0; y: bottomAttachedBg.h }
+            startY: bottomAttachedBg.h
 
             // Fillet curve from bottom frame into left edge
             PathArc {
                 x: bottomAttachedBg.fL
-                y: bottomAttachedBg.h - bottomAttachedBg.fL
-                radiusX: bottomAttachedBg.fL
-                radiusY: bottomAttachedBg.fL
+                y: bottomAttachedBg.h - bottomAttachedBg.effFL
+                radiusX: Math.max(1, bottomAttachedBg.effFL)
+                radiusY: Math.max(1, bottomAttachedBg.effFL)
                 direction: PathArc.Counterclockwise
             }
             // Left vertical edge up to top-left corner
-            PathLine { x: bottomAttachedBg.fL; y: bottomAttachedBg.tr }
+            PathLine { x: bottomAttachedBg.fL; y: bottomAttachedBg.effTr }
             // Top-left rounded corner
             PathArc {
-                x: bottomAttachedBg.fL + bottomAttachedBg.tr
+                x: bottomAttachedBg.fL + bottomAttachedBg.effTr
                 y: 0
-                radiusX: bottomAttachedBg.tr
-                radiusY: bottomAttachedBg.tr
+                radiusX: Math.max(1, bottomAttachedBg.effTr)
+                radiusY: Math.max(1, bottomAttachedBg.effTr)
                 direction: PathArc.Clockwise
             }
             // Top horizontal edge
-            PathLine { x: bottomAttachedBg.fL + bottomAttachedBg.w - bottomAttachedBg.tr; y: 0 }
+            PathLine { x: bottomAttachedBg.fL + bottomAttachedBg.w - bottomAttachedBg.effTr; y: 0 }
             // Top-right rounded corner
             PathArc {
                 x: bottomAttachedBg.fL + bottomAttachedBg.w
-                y: bottomAttachedBg.tr
-                radiusX: bottomAttachedBg.tr
-                radiusY: bottomAttachedBg.tr
+                y: bottomAttachedBg.effTr
+                radiusX: Math.max(1, bottomAttachedBg.effTr)
+                radiusY: Math.max(1, bottomAttachedBg.effTr)
                 direction: PathArc.Clockwise
             }
             // Right vertical edge down to right fillet
-            PathLine { x: bottomAttachedBg.fL + bottomAttachedBg.w; y: bottomAttachedBg.h - bottomAttachedBg.fR }
+            PathLine { x: bottomAttachedBg.fL + bottomAttachedBg.w; y: bottomAttachedBg.h - bottomAttachedBg.effFR }
             // Fillet curve from right edge into bottom frame
             PathArc {
                 x: bottomAttachedBg.fL + bottomAttachedBg.w + bottomAttachedBg.fR
                 y: bottomAttachedBg.h
-                radiusX: bottomAttachedBg.fR
-                radiusY: bottomAttachedBg.fR
+                radiusX: Math.max(1, bottomAttachedBg.effFR)
+                radiusY: Math.max(1, bottomAttachedBg.effFR)
                 direction: PathArc.Counterclockwise
             }
-            // Edge down 2px into bottom frame
-            PathLine { x: bottomAttachedBg.fL + bottomAttachedBg.w + bottomAttachedBg.fR; y: bottomAttachedBg.h + 2 }
-            // Close across bottom line inside bottom frame
-            PathLine { x: 0; y: bottomAttachedBg.h + 2 }
-        }
-
-        // 2. Open Perimeter Stroke (NO stroke across bottom seam — seamless attachment)
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: bottomAttachedBg.strokeColor
-            strokeWidth: 1.2
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-
-            startX: 0
-            startY: bottomAttachedBg.h
-
-            PathArc {
-                x: bottomAttachedBg.fL
-                y: bottomAttachedBg.h - bottomAttachedBg.fL
-                radiusX: bottomAttachedBg.fL
-                radiusY: bottomAttachedBg.fL
-                direction: PathArc.Counterclockwise
-            }
-            PathLine { x: bottomAttachedBg.fL; y: bottomAttachedBg.tr }
-            PathArc {
-                x: bottomAttachedBg.fL + bottomAttachedBg.tr
-                y: 0
-                radiusX: bottomAttachedBg.tr
-                radiusY: bottomAttachedBg.tr
-                direction: PathArc.Clockwise
-            }
-            PathLine { x: bottomAttachedBg.fL + bottomAttachedBg.w - bottomAttachedBg.tr; y: 0 }
-            PathArc {
-                x: bottomAttachedBg.fL + bottomAttachedBg.w
-                y: bottomAttachedBg.tr
-                radiusX: bottomAttachedBg.tr
-                radiusY: bottomAttachedBg.tr
-                direction: PathArc.Clockwise
-            }
-            PathLine { x: bottomAttachedBg.fL + bottomAttachedBg.w; y: bottomAttachedBg.h - bottomAttachedBg.fR }
-            PathArc {
-                x: bottomAttachedBg.fL + bottomAttachedBg.w + bottomAttachedBg.fR
-                y: bottomAttachedBg.h
-                radiusX: bottomAttachedBg.fR
-                radiusY: bottomAttachedBg.fR
-                direction: PathArc.Counterclockwise
-            }
+            // Close across bottom seam
+            PathLine { x: 0; y: bottomAttachedBg.h }
         }
     }
 
-    // Top Inner Glass Rim Highlight (only for standalone mode)
+    // Top Inner Glass Rim Highlight (only for standalone floating mode)
     Rectangle {
-        visible: !card.isIsland
+        visible: !card.isIsland && !card.isBottomAttached
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -748,15 +711,25 @@ Rectangle {
         }
     }
 
-    // ── MAIN CONTENT LAYOUT ─────────────────────────────────────────────────
-    ColumnLayout {
-        id: mainLayout
-        anchors.fill: parent
-        anchors.leftMargin: card.isIsland ? 12 : 14
-        anchors.rightMargin: card.isIsland ? 12 : 14
-        anchors.topMargin: card.isIsland ? 12 : 14
-        anchors.bottomMargin: card.isBottomAttached ? 6 : (card.isIsland ? 12 : 14)
-        spacing: 12
+    // ── MAIN CONTENT LAYOUT (Clipped cleanly at bottom seam when attached) ──
+    Item {
+        id: contentClip
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: card.isBottomAttached ? Math.max(0, Math.min(card.height + 24, bottomAttachedBg.height)) : card.height
+        clip: card.isBottomAttached
+
+        ColumnLayout {
+            id: mainLayout
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: card.height - (card.isIsland ? 24 : (card.isBottomAttached ? 20 : 28))
+            anchors.leftMargin: card.isIsland ? 12 : 14
+            anchors.rightMargin: card.isIsland ? 12 : 14
+            anchors.topMargin: card.isIsland ? 12 : 14
+            spacing: 12
 
         // ── TOP SEARCH INPUT ROW ────────────────────────────────────────────
         Rectangle {
@@ -764,12 +737,13 @@ Rectangle {
             height: 48
             radius: 10
             clip: true
-            color: Theme.glassWell
-            border.width: 1.5
-            border.color: searchInput.activeFocus ? Theme.accent : Theme.alpha(Theme.foreground, 0.14)
+            color: card.isBottomAttached ? Theme.alpha(Theme.surface, 0.65) : Theme.glassWell
+            border.width: card.isBottomAttached ? 0 : 1.5
+            border.color: card.isBottomAttached ? "transparent" : (searchInput.activeFocus ? Theme.accent : Theme.alpha(Theme.foreground, 0.14))
             Behavior on border.color { ColorAnimation { duration: 150 } }
 
             Rectangle {
+                visible: !card.isBottomAttached
                 anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
                 anchors.leftMargin: 12; anchors.rightMargin: 12; height: 1
                 color: searchInput.activeFocus ? Theme.alpha(Theme.accent, 0.45) : Theme.glassRimTop
@@ -1300,5 +1274,6 @@ Rectangle {
                 }
             }
         }
+    }
     }
 }
