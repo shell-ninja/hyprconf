@@ -35,6 +35,32 @@ if [[ -d "$bar_dir" ]]; then
     fi
 fi
 
+# Ensure cava config exists for top bar audio visualizer
+cava_cache_dir="$HOME/.local/share/hyprconf/.cache"
+[[ ! -d "$cava_cache_dir" && -d "$HOME/.hyprconf/hypr/.cache" ]] && cava_cache_dir="$HOME/.hyprconf/hypr/.cache"
+cava_conf="$cava_cache_dir/cava-island.conf"
+if [[ ! -f "$cava_conf" ]]; then
+    mkdir -p "$cava_cache_dir"
+    cat << 'EOF' > "$cava_conf"
+[general]
+bars = 16
+framerate = 30
+autosens = 1
+
+[input]
+method = pulse
+source = auto
+
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 100
+bar_delimiter = 59
+frame_delimiter = 10
+EOF
+fi
+
 cmd="${1:---start}"
 
 case "$cmd" in

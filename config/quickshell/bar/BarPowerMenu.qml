@@ -13,23 +13,92 @@ Item {
     property var triggerItem: null
     property bool manualOpen: false
 
+    readonly property var activeTrigger: triggerItem ? triggerItem : (bar ? bar.powerTrigger : null)
+    readonly property bool hasPowerTrigger: Boolean(activeTrigger)
+
     readonly property bool isExpanded: manualOpen
     readonly property bool shown: isExpanded
 
-    width: 430
-    height: 360
-    z: 9999
+    readonly property int menuWidth: 430
+    readonly property int menuHeight: 360
 
-    // Centered directly on screen
-    anchors.centerIn: parent
+    readonly property bool hasFrame: (typeof bar !== "undefined" && bar && bar.hasScreenFrame)
+    readonly property int frameThickness: hasFrame ? bar.frameThickness : 0
+    readonly property int frameCornerRadius: hasFrame ? bar.frameCornerRadius : 0
 
-    // Smooth bloom scale & opacity animation from center (Caelestia damped spring)
-    property real animScale: 0.86
-    property real animOpacity: 0.0
-    transformOrigin: Item.Center
-    scale: animScale
-    opacity: animOpacity
-    visible: opacity > 0.005
+    readonly property bool isTopMode: hasPowerTrigger
+    readonly property bool isTopFloating: isTopMode && (!bar || bar.capsuleStyle === "islands")
+    readonly property bool isTopAttached: isTopMode && !isTopFloating
+    readonly property bool isRightAttached: !isTopMode && hasFrame
+    readonly property bool isRightFloating: !isTopMode && !hasFrame
+
+    readonly property int minScreenX: hasFrame ? (frameThickness + 4) : 8
+    readonly property int maxScreenX: parent ? (hasFrame ? (parent.width - frameThickness - 4) : (parent.width - 8)) : 1912
+    property real topBodyX: minScreenX
+
+    readonly property int fillet: 16
+    readonly property int fL: isTopAttached ? ((topBodyX - fillet >= minScreenX) ? fillet : 0) : 0
+    readonly property int fR: isTopAttached ? ((topBodyX + menuWidth + fillet <= maxScreenX) ? fillet : 0) : 0
+    readonly property int topOverlap: isTopAttached ? 1 : 0
+    readonly property int topBarHeight: (typeof bar !== "undefined" && bar) ? ((bar.capsuleStyle === "glass") ? bar.barH : (bar.marginTop + bar.barH)) : 36
+    readonly property real fullTopHeight: menuHeight + topOverlap
+
+    readonly property int fT: isRightAttached ? 12 : 0
+    readonly property int fB: isRightAttached ? 12 : 0
+    readonly property int rightOverlap: (isRightAttached && typeof bar !== "undefined" && bar && bar.barOpacity >= 0.99) ? 1 : 0
+    readonly property int leftHeadroom: Math.max(96, Math.round(menuWidth * 0.30))
+
+    property real openFraction: 0.0
+    property real fadeOpacity: 0.0
+    readonly property real revealH: Math.max(0, fullTopHeight * openFraction)
+    readonly property real revealW: Math.max(0, (menuWidth + rightOverlap) * openFraction)
+
+    readonly property color surface: (typeof bar !== "undefined" && bar) ? Theme.alpha(Theme.background, bar.barOpacity) : Theme.alpha(Theme.background, 0.90)
+
+    readonly property int rightAnchoredY: {
+        if (!parent) return 120
+        var topSafe = isRightAttached ? topBarHeight : 36
+        var bottomSafe = hasFrame ? frameThickness : 16
+        var totalH = menuHeight + fT + fB
+        return Math.round(topSafe + Math.max(12, (parent.height - topSafe - bottomSafe - totalH) / 2))
+    }
+
+    function reposition() {
+        if (!parent || !activeTrigger) return
+        var targetCx = parent.width / 2
+        try {
+            var p = activeTrigger.mapToItem(parent, 0, 0)
+            if (p && !isNaN(p.x)) {
+                targetCx = p.x + activeTrigger.width / 2
+            }
+        } catch(e) {}
+        var idealX = targetCx - menuWidth / 2
+        topBodyX = Math.max(minScreenX, Math.min(maxScreenX - menuWidth, idealX))
+    }
+
+    onActiveTriggerChanged: if (shown) reposition()
+
+    x: {
+        if (!parent) return 0
+        if (isTopMode) return isTopAttached ? (topBodyX - fL) : topBodyX
+        return hasFrame ? (parent.width - frameThickness - width) : (parent.width - width - 16)
+    }
+    y: {
+        if (isTopMode) {
+            return isTopAttached ? (topBarHeight - topOverlap) : ((typeof bar !== "undefined" && bar) ? (bar.marginTop + bar.barH + 6) : 48)
+        }
+        return rightAnchoredY
+    }
+    width: isTopAttached ? (menuWidth + fL + fR) : menuWidth
+    height: isTopAttached ? revealH : (isRightAttached ? (menuHeight + fT + fB) : menuHeight)
+    z: 25
+    clip: false
+
+    visible: {
+        if (isTopAttached) return revealH > 0.5
+        if (isRightAttached) return revealW > 0.5 || fadeOpacity > 0.005
+        return fadeOpacity > 0.005
+    }
 
     states: [
         State {
@@ -37,8 +106,8 @@ Item {
             when: root.isExpanded
             PropertyChanges {
                 target: root
-                animScale: 1.0
-                animOpacity: 1.0
+                openFraction: 1.0
+                fadeOpacity: 1.0
             }
         }
     ]
@@ -49,15 +118,15 @@ Item {
             ParallelAnimation {
                 SpringAnimation {
                     target: root
-                    property: "animScale"
-                    spring: 5.4
+                    property: "openFraction"
+                    spring: root.isTopMode ? 5.2 : 5.8
                     damping: 0.27
                     epsilon: 0.003
                 }
                 NumberAnimation {
                     target: root
-                    property: "animOpacity"
-                    duration: 180
+                    property: "fadeOpacity"
+                    duration: root.isTopMode ? 170 : 160
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: [ 0.34, 0.80, 0.34, 1.0, 1, 1 ]
                 }
@@ -68,15 +137,15 @@ Item {
             ParallelAnimation {
                 NumberAnimation {
                     target: root
-                    property: "animScale"
-                    duration: 165
+                    property: "openFraction"
+                    duration: root.isTopMode ? 165 : 155
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
                 }
                 NumberAnimation {
                     target: root
-                    property: "animOpacity"
-                    duration: 145
+                    property: "fadeOpacity"
+                    duration: root.isTopMode ? 135 : 140
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
                 }
@@ -135,8 +204,13 @@ Item {
     }
 
     function openMenu() {
+        reposition()
         root.manualOpen = true
         root.forceActiveFocus()
+    }
+
+    function openFromHover() {
+        openMenu()
     }
 
     function closeMenu() {
@@ -203,7 +277,12 @@ Item {
     }
 
     onShownChanged: {
-        if (!shown) cancelCountdown()
+        if (shown) {
+            reposition()
+            root.forceActiveFocus()
+        } else {
+            cancelCountdown()
+        }
     }
 
     // Keyboard Shortcuts when menu is open
@@ -269,23 +348,233 @@ Item {
         }
     }
 
-    // ── CENTERED OBSIDIAN GLASS CARD ─────────────────────────────────────────
-    Rectangle {
-        id: cardBg
+    // ── ADAPTIVE TOP-BAR / RIGHT-FRAME OBSIDIAN SURFACE ───────────────────────
+    Item {
+        id: frameBoundaryClip
         anchors.fill: parent
-        radius: 20
-        color: Theme.alpha(Theme.surface, Theme.hyprOpacity >= 0.99 ? 1.0 : Theme.hyprOpacity)
-        border.width: 1.2
-        border.color: root.isCountingDown ? Theme.alpha(root.pendingActionColor, 0.55) : Theme.alpha(Theme.accent, 0.25)
+        anchors.leftMargin: root.isRightAttached ? -root.leftHeadroom : (root.isRightFloating ? -32 : 0)
+        anchors.rightMargin: root.isRightAttached ? -root.rightOverlap : (root.isRightFloating ? -32 : 0)
+        clip: root.isRightAttached || root.isTopAttached
 
-        // Absorb clicks on card padding so they do not bubble to popupDismissArea
-        MouseArea {
-            anchors.fill: parent
-        }
-    }
+        Item {
+            id: surfaceWrap
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            anchors.rightMargin: root.isRightFloating ? 32 : 0
+            width: root.isRightAttached ? (root.menuWidth + root.rightOverlap) : root.width
 
-    // ── INNER CONTENT CONTAINER ───────────────────────────────────────────────
-    ColumnLayout {
+            opacity: (root.isTopFloating || root.isRightFloating) ? root.fadeOpacity : 1.0
+            transform: [
+                Translate {
+                    x: root.isRightFloating ? (24 * (1.0 - root.openFraction)) : 0
+                    y: root.isTopFloating ? (-14 * (1.0 - root.openFraction)) : 0
+                },
+                Scale {
+                    origin.x: root.isRightFloating ? surfaceWrap.width : (surfaceWrap.width / 2)
+                    origin.y: root.isRightFloating ? (surfaceWrap.height / 2) : 0
+                    xScale: (root.isRightFloating || root.isTopFloating) ? (0.84 + 0.16 * root.openFraction) : 1.0
+                    yScale: (root.isRightFloating || root.isTopFloating) ? (0.84 + 0.16 * root.openFraction) : 1.0
+                }
+            ]
+
+            // 1A. Top-Bar Attached Monolithic Glass Shape (with top concave fillets)
+            Shape {
+                id: topAttachedBg
+                visible: root.isTopAttached && height > 1
+                anchors.fill: parent
+                antialiasing: true
+                preferredRendererType: Shape.CurveRenderer
+
+                readonly property int fL: root.fL
+                readonly property int fR: root.fR
+                readonly property int br: 20
+                readonly property int w: root.menuWidth
+                readonly property real h: height
+                readonly property real effFL: Math.min(fL, h * 0.48)
+                readonly property real effFR: Math.min(fR, h * 0.48)
+                readonly property real effBr: Math.min(br, h * 0.48)
+
+                ShapePath {
+                    fillColor: root.surface
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+
+                    startX: 0
+                    startY: 0
+
+                    PathArc {
+                        x: topAttachedBg.fL
+                        y: topAttachedBg.effFL
+                        radiusX: Math.max(1, topAttachedBg.effFL)
+                        radiusY: Math.max(1, topAttachedBg.effFL)
+                        direction: PathArc.Clockwise
+                    }
+                    PathLine {
+                        x: topAttachedBg.fL
+                        y: Math.max(topAttachedBg.effFL, topAttachedBg.h - topAttachedBg.effBr)
+                    }
+                    PathArc {
+                        x: topAttachedBg.fL + topAttachedBg.effBr
+                        y: topAttachedBg.h
+                        radiusX: Math.max(1, topAttachedBg.effBr)
+                        radiusY: Math.max(1, topAttachedBg.effBr)
+                        direction: PathArc.Counterclockwise
+                    }
+                    PathLine {
+                        x: topAttachedBg.fL + topAttachedBg.w - topAttachedBg.effBr
+                        y: topAttachedBg.h
+                    }
+                    PathArc {
+                        x: topAttachedBg.fL + topAttachedBg.w
+                        y: Math.max(topAttachedBg.effFR, topAttachedBg.h - topAttachedBg.effBr)
+                        radiusX: Math.max(1, topAttachedBg.effBr)
+                        radiusY: Math.max(1, topAttachedBg.effBr)
+                        direction: PathArc.Counterclockwise
+                    }
+                    PathLine {
+                        x: topAttachedBg.fL + topAttachedBg.w
+                        y: topAttachedBg.effFR
+                    }
+                    PathArc {
+                        x: topAttachedBg.fL + topAttachedBg.w + topAttachedBg.fR
+                        y: 0
+                        radiusX: Math.max(1, topAttachedBg.effFR)
+                        radiusY: Math.max(1, topAttachedBg.effFR)
+                        direction: PathArc.Clockwise
+                    }
+                    PathLine { x: 0; y: 0 }
+                }
+            }
+
+            // 1B. Right-Frame Attached Monolithic Glass Shape (matches BarNotificationToast)
+            Shape {
+                id: rightAttachedBg
+                visible: root.isRightAttached && width > 2
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                width: root.revealW
+                antialiasing: true
+                preferredRendererType: Shape.CurveRenderer
+
+                readonly property real w: width
+                readonly property int fT: root.fT
+                readonly property int bodyHeight: root.menuHeight
+                readonly property real effFT: Math.min(root.fT, w * 0.45)
+                readonly property real effFB: Math.min(root.fB, w * 0.45)
+                readonly property real effR: Math.min(20, w * 0.48, root.menuHeight * 0.48)
+
+                ShapePath {
+                    fillColor: root.surface
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+
+                    startX: rightAttachedBg.w
+                    startY: rightAttachedBg.fT - rightAttachedBg.effFT
+
+                    PathArc {
+                        x: rightAttachedBg.w - rightAttachedBg.effFT
+                        y: rightAttachedBg.fT
+                        radiusX: Math.max(1, rightAttachedBg.effFT)
+                        radiusY: Math.max(1, rightAttachedBg.effFT)
+                        direction: PathArc.Clockwise
+                    }
+                    PathLine {
+                        x: rightAttachedBg.effR
+                        y: rightAttachedBg.fT
+                    }
+                    PathArc {
+                        x: 0
+                        y: rightAttachedBg.fT + rightAttachedBg.effR
+                        radiusX: Math.max(1, rightAttachedBg.effR)
+                        radiusY: Math.max(1, rightAttachedBg.effR)
+                        direction: PathArc.Counterclockwise
+                    }
+                    PathLine {
+                        x: 0
+                        y: Math.max(rightAttachedBg.fT + rightAttachedBg.effR, rightAttachedBg.fT + rightAttachedBg.bodyHeight - rightAttachedBg.effR)
+                    }
+                    PathArc {
+                        x: rightAttachedBg.effR
+                        y: rightAttachedBg.fT + rightAttachedBg.bodyHeight
+                        radiusX: Math.max(1, rightAttachedBg.effR)
+                        radiusY: Math.max(1, rightAttachedBg.effR)
+                        direction: PathArc.Counterclockwise
+                    }
+                    PathLine {
+                        x: rightAttachedBg.w - rightAttachedBg.effFB
+                        y: rightAttachedBg.fT + rightAttachedBg.bodyHeight
+                    }
+                    PathArc {
+                        x: rightAttachedBg.w
+                        y: rightAttachedBg.fT + rightAttachedBg.bodyHeight + rightAttachedBg.effFB
+                        radiusX: Math.max(1, rightAttachedBg.effFB)
+                        radiusY: Math.max(1, rightAttachedBg.effFB)
+                        direction: PathArc.Clockwise
+                    }
+                    PathLine {
+                        x: rightAttachedBg.w
+                        y: rightAttachedBg.fT - rightAttachedBg.effFT
+                    }
+                }
+            }
+
+            // 2. Floating Glass Card Background (Islands / Floating mode)
+            Rectangle {
+                id: cardBg
+                visible: root.isTopFloating || root.isRightFloating
+                anchors.fill: parent
+                radius: 20
+                color: root.surface
+                border.width: root.isRightFloating ? 1 : 0
+                border.color: root.isRightFloating
+                              ? (root.isCountingDown ? Theme.alpha(root.pendingActionColor, 0.55) : Theme.alpha(Theme.accent, 0.28))
+                              : "transparent"
+
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width * 0.78
+                    height: 1
+                    color: Theme.alpha(Theme.foreground, 0.12)
+                }
+            }
+
+            // Clip inner content cleanly during attached emerge/retract
+            Item {
+                id: contentClip
+                anchors.top: parent.top
+                anchors.topMargin: root.isRightAttached ? root.fT : 0
+                anchors.right: parent.right
+                height: root.isTopAttached ? parent.height : root.menuHeight
+                width: root.isRightAttached ? root.revealW : parent.width
+                clip: root.isRightAttached || root.isTopAttached
+
+                Item {
+                    id: contentHolder
+                    x: root.isTopAttached ? root.fL : (parent.width - root.menuWidth - (root.isRightAttached ? root.rightOverlap : 0))
+                    y: root.isTopAttached ? root.topOverlap : 0
+                    width: root.menuWidth
+                    height: root.menuHeight
+
+                    opacity: (root.isRightAttached || root.isTopAttached) ? root.fadeOpacity : 1.0
+                    scale: root.isRightAttached
+                           ? (0.88 + 0.12 * root.openFraction)
+                           : (root.isTopAttached ? (0.88 + 0.12 * root.openFraction) : 1.0)
+                    transformOrigin: root.isRightAttached ? Item.Right : Item.Top
+                    transform: Translate {
+                        x: root.isRightAttached ? (18 * (1.0 - root.openFraction)) : 0
+                        y: root.isTopAttached ? (-14 * (1.0 - root.openFraction)) : 0
+                    }
+
+                    // Absorb clicks on card padding so they do not bubble to popupDismissArea
+                    MouseArea {
+                        anchors.fill: parent
+                    }
+
+                    // ── INNER CONTENT CONTAINER ───────────────────────────────
+                    ColumnLayout {
         anchors.fill: parent
         anchors.margins: 14
         spacing: 9
@@ -952,6 +1241,10 @@ Item {
                     }
                 }
             }
+                    }
+                }
+            }
         }
     }
+}
 }

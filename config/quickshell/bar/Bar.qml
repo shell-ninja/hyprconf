@@ -1563,16 +1563,6 @@ PanelWindow {
     // POPUPS (Smooth drop-downs dynamically attached to triggers)
     // ================================================================
 
-    // Dimming backdrop scrim for centered Power Menu
-    Rectangle {
-        anchors.fill: parent
-        z: 14
-        color: "#000000"
-        opacity: bar.rightPowerMenuShown ? 0.45 : 0.0
-        visible: opacity > 0.005
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-    }
-
     // Fullscreen dismiss backdrop for click-activated popups (Power, Toggles/Clipboard, Launcher, Updates, Media)
     MouseArea {
         id: popupDismissArea
@@ -3714,10 +3704,11 @@ PanelWindow {
         }
     }
 
-    // 11. POWER & SESSION MENU (Centered Obsidian Modal)
+    // 11. ADAPTIVE POWER & SESSION MENU (Bar-triggered dropdown or right-frame attach)
     BarPowerMenu {
         id: rightPowerMenu
         bar: bar
+        triggerItem: bar.powerTrigger
     }
 
     // ================================================================
