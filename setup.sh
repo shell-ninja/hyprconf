@@ -831,7 +831,7 @@ for sub in \
     "$sidebar_dir" "$updater_dir" "$welcome_dir" \
     "$HOME/.hyprconf/quickshell/screenshot" "$HOME/.hyprconf/quickshell/switcher" \
     "$HOME/.hyprconf/quickshell/wallpaper" "$HOME/.hyprconf/quickshell/emoji" \
-    "$HOME/.hyprconf/quickshell/keybinds"; do
+    "$HOME/.hyprconf/quickshell/ide" "$HOME/.hyprconf/quickshell/keybinds"; do
     [[ -d "$sub" ]] || continue
     [[ ! -e "$sub/Theme.qml" || ( -L "$sub/Theme.qml" && "$(readlink "$sub/Theme.qml")" =~ /home/ ) ]] && ln -sfn "../Theme.qml" "$sub/Theme.qml"
     [[ ! -e "$sub/colors.json" || ( -L "$sub/colors.json" && "$(readlink "$sub/colors.json")" =~ /home/ ) ]] && ln -sfn "../colors.json" "$sub/colors.json"

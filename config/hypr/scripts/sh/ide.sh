@@ -2,13 +2,16 @@
 # ==============================================================================
 # ide.sh — Detect and launch installed IDE(s)
 # - If one IDE is found, launch it directly.
-# - If multiple are found, prompt the user with gum to choose one.
-# - Bound to Super + C in Hyprland.
+# - If multiple are found, toggle the native Quickshell IDE launcher (qs -c ide).
+# - Bound to Super + C / CTRL + C in Hyprland.
 # ==============================================================================
 
 set -eo pipefail
 
+export QS_NO_RELOAD_POPUP=1
+
 scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+py_dir="$(cd "$scripts_dir/../py" && pwd)"
 [[ -f "$scripts_dir/colors.sh" ]] && source "$scripts_dir/colors.sh"
 
 primary="${primary:-#ac67e4}"
@@ -16,80 +19,130 @@ secondary="${secondary:-#d65cd1}"
 surface="${surface:-#201628}"
 foreground="${foreground:-#f2f2f3}"
 
-# Check if called in interactive terminal mode
-is_interactive=false
-if [[ "$1" == "--interactive" ]]; then
-    is_interactive=true
-    shift
-fi
-
-# Supported IDE definitions: "Display Name:binary1,binary2,..."
-IDE_DEFS=(
-    "VS Code:code,code-insiders,code-oss"
-    "VSCodium:codium,vscodium"
-    "Antigravity:antigravity-ide,antigravity"
-    "Cursor:cursor"
-    "Zed:zed,zed-editor,zedit"
-    "Windsurf:windsurf"
-    "Sublime Text:subl,sublime_text"
-    "IntelliJ IDEA:idea"
-    "PyCharm:pycharm"
-    "WebStorm:webstorm"
-    "CLion:clion"
-    "Rider:rider"
-    "RustRover:rustrover"
-    "GoLand:goland"
-    "DataGrip:datagrip"
-    "PhpStorm:phpstorm"
-    "Android Studio:android-studio"
-    "Neovide:neovide"
-)
-
-declare -A NAME_TO_CMD=()
-declare -a INSTALLED_NAMES=()
-
-for entry in "${IDE_DEFS[@]}"; do
-    name="${entry%%:*}"
-    cmds="${entry#*:}"
-    IFS="," read -ra cmd_list <<< "$cmds"
-    for cmd in "${cmd_list[@]}"; do
-        if command -v "$cmd" &>/dev/null; then
-            INSTALLED_NAMES+=("$name")
-            NAME_TO_CMD["$name"]="$cmd"
-            break
-        fi
-    done
-done
-
-ide_count="${#INSTALLED_NAMES[@]}"
-
-# Detached launcher that survives terminal exit
+# Detached launcher that cleanly invokes full Exec strings (e.g. env "QT_QPA_PLATFORM=..." cmd)
 launch_app() {
-    local cmd="$1"
-    shift
-    local args=("$@")
+    local exec_str="$1"
+    shift || true
 
-    # If running inside Hyprland with Lua dispatcher available
-    if command -v hyprctl &>/dev/null && [[ -n "$HYPRLAND_INSTANCE_SIGNATURE" ]]; then
-        local full_cmd="$cmd"
-        if [[ ${#args[@]} -gt 0 ]]; then
-            full_cmd="$cmd ${args[*]}"
-        fi
+    local full_cmd="$exec_str"
+    if [[ $# -gt 0 ]]; then
+        for arg in "$@"; do
+            full_cmd="$full_cmd $(printf '%q' "$arg")"
+        done
+    fi
+
+    if command -v hyprctl &>/dev/null && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
         local escaped_cmd="${full_cmd//\\/\\\\}"
         escaped_cmd="${escaped_cmd//\"/\\\"}"
         hyprctl dispatch "hl.dsp.exec_cmd(\"$escaped_cmd\")" >/dev/null 2>&1
         return $?
     fi
 
-    # Fallback to systemd-run if available (uwsm / systemd session)
     if command -v systemd-run &>/dev/null; then
-        systemd-run --user --slice=app.slice "$cmd" "${args[@]}" >/dev/null 2>&1
+        systemd-run --user --slice=app.slice sh -c "$full_cmd" >/dev/null 2>&1
         return $?
     fi
 
-    # Fallback to nohup
-    nohup "$cmd" "${args[@]}" >/dev/null 2>&1 &
+    nohup sh -c "$full_cmd" >/dev/null 2>&1 &
 }
+
+record_usage() {
+    local ide_id="$1"
+    [[ -n "$ide_id" && -f "$py_dir/ide-scan.py" ]] && python3 "$py_dir/ide-scan.py" --record "$ide_id" >/dev/null 2>&1 || true
+}
+
+# Handle direct launch mode from Quickshell UI:
+# ide.sh --launch <ide_id> <ide_name> <exec_cmd> [target_path]
+if [[ "${1:-}" == "--launch" ]]; then
+    shift
+    ide_id="${1:-}"
+    ide_name="${2:-IDE}"
+    exec_cmd="${3:-}"
+    shift 3 || true
+    [[ -z "$exec_cmd" ]] && exit 1
+
+    icon_hint="${exec_cmd##* }"
+    icon_hint="${icon_hint##*/}"
+    [[ -z "$icon_hint" ]] && icon_hint="$ide_id"
+
+    record_usage "$ide_id"
+    if command -v notify-send &>/dev/null; then
+        notify-send -i "$icon_hint" "Opening IDE" "Starting $ide_name..." 2>/dev/null || true
+    fi
+    launch_app "$exec_cmd" "$@"
+    exit 0
+fi
+
+# Optional mode flags
+is_interactive=false
+force_pick=false
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --interactive)
+            is_interactive=true
+            shift
+            ;;
+        --pick|--chooser)
+            force_pick=true
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+# Toggle native Quickshell IDE launcher if already open
+uid="${UID:-$(id -u)}"
+ide_qs_re='(^|/)(qs|quickshell)\s+(-c\s+ide|-p\s+.*quickshell/ide)'
+if pgrep -u "$uid" -f "$ide_qs_re" >/dev/null 2>&1; then
+    qs ipc -c ide call ide close 2>/dev/null || pkill -u "$uid" -f "$ide_qs_re" 2>/dev/null || true
+    exit 0
+fi
+
+# Supported IDE definitions: "id:Display Name:binary1,binary2,..."
+IDE_DEFS=(
+    "vscode:VS Code:code,code-insiders,code-oss"
+    "vscodium:VSCodium:codium,vscodium"
+    "antigravity:Antigravity:antigravity-ide,antigravity"
+    "cursor:Cursor:cursor"
+    "zed:Zed:zed,zed-editor,zedit"
+    "windsurf:Windsurf:windsurf"
+    "sublime:Sublime Text:subl,sublime_text"
+    "idea:IntelliJ IDEA:idea"
+    "pycharm:PyCharm:pycharm"
+    "webstorm:WebStorm:webstorm"
+    "clion:CLion:clion"
+    "rider:Rider:rider"
+    "rustrover:RustRover:rustrover"
+    "goland:GoLand:goland"
+    "datagrip:DataGrip:datagrip"
+    "phpstorm:PhpStorm:phpstorm"
+    "android-studio:Android Studio:android-studio"
+    "neovide:Neovide:neovide"
+)
+
+declare -A NAME_TO_CMD=()
+declare -A NAME_TO_ID=()
+declare -a INSTALLED_NAMES=()
+
+for entry in "${IDE_DEFS[@]}"; do
+    ide_id="${entry%%:*}"
+    rest="${entry#*:}"
+    name="${rest%%:*}"
+    cmds="${rest#*:}"
+    IFS="," read -ra cmd_list <<< "$cmds"
+    for cmd in "${cmd_list[@]}"; do
+        if command -v "$cmd" &>/dev/null; then
+            INSTALLED_NAMES+=("$name")
+            NAME_TO_CMD["$name"]="$cmd"
+            NAME_TO_ID["$name"]="$ide_id"
+            break
+        fi
+    done
+done
+
+ide_count="${#INSTALLED_NAMES[@]}"
 
 if [[ "$ide_count" -eq 0 ]]; then
     if command -v notify-send &>/dev/null; then
@@ -100,53 +153,32 @@ if [[ "$ide_count" -eq 0 ]]; then
     exit 1
 fi
 
-if [[ "$ide_count" -eq 1 ]]; then
-    target_cmd="${NAME_TO_CMD[${INSTALLED_NAMES[0]}]}"
-    notify-send -i "$target_cmd" "Opening IDE" "Starting ${INSTALLED_NAMES[0]}..." 2>/dev/null || true
+if [[ "$ide_count" -eq 1 && "$force_pick" != true ]]; then
+    chosen_name="${INSTALLED_NAMES[0]}"
+    target_cmd="${NAME_TO_CMD[$chosen_name]}"
+    target_id="${NAME_TO_ID[$chosen_name]}"
+    record_usage "$target_id"
+    if command -v notify-send &>/dev/null; then
+        notify-send -i "$target_cmd" "Opening IDE" "Starting $chosen_name..." 2>/dev/null || true
+    fi
     launch_app "$target_cmd" "$@"
     exit 0
 fi
 
-# If more than one IDE is installed and not in a terminal, launch kitty
-if [[ ! -t 0 && "$is_interactive" != true ]]; then
-    terminal="kitty"
-    if ! command -v "$terminal" &>/dev/null; then
-        terminal="x-terminal-emulator"
-    fi
-    exec "$terminal" --title ide sh -c "\"$scripts_dir/ide.sh\" --interactive"
+# Launch native Quickshell IDE launcher when Wayland + qs are available and not forced to CLI
+ide_qs_dir="$HOME/.hyprconf/quickshell/ide"
+if [[ "$is_interactive" != true && -n "${WAYLAND_DISPLAY:-}" && -d "$ide_qs_dir" ]] && command -v qs &>/dev/null; then
+    [[ ! -e "$ide_qs_dir/Theme.qml" ]] && ln -sfn "../Theme.qml" "$ide_qs_dir/Theme.qml"
+    [[ ! -e "$ide_qs_dir/colors.json" ]] && ln -sfn "../colors.json" "$ide_qs_dir/colors.json"
+    exec qs -c ide
 fi
 
-# Interactive mode using gum
+# TTY / non-Wayland fallback
 choice=""
 if command -v gum &>/dev/null; then
-    term_width=$(tput cols 2>/dev/null || echo 60)
-    box_width=36
-    if (( term_width > box_width )); then
-        left_margin=$(( (term_width - box_width) / 2 ))
-    else
-        left_margin=0
-        box_width=$term_width
-    fi
-
-    cursor_indent=""
-    if (( left_margin >= 4 )); then
-        cursor_indent=$(printf "%*s" "$(( left_margin + 6 ))" "")
-    fi
-
-    gum style \
-        --foreground "$primary" --border-foreground "$secondary" --border rounded \
-        --align center --width "$box_width" --margin "1 0 1 $left_margin" \
-"    ________  ______
-    /  _/ __ \/ ____/
-   / // / / / __/   
- _/ // /_/ / /___   
-/___/_____/_____/  
-
-Select IDE to Launch"
-
     choice=$(gum choose \
-        --header="" \
-        --cursor="${cursor_indent}➜ " \
+        --header="Select IDE to Launch" \
+        --cursor="> " \
         --cursor.foreground="$primary" \
         --item.foreground="$foreground" \
         --selected.foreground="$primary" \
@@ -162,6 +194,10 @@ fi
 
 if [[ -n "$choice" && -n "${NAME_TO_CMD[$choice]}" ]]; then
     target_cmd="${NAME_TO_CMD[$choice]}"
-    notify-send -i "$target_cmd" "Opening IDE" "Starting $choice..." 2>/dev/null || true
+    target_id="${NAME_TO_ID[$choice]}"
+    record_usage "$target_id"
+    if command -v notify-send &>/dev/null; then
+        notify-send -i "$target_cmd" "Opening IDE" "Starting $choice..." 2>/dev/null || true
+    fi
     launch_app "$target_cmd" "$@"
 fi

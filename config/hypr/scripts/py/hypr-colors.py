@@ -2221,6 +2221,8 @@ Spotlight 1.0 Spotlight.qml
 """,
             "launcher-theme": """singleton Theme 1.0 Theme.qml
 """,
+            "ide": """singleton Theme 1.0 Theme.qml
+""",
             "emoji": """singleton Theme 1.0 Theme.qml
 """,
             "quickpaste": """singleton Theme 1.0 Theme.qml
