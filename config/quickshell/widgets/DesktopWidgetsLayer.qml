@@ -128,14 +128,19 @@ Scope {
     }
 
     readonly property var desktopMenuActions: [
-        { label: "Change Wallpaper", sub: "Wallpapers & FX", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'), action: "wallpaper" },
-        { label: "Window Overview", sub: "Switch & Organize", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>'), action: "overview" },
-        { label: "Screenshot & Record", sub: "Capture Screen", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'), action: "screenshot" },
-        { label: "Display & Orientation", sub: "Rotation & Layout", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'), action: "display" },
-        { label: root.layerActive ? "Hide Desktop Widgets" : "Show Desktop Widgets", sub: "Toggle Overlay", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>'), action: "toggle_widgets" },
-        { label: "Open Terminal", sub: "Launch Kitty", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>'), action: "terminal" },
-        { label: "Settings Studio", sub: "Customize Desktop", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'), action: "settings" },
-        { label: "Reload Desktop Shell", sub: "Refresh Hyprconf", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>'), action: "reload" }
+        { label: "Window Overview", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>'), action: "overview" },
+        { label: "Change Wallpaper", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'), action: "wallpaper" },
+        { separator: true },
+        { label: "File Manager", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'), action: "files" },
+        { label: "Browser", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14.5 14.5 0 0 0 0 18 14.5 14.5 0 0 0 0-18z"/></svg>'), action: "browser" },
+        { label: "Terminal", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>'), action: "terminal" },
+        { label: "Screenshot & Record", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'), action: "screenshot" },
+        { separator: true },
+        { label: "Display Settings", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'), action: "display" },
+        { label: "Pkg Updater", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>'), action: "updater" },
+        { label: "Settings Studio", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'), action: "settings" },
+        { separator: true },
+        { label: "Refresh", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>'), action: "reload" }
     ]
 
     function triggerDesktopMenuAction(act) {
@@ -143,19 +148,14 @@ Scope {
         var shDir = root.homeDir + "/.hyprconf/hypr/scripts/sh"
         if (act === "wallpaper") Quickshell.execDetached([shDir + "/qs-wallpaper.sh"])
         else if (act === "overview") Quickshell.execDetached([shDir + "/qs-switcher.sh", "--overview"])
+        else if (act === "files") Quickshell.execDetached(["sh", "-c", "dolphin || thunar"])
+        else if (act === "browser") Quickshell.execDetached([shDir + "/browser.sh", "op"])
         else if (act === "screenshot") Quickshell.execDetached([shDir + "/qs-screenshot.sh"])
         else if (act === "display") Quickshell.execDetached([shDir + "/qs-settings.sh", "--display"])
-        else if (act === "toggle_widgets") {
-            if (root.widgetsConfig) {
-                var copy = JSON.parse(JSON.stringify(root.widgetsConfig))
-                copy.enabled = !copy.enabled
-                root.widgetsConfig = copy
-                root.persistWidgetsConfig(copy)
-            }
-        }
         else if (act === "terminal") Quickshell.execDetached(["kitty"])
+        else if (act === "updater") Quickshell.execDetached([shDir + "/qs-updater.sh"])
         else if (act === "settings") Quickshell.execDetached([shDir + "/qs-settings.sh"])
-        else if (act === "reload") Quickshell.execDetached([shDir + "/qs-reload.sh"])
+        else if (act === "reload") Quickshell.execDetached(["sh", "-c", 'hyprctl reload; exec "$1"', "_", shDir + "/qs-reload.sh"])
     }
 
     Loader {
@@ -185,8 +185,8 @@ Scope {
                         acceptedButtons: Qt.RightButton | Qt.LeftButton
                         onClicked: function(mouse) {
                             if (mouse.button === Qt.RightButton) {
-                                root.menuX = Math.max(12, Math.min(win.width - 252, mouse.x))
-                                root.menuY = Math.max(12, Math.min(win.height - 340, mouse.y))
+                                root.menuX = mouse.x
+                                root.menuY = mouse.y
                                 root.desktopMenuOpen = true
                             } else {
                                 root.desktopMenuOpen = false
@@ -284,14 +284,14 @@ Scope {
                         id: desktopMenuLoader
                         active: root.desktopMenuOpen
                         z: 100
-                        x: root.menuX
-                        y: root.menuY
+                        x: Math.max(12, Math.min(win.width - (item ? item.width : 216) - 12, root.menuX))
+                        y: Math.max(12, Math.min(win.height - (item ? item.height : 390) - 12, root.menuY))
                         sourceComponent: Component {
                             Rectangle {
                                 id: desktopContextMenu
-                                width: 240
+                                width: 216
                                 height: menuCol.implicitHeight + 16
-                                radius: 16
+                                radius: 14
                                 color: Theme.glassBase
                                 border.width: 1
                                 border.color: Theme.alpha(Theme.accent, 0.28)
@@ -302,52 +302,64 @@ Scope {
                                     id: menuCol
                                     anchors.fill: parent
                                     anchors.margins: 8
-                                    spacing: 3
+                                    spacing: 2
 
                                     Repeater {
                                         model: root.desktopMenuActions
-                                        delegate: Rectangle {
+                                        delegate: Item {
+                                            id: menuItem
                                             required property var modelData
+                                            readonly property bool isSep: Boolean(modelData.separator)
                                             Layout.fillWidth: true
-                                            Layout.preferredHeight: 36
-                                            radius: 9
-                                            color: mMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                                            Layout.preferredHeight: isSep ? 7 : 33
 
-                                            RowLayout {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 10
-                                                anchors.rightMargin: 10
-                                                spacing: 10
-
-                                                Image {
-                                                    Layout.preferredWidth: 16
-                                                    Layout.preferredHeight: 16
-                                                    source: modelData.icon
-                                                }
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: modelData.label
-                                                    font.family: "Outfit"
-                                                    font.pixelSize: 12
-                                                    font.weight: mMouse.containsMouse ? Font.DemiBold : Font.Medium
-                                                    color: mMouse.containsMouse ? Theme.accent : Theme.foreground
-                                                }
-
-                                                Text {
-                                                    text: modelData.sub
-                                                    font.family: "Outfit"
-                                                    font.pixelSize: 10
-                                                    color: Theme.muted
-                                                }
+                                            Rectangle {
+                                                visible: menuItem.isSep
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                height: 1
+                                                color: Theme.alpha(Theme.foreground, 0.12)
                                             }
 
-                                            MouseArea {
-                                                id: mMouse
+                                            Rectangle {
+                                                visible: !menuItem.isSep
                                                 anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.triggerDesktopMenuAction(modelData.action)
+                                                radius: 8
+                                                color: mMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 10
+                                                    anchors.rightMargin: 10
+                                                    spacing: 10
+
+                                                    Image {
+                                                        Layout.preferredWidth: 16
+                                                        Layout.preferredHeight: 16
+                                                        source: menuItem.modelData.icon || ""
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: menuItem.modelData.label || ""
+                                                        font.family: "Outfit"
+                                                        font.pixelSize: 13
+                                                        font.weight: mMouse.containsMouse ? Font.DemiBold : Font.Medium
+                                                        color: mMouse.containsMouse ? Theme.accent : Theme.foreground
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    id: mMouse
+                                                    anchors.fill: parent
+                                                    enabled: !menuItem.isSep
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.triggerDesktopMenuAction(menuItem.modelData.action)
+                                                }
                                             }
                                         }
                                     }

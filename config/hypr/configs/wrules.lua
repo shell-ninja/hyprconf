@@ -193,3 +193,21 @@ hl.window_rule({
     immediate = true,
 })
 
+-- ── Show Me The Key (Tutorial Keystroke Overlay) ─────────────────────────
+hl.window_rule({
+    match = { class = "^(one\\.alynx\\.showmethekey)$", title = "^(Show Me The Key)$" },
+    float = true,
+    center = true,
+})
+
+hl.window_rule({
+    match = { class = "^(one\\.alynx\\.showmethekey)$", title = "^(Floating Window - Show Me The Key)$" },
+    float = true,
+    pin = true,
+    no_focus = true,
+    no_blur = true,
+    no_shadow = true,
+    border_size = 0,
+    move = "monitor_w*0.5-window_w*0.5 monitor_h-window_h-88",
+})
+
