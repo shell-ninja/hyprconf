@@ -6,6 +6,80 @@ return { -- Highlight, edit, and navigate code
     dependencies = {
         "nvim-treesitter/nvim-treesitter-textobjects",
     },
+    init = function()
+        -- Restore `all = false` query compatibility removed in Neovim 0.12 for nvim-treesitter (master).
+        if vim.fn.has("nvim-0.12") == 1 and not vim.g._hyprc_ts_compat then
+            vim.g._hyprc_ts_compat = true
+            local tsq = vim.treesitter.query
+
+            local function unwrap_match(match)
+                local unwrapped = {}
+                for k, v in pairs(match) do
+                    unwrapped[k] = type(v) == "table" and v[1] or v
+                end
+                return unwrapped
+            end
+
+            local orig_add_predicate = tsq.add_predicate
+            tsq.add_predicate = function(name, handler, opts)
+                if type(opts) == "table" and opts.all == false then
+                    return orig_add_predicate(name, function(match, pattern, source, pred)
+                        return handler(unwrap_match(match), pattern, source, pred)
+                    end, opts)
+                end
+                return orig_add_predicate(name, handler, opts)
+            end
+
+            local orig_add_directive = tsq.add_directive
+            tsq.add_directive = function(name, handler, opts)
+                if type(opts) == "table" and opts.all == false then
+                    return orig_add_directive(name, function(match, pattern, source, pred, metadata)
+                        return handler(unwrap_match(match), pattern, source, pred, metadata)
+                    end, opts)
+                end
+                return orig_add_directive(name, handler, opts)
+            end
+
+            local patched_iter_mt = false
+            local function patch_query_mt(q)
+                if patched_iter_mt or not q then
+                    return q
+                end
+                local mt = getmetatable(q)
+                local target = (mt and mt.iter_matches) and mt
+                    or (mt and type(mt.__index) == "table" and mt.__index.iter_matches and mt.__index)
+                    or nil
+                if target then
+                    patched_iter_mt = true
+                    local orig_iter = target.iter_matches
+                    target.iter_matches = function(self, node, source, start, stop, opts)
+                        local iter = orig_iter(self, node, source, start, stop, opts)
+                        if type(opts) == "table" and opts.all == false then
+                            return function()
+                                local pattern, match, metadata, tree = iter()
+                                if pattern == nil then
+                                    return nil
+                                end
+                                return pattern, unwrap_match(match), metadata, tree
+                            end
+                        end
+                        return iter
+                    end
+                end
+                return q
+            end
+
+            local orig_get = tsq.get
+            tsq.get = function(...)
+                return patch_query_mt(orig_get(...))
+            end
+
+            local orig_parse = tsq.parse
+            tsq.parse = function(...)
+                return patch_query_mt(orig_parse(...))
+            end
+        end
+    end,
     -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
     opts = {
         ensure_installed = {

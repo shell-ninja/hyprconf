@@ -14,7 +14,7 @@ FloatingWindow {
     implicitWidth: 920
     implicitHeight: 660
     color: "transparent"
-    onClosed: Qt.quit()
+    onClosed: window.requestClose()
 
     readonly property string homeDir: {
         var h = Quickshell.env("HOME")
@@ -399,14 +399,18 @@ FloatingWindow {
             if (window.kbModalOpen) {
                 window.kbModalOpen = false
             } else {
-                Qt.quit()
+                window.requestClose()
             }
         }
     }
 
     Shortcut {
         sequence: "Left"
-        enabled: !window.kbModalOpen && !(typeof searchInput !== "undefined" && searchInput && searchInput.activeFocus) && !(typeof kbSearchInput !== "undefined" && kbSearchInput && kbSearchInput.activeFocus)
+        enabled: !window.kbModalOpen
+            && !(typeof searchInput !== "undefined" && searchInput && searchInput.activeFocus)
+            && !(typeof kbSearchInput !== "undefined" && kbSearchInput && kbSearchInput.activeFocus)
+            && !(typeof cityInput !== "undefined" && cityInput && cityInput.activeFocus)
+            && !(typeof countryInput !== "undefined" && countryInput && countryInput.activeFocus)
         onActivated: {
             if (window.activePage > 0) window.activePage--
         }
@@ -414,7 +418,11 @@ FloatingWindow {
 
     Shortcut {
         sequence: "Right"
-        enabled: !window.kbModalOpen && !(typeof searchInput !== "undefined" && searchInput && searchInput.activeFocus) && !(typeof kbSearchInput !== "undefined" && kbSearchInput && kbSearchInput.activeFocus)
+        enabled: !window.kbModalOpen
+            && !(typeof searchInput !== "undefined" && searchInput && searchInput.activeFocus)
+            && !(typeof kbSearchInput !== "undefined" && kbSearchInput && kbSearchInput.activeFocus)
+            && !(typeof cityInput !== "undefined" && cityInput && cityInput.activeFocus)
+            && !(typeof countryInput !== "undefined" && countryInput && countryInput.activeFocus)
         onActivated: {
             if (window.activePage < 4) window.activePage++
         }
@@ -571,6 +579,7 @@ FloatingWindow {
 
     property string weatherCity: ""
     property string weatherCountry: ""
+    property bool weatherUserEdited: false
     property bool weatherSavedNotification: false
 
     Timer {
@@ -589,6 +598,20 @@ FloatingWindow {
         id: weatherSavedTimer
         interval: 3500
         onTriggered: window.weatherSavedNotification = false
+    }
+
+    Timer {
+        id: weatherFocusSaveTimer
+        interval: 140
+        onTriggered: {
+            if (!cityInput.activeFocus && !countryInput.activeFocus) {
+                var c = cityInput.text.trim()
+                var co = countryInput.text.trim()
+                if (window.weatherUserEdited && (c !== window.weatherCity || co !== window.weatherCountry)) {
+                    window.saveWeatherLocation(c, co)
+                }
+            }
+        }
     }
 
     // ── CONFIG READERS ───────────────────────────────────────────────────────
@@ -645,14 +668,21 @@ FloatingWindow {
     Process {
         id: weatherReader
         command: ["python3", "-c", "import json, os\n" +
+            "locp = os.path.expanduser('~/.local/share/hyprconf/weather_location.json')\n" +
             "wp = os.path.expanduser('~/.local/share/hyprconf/lockscreen.json')\n" +
             "city = ''\n" +
             "country = ''\n" +
-            "if os.path.exists(wp):\n" +
+            "if os.path.exists(locp):\n" +
+            "    try:\n" +
+            "        ld = json.load(open(locp))\n" +
+            "        city = (ld.get('city', '') or '').strip()\n" +
+            "        country = (ld.get('country', '') or '').strip()\n" +
+            "    except: pass\n" +
+            "if not city and not country and os.path.exists(wp):\n" +
             "    try:\n" +
             "        d = json.load(open(wp)).get('modules', {})\n" +
-            "        city = d.get('weather_city', '') or ''\n" +
-            "        country = d.get('weather_country', '') or ''\n" +
+            "        city = (d.get('weather_city', '') or '').strip()\n" +
+            "        country = (d.get('weather_country', '') or '').strip()\n" +
             "    except: pass\n" +
             "print(json.dumps({'city': city, 'country': country}))"
         ]
@@ -731,20 +761,47 @@ FloatingWindow {
     }
 
     function saveWeatherLocation(city, country) {
-        window.weatherCity = (city || "").trim()
-        window.weatherCountry = (country || "").trim()
-        var py = "import json, os, subprocess\n" +
-            "p = os.path.expanduser('~/.local/share/hyprconf/lockscreen.json')\n" +
-            "try:\n" +
-            "    d = json.load(open(p)) if os.path.exists(p) else {}\n" +
-            "    d.setdefault('modules', {})['weather_city'] = " + JSON.stringify(window.weatherCity) + "\n" +
-            "    d['modules']['weather_country'] = " + JSON.stringify(window.weatherCountry) + "\n" +
-            "    with open(p, 'w') as f: json.dump(d, f, indent=4)\n" +
-            "except Exception as e: pass\n" +
-            "subprocess.run(['python3', os.path.expanduser('~/.hyprconf/hypr/scripts/py/weather.py'), '--force'], stderr=subprocess.DEVNULL)\n"
-        Quickshell.execDetached(["python3", "-c", py])
+        weatherFocusSaveTimer.stop()
+        var c = (city || "").trim()
+        var co = (country || "").trim()
+        window.weatherUserEdited = false
+        window.weatherCity = c
+        window.weatherCountry = co
+        if (c.length === 0 && co.length === 0) {
+            var clearPy = "import json, os\n" +
+                "locp = os.path.expanduser('~/.local/share/hyprconf/weather_location.json')\n" +
+                "try:\n" +
+                "    if os.path.exists(locp): os.remove(locp)\n" +
+                "except: pass\n" +
+                "lp = os.path.expanduser('~/.local/share/hyprconf/lockscreen.json')\n" +
+                "try:\n" +
+                "    if os.path.exists(lp):\n" +
+                "        d = json.load(open(lp))\n" +
+                "        d.setdefault('modules', {})['weather_city'] = ''\n" +
+                "        d['modules']['weather_country'] = ''\n" +
+                "        with open(lp, 'w', encoding='utf-8') as f: json.dump(d, f, indent=4)\n" +
+                "except: pass\n"
+            Quickshell.execDetached(["python3", "-c", clearPy])
+        } else {
+            Quickshell.execDetached([
+                "python3",
+                window.homeDir + "/.hyprconf/hypr/scripts/py/weather.py",
+                "--set-location", c, co
+            ])
+        }
         window.weatherSavedNotification = true
         weatherSavedTimer.restart()
+    }
+
+    function flushPendingWeatherLocation() {
+        if (window.weatherUserEdited && (cityInput.text.trim() !== window.weatherCity || countryInput.text.trim() !== window.weatherCountry)) {
+            window.saveWeatherLocation(cityInput.text, countryInput.text)
+        }
+    }
+
+    function requestClose() {
+        window.flushPendingWeatherLocation()
+        Qt.quit()
     }
 
     // ── MAIN OBSIDIAN GLASS SURFACE ──────────────────────────────────────────
@@ -937,7 +994,7 @@ FloatingWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Qt.quit()
+                        onClicked: window.requestClose()
                     }
                 }
             }
@@ -1419,10 +1476,20 @@ FloatingWindow {
                                             font.family: "Inter"
                                             color: Theme.foreground
                                             clip: true
+                                            selectByMouse: true
+                                            KeyNavigation.tab: countryInput
                                             text: window.weatherCity
                                             Binding on text {
-                                                when: !cityInput.activeFocus
+                                                when: !window.weatherUserEdited && !cityInput.activeFocus
                                                 value: window.weatherCity
+                                            }
+                                            onTextEdited: window.weatherUserEdited = true
+                                            onActiveFocusChanged: {
+                                                if (activeFocus) {
+                                                    weatherFocusSaveTimer.stop()
+                                                } else {
+                                                    weatherFocusSaveTimer.restart()
+                                                }
                                             }
                                             onAccepted: window.saveWeatherLocation(cityInput.text, countryInput.text)
                                         }
@@ -1457,10 +1524,20 @@ FloatingWindow {
                                             font.family: "Inter"
                                             color: Theme.foreground
                                             clip: true
+                                            selectByMouse: true
+                                            KeyNavigation.backtab: cityInput
                                             text: window.weatherCountry
                                             Binding on text {
-                                                when: !countryInput.activeFocus
+                                                when: !window.weatherUserEdited && !countryInput.activeFocus
                                                 value: window.weatherCountry
+                                            }
+                                            onTextEdited: window.weatherUserEdited = true
+                                            onActiveFocusChanged: {
+                                                if (activeFocus) {
+                                                    weatherFocusSaveTimer.stop()
+                                                } else {
+                                                    weatherFocusSaveTimer.restart()
+                                                }
                                             }
                                             onAccepted: window.saveWeatherLocation(cityInput.text, countryInput.text)
                                         }
@@ -2807,7 +2884,7 @@ FloatingWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Qt.quit()
+                                onClicked: window.requestClose()
                             }
                         }
                     }
@@ -2843,7 +2920,7 @@ FloatingWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Qt.quit()
+                        onClicked: window.requestClose()
                     }
                 }
 
@@ -2958,7 +3035,7 @@ FloatingWindow {
                                 if (window.activePage < 4) {
                                     window.activePage++
                                 } else {
-                                    Qt.quit()
+                                    window.requestClose()
                                 }
                             }
                         }

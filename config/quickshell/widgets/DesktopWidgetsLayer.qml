@@ -168,7 +168,7 @@ Scope {
 
     Timer {
         id: ideSubCloseTimer
-        interval: 145
+        interval: 165
         onTriggered: {
             if (!root.ideSubmenuVisible) {
                 root.ideDropdownOpen = false
@@ -522,31 +522,69 @@ Scope {
                         border.width: 1
                         border.color: Theme.alpha(Theme.accent, 0.28)
                         focus: true
-                        transformOrigin: Item.TopLeft
-                        opacity: root.desktopMenuVisible ? 1.0 : 0.0
-                        scale: root.desktopMenuVisible ? 1.0 : 0.90
-                        transform: Translate {
-                            y: root.desktopMenuVisible ? 0 : -10
-                            Behavior on y {
-                                NumberAnimation {
-                                    duration: root.desktopMenuVisible ? 210 : 140
-                                    easing.type: Easing.OutCubic
+                        property real openFraction: 0.0
+                        property real fadeOpacity: 0.0
+                        opacity: fadeOpacity
+                        transform: [
+                            Translate { y: -14 * (1.0 - desktopContextMenu.openFraction) },
+                            Scale {
+                                origin.x: desktopContextMenu.width / 2
+                                origin.y: 0
+                                xScale: 0.82 + 0.18 * desktopContextMenu.openFraction
+                                yScale: 0.82 + 0.18 * desktopContextMenu.openFraction
+                            }
+                        ]
+                        states: [
+                            State {
+                                name: "open"
+                                when: root.desktopMenuVisible
+                                PropertyChanges {
+                                    target: desktopContextMenu
+                                    openFraction: 1.0
+                                    fadeOpacity: 1.0
                                 }
                             }
-                        }
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: root.desktopMenuVisible ? 160 : 140
-                                easing.type: Easing.OutCubic
+                        ]
+                        transitions: [
+                            Transition {
+                                to: "open"
+                                ParallelAnimation {
+                                    SpringAnimation {
+                                        target: desktopContextMenu
+                                        property: "openFraction"
+                                        spring: 6.0
+                                        damping: 0.26
+                                        epsilon: 0.003
+                                    }
+                                    NumberAnimation {
+                                        target: desktopContextMenu
+                                        property: "fadeOpacity"
+                                        duration: 160
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: [ 0.34, 0.80, 0.34, 1.0, 1, 1 ]
+                                    }
+                                }
+                            },
+                            Transition {
+                                to: ""
+                                ParallelAnimation {
+                                    NumberAnimation {
+                                        target: desktopContextMenu
+                                        property: "openFraction"
+                                        duration: 150
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                                    }
+                                    NumberAnimation {
+                                        target: desktopContextMenu
+                                        property: "fadeOpacity"
+                                        duration: 135
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                                    }
+                                }
                             }
-                        }
-                        Behavior on scale {
-                            NumberAnimation {
-                                duration: root.desktopMenuVisible ? 220 : 140
-                                easing.type: root.desktopMenuVisible ? Easing.OutBack : Easing.InCubic
-                                easing.overshoot: 1.05
-                            }
-                        }
+                        ]
                         Component.onCompleted: desktopContextMenu.forceActiveFocus()
                         Keys.onEscapePressed: root.closeDesktopMenu()
 
@@ -681,31 +719,69 @@ Scope {
                                 color: Theme.glassBase
                                 border.width: 1
                                 border.color: Theme.alpha(Theme.accent, 0.28)
-                                transformOrigin: menuWin.openSubmenuLeft ? Item.TopRight : Item.TopLeft
-                                opacity: root.ideSubmenuVisible ? 1.0 : 0.0
-                                scale: root.ideSubmenuVisible ? 1.0 : 0.90
-                                transform: Translate {
-                                    x: root.ideSubmenuVisible ? 0 : (menuWin.openSubmenuLeft ? 12 : -12)
-                                    Behavior on x {
-                                        NumberAnimation {
-                                            duration: root.ideSubmenuVisible ? 200 : 130
-                                            easing.type: Easing.OutCubic
+                                property real openFraction: 0.0
+                                property real fadeOpacity: 0.0
+                                opacity: fadeOpacity
+                                transform: [
+                                    Translate { x: (menuWin.openSubmenuLeft ? 14 : -14) * (1.0 - ideSubmenu.openFraction) },
+                                    Scale {
+                                        origin.x: menuWin.openSubmenuLeft ? ideSubmenu.width : 0
+                                        origin.y: 16
+                                        xScale: 0.82 + 0.18 * ideSubmenu.openFraction
+                                        yScale: 0.82 + 0.18 * ideSubmenu.openFraction
+                                    }
+                                ]
+                                states: [
+                                    State {
+                                        name: "open"
+                                        when: root.ideSubmenuVisible
+                                        PropertyChanges {
+                                            target: ideSubmenu
+                                            openFraction: 1.0
+                                            fadeOpacity: 1.0
                                         }
                                     }
-                                }
-                                Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: root.ideSubmenuVisible ? 150 : 130
-                                        easing.type: Easing.OutCubic
+                                ]
+                                transitions: [
+                                    Transition {
+                                        to: "open"
+                                        ParallelAnimation {
+                                            SpringAnimation {
+                                                target: ideSubmenu
+                                                property: "openFraction"
+                                                spring: 6.0
+                                                damping: 0.26
+                                                epsilon: 0.003
+                                            }
+                                            NumberAnimation {
+                                                target: ideSubmenu
+                                                property: "fadeOpacity"
+                                                duration: 160
+                                                easing.type: Easing.BezierSpline
+                                                easing.bezierCurve: [ 0.34, 0.80, 0.34, 1.0, 1, 1 ]
+                                            }
+                                        }
+                                    },
+                                    Transition {
+                                        to: ""
+                                        ParallelAnimation {
+                                            NumberAnimation {
+                                                target: ideSubmenu
+                                                property: "openFraction"
+                                                duration: 150
+                                                easing.type: Easing.BezierSpline
+                                                easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                                            }
+                                            NumberAnimation {
+                                                target: ideSubmenu
+                                                property: "fadeOpacity"
+                                                duration: 135
+                                                easing.type: Easing.BezierSpline
+                                                easing.bezierCurve: [ 0.30, 0.00, 0.80, 0.15, 1, 1 ]
+                                            }
+                                        }
                                     }
-                                }
-                                Behavior on scale {
-                                    NumberAnimation {
-                                        duration: root.ideSubmenuVisible ? 210 : 130
-                                        easing.type: root.ideSubmenuVisible ? Easing.OutBack : Easing.InCubic
-                                        easing.overshoot: 1.0
-                                    }
-                                }
+                                ]
 
                                 HoverHandler {
                                     enabled: root.desktopMenuVisible
