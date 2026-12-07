@@ -105,6 +105,12 @@ Scope {
                 root.persistWidgetsConfig(copy)
             }
         }
+        function openMenu(mx: int, my: int) {
+            root.openDesktopMenu(mx, my)
+        }
+        function closeMenu() {
+            root.closeDesktopMenu()
+        }
     }
 
     readonly property bool layerActive: Boolean(root.widgetsConfig && root.widgetsConfig.enabled === true)
@@ -120,7 +126,9 @@ Scope {
         )
     }
     property bool desktopMenuOpen: false
+    property bool desktopMenuVisible: false
     property bool ideDropdownOpen: false
+    property bool ideSubmenuVisible: false
     property bool ideTriggerHovered: false
     property bool ideSubmenuHovered: false
     property real menuX: 0
@@ -129,13 +137,109 @@ Scope {
     property var installedIdes: []
 
     Timer {
+        id: menuRevealTimer
+        interval: 16
+        onTriggered: {
+            if (root.desktopMenuOpen) {
+                root.desktopMenuVisible = true
+            }
+        }
+    }
+
+    Timer {
+        id: ideSubRevealTimer
+        interval: 16
+        onTriggered: {
+            if (root.desktopMenuOpen && root.desktopMenuVisible && root.ideDropdownOpen) {
+                root.ideSubmenuVisible = true
+            }
+        }
+    }
+
+    Timer {
         id: ideCloseTimer
-        interval: 220
+        interval: 260
         onTriggered: {
             if (!root.ideTriggerHovered && !root.ideSubmenuHovered) {
+                root.closeIdeSubmenu()
+            }
+        }
+    }
+
+    Timer {
+        id: ideSubCloseTimer
+        interval: 145
+        onTriggered: {
+            if (!root.ideSubmenuVisible) {
                 root.ideDropdownOpen = false
             }
         }
+    }
+
+    Timer {
+        id: menuCloseTimer
+        interval: 165
+        onTriggered: {
+            if (!root.desktopMenuVisible) {
+                root.desktopMenuOpen = false
+                root.ideDropdownOpen = false
+                root.ideSubmenuVisible = false
+            }
+        }
+    }
+
+    function openDesktopMenu(mx, my) {
+        menuCloseTimer.stop()
+        menuRevealTimer.stop()
+        ideSubRevealTimer.stop()
+        ideCloseTimer.stop()
+        ideSubCloseTimer.stop()
+        root.ideDropdownOpen = false
+        root.ideSubmenuVisible = false
+        root.ideTriggerHovered = false
+        root.ideSubmenuHovered = false
+        root.desktopMenuVisible = false
+        root.menuX = mx
+        root.menuY = my
+        if (!root.desktopMenuOpen) {
+            root.desktopMenuOpen = true
+        }
+        if (!ideScanProc.running) ideScanProc.running = true
+        menuRevealTimer.restart()
+    }
+
+    function closeDesktopMenu() {
+        menuRevealTimer.stop()
+        ideSubRevealTimer.stop()
+        ideCloseTimer.stop()
+        ideSubCloseTimer.stop()
+        root.ideTriggerHovered = false
+        root.ideSubmenuHovered = false
+        root.ideSubmenuVisible = false
+        if (!root.desktopMenuOpen && !root.desktopMenuVisible) return
+        root.desktopMenuVisible = false
+        menuCloseTimer.restart()
+    }
+
+    function openIdeSubmenu() {
+        ideCloseTimer.stop()
+        ideSubCloseTimer.stop()
+        if (!root.desktopMenuOpen || !root.desktopMenuVisible) return
+        if (!root.ideDropdownOpen) {
+            root.ideSubmenuVisible = false
+            root.ideDropdownOpen = true
+            ideSubRevealTimer.restart()
+        } else {
+            root.ideSubmenuVisible = true
+        }
+    }
+
+    function closeIdeSubmenu() {
+        ideSubRevealTimer.stop()
+        ideSubCloseTimer.stop()
+        if (!root.ideDropdownOpen && !root.ideSubmenuVisible) return
+        root.ideSubmenuVisible = false
+        ideSubCloseTimer.restart()
     }
 
     readonly property string codeIconSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>')
@@ -202,10 +306,7 @@ Scope {
     }
 
     function launchIde(ideItem) {
-        root.desktopMenuOpen = false
-        root.ideDropdownOpen = false
-        root.ideTriggerHovered = false
-        root.ideSubmenuHovered = false
+        root.closeDesktopMenu()
         if (!ideItem || !ideItem.exec_cmd) return
         var shDir = root.homeDir + "/.hyprconf/hypr/scripts/sh"
         Quickshell.execDetached([
@@ -220,18 +321,14 @@ Scope {
     function triggerDesktopMenuAction(itemData) {
         var act = itemData ? itemData.action : ""
         if (act === "toggle_ide_dropdown") {
-            ideCloseTimer.stop()
-            root.ideDropdownOpen = true
+            root.openIdeSubmenu()
             return
         }
         if (act === "open_ide") {
             root.launchIde(itemData.ideData)
             return
         }
-        root.desktopMenuOpen = false
-        root.ideDropdownOpen = false
-        root.ideTriggerHovered = false
-        root.ideSubmenuHovered = false
+        root.closeDesktopMenu()
         var shDir = root.homeDir + "/.hyprconf/hypr/scripts/sh"
         if (act === "wallpaper") Quickshell.execDetached([shDir + "/qs-wallpaper.sh"])
         else if (act === "overview") Quickshell.execDetached([shDir + "/qs-switcher.sh", "--overview"])
@@ -247,7 +344,7 @@ Scope {
 
     Loader {
         id: widgetsWinLoader
-        active: root.hasAnyWidget || root.desktopMenuOpen || (root.layerActive && (!root.widgetsConfig || root.widgetsConfig.desktop_menu !== false))
+        active: root.hasAnyWidget || (root.layerActive && (!root.widgetsConfig || root.widgetsConfig.desktop_menu !== false))
         sourceComponent: Component {
             PanelWindow {
                 id: win
@@ -255,14 +352,12 @@ Scope {
                 WlrLayershell.namespace: "hyprconf-widgets"
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.exclusionMode: ExclusionMode.Ignore
-                WlrLayershell.keyboardFocus: root.desktopMenuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 anchors.top: true
                 anchors.bottom: true
                 anchors.left: true
                 anchors.right: true
                 color: "transparent"
-
-                readonly property bool openSubmenuLeft: (desktopMenuLoader.x + 216 + 6 + 196 + 12) > win.width
 
                 Item {
                     id: widgetsCanvas
@@ -274,18 +369,9 @@ Scope {
                         acceptedButtons: Qt.RightButton | Qt.LeftButton
                         onClicked: function(mouse) {
                             if (mouse.button === Qt.RightButton) {
-                                root.menuX = mouse.x
-                                root.menuY = mouse.y
-                                root.ideDropdownOpen = false
-                                root.ideTriggerHovered = false
-                                root.ideSubmenuHovered = false
-                                root.desktopMenuOpen = true
-                                if (!ideScanProc.running) ideScanProc.running = true
+                                root.openDesktopMenu(mouse.x, mouse.y)
                             } else {
-                                root.ideDropdownOpen = false
-                                root.ideTriggerHovered = false
-                                root.ideSubmenuHovered = false
-                                root.desktopMenuOpen = false
+                                root.closeDesktopMenu()
                             }
                         }
                     }
@@ -374,135 +460,201 @@ Scope {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
 
-                    // Floating Obsidian Desktop Right-Click Context Menu (Lazy-loaded on open)
-                    Loader {
-                        id: desktopMenuLoader
-                        active: root.desktopMenuOpen
+    // Dedicated Overlay Window for Desktop Right-Click Menu + Hover Submenu (ensures Esc & click-outside dismiss reliably)
+    Loader {
+        id: menuOverlayLoader
+        active: root.desktopMenuOpen
+        sourceComponent: Component {
+            PanelWindow {
+                id: menuWin
+
+                WlrLayershell.namespace: "quickshell-desktop-menu"
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.keyboardFocus: root.desktopMenuVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+                anchors.top: true
+                anchors.bottom: true
+                anchors.left: true
+                anchors.right: true
+                color: "transparent"
+
+                readonly property real mainMenuX: Math.max(12, Math.min(menuWin.width - desktopContextMenu.width - 12, root.menuX))
+                readonly property real mainMenuY: Math.max(12, Math.min(menuWin.height - desktopContextMenu.height - 12, root.menuY))
+                readonly property bool openSubmenuLeft: (mainMenuX + 216 + 6 + 196 + 12) > menuWin.width
+
+                Shortcut {
+                    sequence: "Escape"
+                    enabled: root.desktopMenuOpen
+                    onActivated: root.closeDesktopMenu()
+                }
+
+                Item {
+                    id: menuOverlayCanvas
+                    anchors.fill: parent
+
+                    // Click outside to close (or right-click elsewhere to reposition cleanly)
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton | Qt.LeftButton
+                        onClicked: function(mouse) {
+                            if (mouse.button === Qt.RightButton) {
+                                root.openDesktopMenu(mouse.x, mouse.y)
+                            } else {
+                                root.closeDesktopMenu()
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: desktopContextMenu
+                        x: menuWin.mainMenuX
+                        y: menuWin.mainMenuY
                         z: 100
-                        x: Math.max(12, Math.min(win.width - (item ? item.width : 216) - 12, root.menuX))
-                        y: Math.max(12, Math.min(win.height - (item ? item.height : 390) - 12, root.menuY))
-                        sourceComponent: Component {
-                            Rectangle {
-                                id: desktopContextMenu
-                                width: 216
-                                height: menuCol.implicitHeight + 16
-                                radius: 14
-                                color: Theme.glassBase
-                                border.width: 1
-                                border.color: Theme.alpha(Theme.accent, 0.28)
-                                focus: true
-                                Keys.onEscapePressed: {
-                                    root.ideDropdownOpen = false
-                                    root.ideTriggerHovered = false
-                                    root.ideSubmenuHovered = false
-                                    root.desktopMenuOpen = false
+                        width: 216
+                        height: menuCol.implicitHeight + 16
+                        radius: 14
+                        color: Theme.glassBase
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.accent, 0.28)
+                        focus: true
+                        transformOrigin: Item.TopLeft
+                        opacity: root.desktopMenuVisible ? 1.0 : 0.0
+                        scale: root.desktopMenuVisible ? 1.0 : 0.90
+                        transform: Translate {
+                            y: root.desktopMenuVisible ? 0 : -10
+                            Behavior on y {
+                                NumberAnimation {
+                                    duration: root.desktopMenuVisible ? 210 : 140
+                                    easing.type: Easing.OutCubic
                                 }
+                            }
+                        }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: root.desktopMenuVisible ? 160 : 140
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: root.desktopMenuVisible ? 220 : 140
+                                easing.type: root.desktopMenuVisible ? Easing.OutBack : Easing.InCubic
+                                easing.overshoot: 1.05
+                            }
+                        }
+                        Component.onCompleted: desktopContextMenu.forceActiveFocus()
+                        Keys.onEscapePressed: root.closeDesktopMenu()
 
-                                ColumnLayout {
-                                    id: menuCol
-                                    anchors.fill: parent
-                                    anchors.margins: 8
-                                    spacing: 2
+                        ColumnLayout {
+                            id: menuCol
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 2
 
-                                    Repeater {
-                                        model: root.desktopMenuActions
-                                        delegate: Item {
-                                            id: menuItem
-                                            required property var modelData
-                                            readonly property bool isSep: Boolean(modelData.separator)
-                                            readonly property bool isDropdown: Boolean(modelData.hasDropdown)
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: isSep ? 7 : 33
+                            Repeater {
+                                model: root.desktopMenuActions
+                                delegate: Item {
+                                    id: menuItem
+                                    required property var modelData
+                                    readonly property bool isSep: Boolean(modelData.separator)
+                                    readonly property bool isDropdown: Boolean(modelData.hasDropdown)
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: isSep ? 7 : 33
 
-                                            onYChanged: if (isDropdown) root.ideRowOffsetY = y + 8
-                                            Component.onCompleted: if (isDropdown) root.ideRowOffsetY = y + 8
+                                    onYChanged: if (isDropdown) root.ideRowOffsetY = y + 8
+                                    Component.onCompleted: if (isDropdown) root.ideRowOffsetY = y + 8
 
-                                            Rectangle {
-                                                visible: menuItem.isSep
-                                                anchors.left: parent.left
-                                                anchors.right: parent.right
-                                                anchors.leftMargin: 8
-                                                anchors.rightMargin: 8
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                height: 1
-                                                color: Theme.alpha(Theme.foreground, 0.12)
-                                            }
+                                    Rectangle {
+                                        visible: menuItem.isSep
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        height: 1
+                                        color: Theme.alpha(Theme.foreground, 0.12)
+                                    }
 
-                                            Rectangle {
-                                                visible: !menuItem.isSep
-                                                anchors.fill: parent
-                                                radius: 8
-                                                color: (mMouse.containsMouse || (menuItem.isDropdown && root.ideDropdownOpen))
-                                                    ? Theme.alpha(Theme.accent, 0.16)
-                                                    : "transparent"
+                                    Rectangle {
+                                        visible: !menuItem.isSep
+                                        anchors.fill: parent
+                                        radius: 8
+                                        color: (mMouse.containsMouse || (menuItem.isDropdown && root.ideSubmenuVisible))
+                                            ? Theme.alpha(Theme.accent, 0.16)
+                                            : "transparent"
 
-                                                HoverHandler {
-                                                    enabled: menuItem.isDropdown
-                                                    onHoveredChanged: {
-                                                        root.ideTriggerHovered = hovered
-                                                        if (hovered) {
-                                                            ideCloseTimer.stop()
-                                                            root.ideDropdownOpen = true
-                                                        } else {
-                                                            ideCloseTimer.restart()
-                                                        }
-                                                    }
-                                                }
+                                        Behavior on color {
+                                            ColorAnimation { duration: 110; easing.type: Easing.OutCubic }
+                                        }
 
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 10
-                                                    anchors.rightMargin: 10
-                                                    spacing: 10
-
-                                                    Image {
-                                                        Layout.preferredWidth: 16
-                                                        Layout.preferredHeight: 16
-                                                        sourceSize.width: 32
-                                                        sourceSize.height: 32
-                                                        fillMode: Image.PreserveAspectFit
-                                                        smooth: true
-                                                        asynchronous: true
-                                                        source: menuItem.modelData.icon || ""
-                                                    }
-
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        text: menuItem.modelData.label || ""
-                                                        font.family: "Outfit"
-                                                        font.pixelSize: 13
-                                                        font.weight: (mMouse.containsMouse || (menuItem.isDropdown && root.ideDropdownOpen)) ? Font.DemiBold : Font.Medium
-                                                        color: (mMouse.containsMouse || (menuItem.isDropdown && root.ideDropdownOpen)) ? Theme.accent : Theme.foreground
-                                                    }
-
-                                                    Image {
-                                                        visible: menuItem.isDropdown
-                                                        Layout.preferredWidth: 13
-                                                        Layout.preferredHeight: 13
-                                                        sourceSize.width: 26
-                                                        sourceSize.height: 26
-                                                        smooth: true
-                                                        source: root.chevronSvg
-                                                        rotation: win.openSubmenuLeft ? 180 : 0
-                                                    }
-                                                }
-
-                                                MouseArea {
-                                                    id: mMouse
-                                                    anchors.fill: parent
-                                                    enabled: !menuItem.isSep
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onEntered: {
-                                                        if (!menuItem.isDropdown && root.ideDropdownOpen) {
-                                                            root.ideTriggerHovered = false
-                                                            root.ideDropdownOpen = false
-                                                        }
-                                                    }
-                                                    onClicked: root.triggerDesktopMenuAction(menuItem.modelData)
+                                        HoverHandler {
+                                            enabled: menuItem.isDropdown && root.desktopMenuVisible
+                                            onHoveredChanged: {
+                                                root.ideTriggerHovered = hovered
+                                                if (hovered) {
+                                                    root.openIdeSubmenu()
+                                                } else {
+                                                    ideCloseTimer.restart()
                                                 }
                                             }
+                                        }
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 10
+
+                                            Image {
+                                                Layout.preferredWidth: 16
+                                                Layout.preferredHeight: 16
+                                                sourceSize.width: 32
+                                                sourceSize.height: 32
+                                                fillMode: Image.PreserveAspectFit
+                                                smooth: true
+                                                asynchronous: true
+                                                source: menuItem.modelData.icon || ""
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: menuItem.modelData.label || ""
+                                                font.family: "Outfit"
+                                                font.pixelSize: 13
+                                                font.weight: (mMouse.containsMouse || (menuItem.isDropdown && root.ideSubmenuVisible)) ? Font.DemiBold : Font.Medium
+                                                color: (mMouse.containsMouse || (menuItem.isDropdown && root.ideSubmenuVisible)) ? Theme.accent : Theme.foreground
+                                            }
+
+                                            Image {
+                                                visible: menuItem.isDropdown
+                                                Layout.preferredWidth: 13
+                                                Layout.preferredHeight: 13
+                                                sourceSize.width: 26
+                                                sourceSize.height: 26
+                                                smooth: true
+                                                source: root.chevronSvg
+                                                rotation: menuWin.openSubmenuLeft ? 180 : 0
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: mMouse
+                                            anchors.fill: parent
+                                            enabled: !menuItem.isSep && root.desktopMenuVisible
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onEntered: {
+                                                if (!menuItem.isDropdown && (root.ideDropdownOpen || root.ideSubmenuVisible)) {
+                                                    root.ideTriggerHovered = false
+                                                    root.closeIdeSubmenu()
+                                                }
+                                            }
+                                            onClicked: root.triggerDesktopMenuAction(menuItem.modelData)
                                         }
                                     }
                                 }
@@ -516,10 +668,10 @@ Scope {
                         active: root.desktopMenuOpen && root.ideDropdownOpen && root.installedIdes && root.installedIdes.length > 1
                         z: 101
                         readonly property real subWidth: 196
-                        x: win.openSubmenuLeft
-                            ? Math.max(12, desktopMenuLoader.x - subWidth - 6)
-                            : Math.min(win.width - subWidth - 12, desktopMenuLoader.x + 216 + 6)
-                        y: Math.max(12, Math.min(win.height - (item ? item.height : 160) - 12, desktopMenuLoader.y + root.ideRowOffsetY - 6))
+                        x: menuWin.openSubmenuLeft
+                            ? Math.max(12, menuWin.mainMenuX - subWidth - 6)
+                            : Math.min(menuWin.width - subWidth - 12, menuWin.mainMenuX + 216 + 6)
+                        y: Math.max(12, Math.min(menuWin.height - (item ? item.height : 160) - 12, menuWin.mainMenuY + root.ideRowOffsetY - 6))
                         sourceComponent: Component {
                             Rectangle {
                                 id: ideSubmenu
@@ -529,8 +681,34 @@ Scope {
                                 color: Theme.glassBase
                                 border.width: 1
                                 border.color: Theme.alpha(Theme.accent, 0.28)
+                                transformOrigin: menuWin.openSubmenuLeft ? Item.TopRight : Item.TopLeft
+                                opacity: root.ideSubmenuVisible ? 1.0 : 0.0
+                                scale: root.ideSubmenuVisible ? 1.0 : 0.90
+                                transform: Translate {
+                                    x: root.ideSubmenuVisible ? 0 : (menuWin.openSubmenuLeft ? 12 : -12)
+                                    Behavior on x {
+                                        NumberAnimation {
+                                            duration: root.ideSubmenuVisible ? 200 : 130
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
+                                Behavior on opacity {
+                                    NumberAnimation {
+                                        duration: root.ideSubmenuVisible ? 150 : 130
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                                Behavior on scale {
+                                    NumberAnimation {
+                                        duration: root.ideSubmenuVisible ? 210 : 130
+                                        easing.type: root.ideSubmenuVisible ? Easing.OutBack : Easing.InCubic
+                                        easing.overshoot: 1.0
+                                    }
+                                }
 
                                 HoverHandler {
+                                    enabled: root.desktopMenuVisible
                                     onHoveredChanged: {
                                         root.ideSubmenuHovered = hovered
                                         if (hovered) {
@@ -556,6 +734,10 @@ Scope {
                                             Layout.preferredHeight: 33
                                             radius: 8
                                             color: ideMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+
+                                            Behavior on color {
+                                                ColorAnimation { duration: 110; easing.type: Easing.OutCubic }
+                                            }
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -590,6 +772,7 @@ Scope {
                                             MouseArea {
                                                 id: ideMouse
                                                 anchors.fill: parent
+                                                enabled: root.ideSubmenuVisible && root.desktopMenuVisible
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: root.launchIde(ideRow.modelData)
