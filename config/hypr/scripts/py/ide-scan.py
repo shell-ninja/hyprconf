@@ -230,6 +230,100 @@ IDE_DEFS = [
     },
 ]
 
+CLI_IDE_DEFS = [
+    {
+        "id": "nvim",
+        "name": "Neovim",
+        "tagline": "Hyperextensible Vim-based CLI IDE",
+        "family": "neovim",
+        "is_cli": True,
+        "cmds": ["nvim"],
+        "icon_cands": ["nvim", "neovim", "io.neovim.nvim"],
+        "classes": [],
+        "config_globs": [".config/nvim"],
+        "meta_dirs": [],
+        "pkg_hints": ["neovim"],
+    },
+    {
+        "id": "helix",
+        "name": "Helix",
+        "tagline": "Post-modern Modal CLI Editor",
+        "family": "helix",
+        "is_cli": True,
+        "cmds": ["hx", "helix"],
+        "icon_cands": ["helix", "com.helix_editor.Helix"],
+        "classes": [],
+        "config_globs": [".config/helix"],
+        "meta_dirs": [],
+        "pkg_hints": ["helix"],
+    },
+    {
+        "id": "lvim",
+        "name": "LunarVim",
+        "tagline": "IDE Layer for Neovim",
+        "family": "neovim",
+        "is_cli": True,
+        "cmds": ["lvim"],
+        "icon_cands": ["lvim", "nvim", "neovim"],
+        "classes": [],
+        "config_globs": [".config/lvim"],
+        "meta_dirs": [],
+        "pkg_hints": ["lunarvim"],
+    },
+    {
+        "id": "vim",
+        "name": "Vim",
+        "tagline": "Ubiquitous Modal CLI Editor",
+        "family": "vim",
+        "is_cli": True,
+        "cmds": ["vim"],
+        "icon_cands": ["vim", "org.vim.Vim", "gvim"],
+        "classes": [],
+        "config_globs": [".vim", ".config/vim"],
+        "meta_dirs": [],
+        "pkg_hints": ["vim"],
+    },
+    {
+        "id": "emacs",
+        "name": "Emacs",
+        "tagline": "Extensible Computing Environment",
+        "family": "emacs",
+        "is_cli": False,
+        "cmds": ["emacs"],
+        "icon_cands": ["emacs", "org.gnu.emacs"],
+        "classes": ["emacs"],
+        "config_globs": [".config/emacs", ".emacs.d"],
+        "meta_dirs": [],
+        "pkg_hints": ["emacs", "emacs-wayland"],
+    },
+    {
+        "id": "micro",
+        "name": "Micro",
+        "tagline": "Modern Terminal Text Editor",
+        "family": "micro",
+        "is_cli": True,
+        "cmds": ["micro"],
+        "icon_cands": ["micro"],
+        "classes": [],
+        "config_globs": [".config/micro"],
+        "meta_dirs": [],
+        "pkg_hints": ["micro"],
+    },
+    {
+        "id": "kakoune",
+        "name": "Kakoune",
+        "tagline": "Modal Code Editor",
+        "family": "kakoune",
+        "is_cli": True,
+        "cmds": ["kak"],
+        "icon_cands": ["kak", "kakoune"],
+        "classes": [],
+        "config_globs": [".config/kak"],
+        "meta_dirs": [],
+        "pkg_hints": ["kakoune"],
+    },
+]
+
 
 def short_path(p: Path | str) -> str:
     s = str(p)
@@ -335,16 +429,29 @@ def resolve_app_entry(ide_def: dict, cmd_name: str, bin_path: str, apps_cache: l
         tokens = set(re.split(r"[\s/\"']+", ex))
         if cmd_low in tokens or nm == name_low or ic == cmd_low or any(c == ic for c in ide_def["cmds"]):
             return a
-    # Search fallback desktop icons
-    for icon_cand in [*ide_def["cmds"], ide_def["id"], "vscodium" if ide_def["id"] == "vscodium" else ""]:
-        if not icon_cand:
+
+    icon_cands = []
+    for c in [*(ide_def.get("icon_cands") or []), *ide_def["cmds"], ide_def["id"]]:
+        if c and c not in icon_cands:
+            icon_cands.append(c)
+
+    icon_dirs = [
+        HOME / ".local/share/icons/kora/apps/scalable",
+        HOME / ".local/share/icons/hicolor/scalable/apps",
+        HOME / ".local/share/icons/hicolor/128x128/apps",
+        Path("/usr/share/icons/kora/apps/scalable"),
+        Path("/usr/share/icons/hicolor/scalable/apps"),
+        Path("/usr/share/icons/hicolor/256x256/apps"),
+        Path("/usr/share/icons/hicolor/128x128/apps"),
+        Path("/usr/share/icons/hicolor/64x64/apps"),
+        Path("/usr/share/icons/hicolor/48x48/apps"),
+        Path("/usr/share/pixmaps"),
+    ]
+
+    for base in icon_dirs:
+        if not base.exists():
             continue
-        for base in [
-            HOME / ".local/share/icons/kora/apps/scalable",
-            HOME / ".local/share/icons/hicolor/scalable/apps",
-            Path("/usr/share/icons/hicolor/scalable/apps"),
-            Path("/usr/share/pixmaps"),
-        ]:
+        for icon_cand in icon_cands:
             for ext in (".svg", ".png"):
                 cand = base / f"{icon_cand}{ext}"
                 if cand.exists():
@@ -601,16 +708,20 @@ def match_running_windows(ide_def: dict, clients: list[dict]) -> list[dict]:
     return matches
 
 
-def scan_ides() -> dict:
+def scan_ides(include_cli: bool = False, fast: bool = False) -> dict:
     apps_cache = load_apps_cache()
     history = load_history()
-    clients = get_hyprland_clients()
+    clients = [] if fast else get_hyprland_clients()
+
+    defs = list(IDE_DEFS)
+    if include_cli:
+        defs.extend(CLI_IDE_DEFS)
 
     ides = []
     total_windows = 0
     running_ide_count = 0
 
-    for ide_def in IDE_DEFS:
+    for ide_def in defs:
         chosen_cmd = None
         bin_path = None
         for c in ide_def["cmds"]:
@@ -622,13 +733,26 @@ def scan_ides() -> dict:
         if not chosen_cmd or not bin_path:
             continue
 
+        is_cli = bool(ide_def.get("is_cli", False))
         app_entry = resolve_app_entry(ide_def, chosen_cmd, bin_path, apps_cache)
-        cfg_dirs = find_config_dirs(ide_def)
-        windows = match_running_windows(ide_def, clients)
-        recents = get_recent_projects(ide_def, cfg_dirs)
+        exec_cmd = f"kitty -e {chosen_cmd}" if is_cli else str(app_entry.get("exec") or bin_path)
+
         hist_entry = history.get(ide_def["id"], {})
         last_ts = float(hist_entry.get("last_ts", 0)) if isinstance(hist_entry, dict) else 0.0
         launch_count = int(hist_entry.get("count", 0)) if isinstance(hist_entry, dict) else 0
+
+        if fast:
+            windows = []
+            recents = []
+            cfg_dirs = []
+            version = ""
+            workspace_rule = ""
+        else:
+            cfg_dirs = find_config_dirs(ide_def)
+            windows = match_running_windows(ide_def, clients)
+            recents = get_recent_projects(ide_def, cfg_dirs)
+            version = detect_version(ide_def, bin_path)
+            workspace_rule = get_ide_workspace_rule(ide_def)
 
         if windows:
             running_ide_count += 1
@@ -639,13 +763,14 @@ def scan_ides() -> dict:
             "name": ide_def["name"],
             "tagline": ide_def["tagline"],
             "family": ide_def["family"],
+            "is_cli": is_cli,
             "cmd": chosen_cmd,
             "bin_path": bin_path,
-            "exec_cmd": str(app_entry.get("exec") or bin_path),
+            "exec_cmd": exec_cmd,
             "icon_path": str(app_entry.get("icon_path") or ""),
-            "version": detect_version(ide_def, bin_path),
+            "version": version,
             "config_dir": short_path(cfg_dirs[0]) if cfg_dirs else "Not initialized",
-            "workspace_rule": get_ide_workspace_rule(ide_def),
+            "workspace_rule": workspace_rule,
             "running_windows": windows,
             "running_count": len(windows),
             "recent_projects": recents,
@@ -654,9 +779,10 @@ def scan_ides() -> dict:
             "last_used_label": format_relative(last_ts),
         })
 
-    # Prefer active running IDEs first, then recently launched, then original definition order
+    # Prefer active running IDEs first, GUI IDEs before CLI unless more recently used, then definition order
     ides.sort(key=lambda item: (
         0 if item["running_count"] > 0 else 1,
+        1 if (item["is_cli"] and item["last_ts"] <= 0) else 0,
         -item["last_ts"],
         -item["launch_count"],
     ))
@@ -667,7 +793,7 @@ def scan_ides() -> dict:
             "installed": len(ides),
             "running_ides": running_ide_count,
             "running_windows": total_windows,
-            "keybind": get_active_keybind(),
+            "keybind": "" if fast else get_active_keybind(),
         },
     }
 
@@ -695,7 +821,11 @@ def main() -> int:
             return focus_window(args[idx + 1])
         return 1
 
-    payload = scan_ides()
+    is_menu = "--menu" in args
+    include_cli = is_menu or ("--include-cli" in args)
+    fast = is_menu or ("--fast" in args)
+
+    payload = scan_ides(include_cli=include_cli, fast=fast)
     if "--list" in args:
         for item in payload["ides"]:
             print(f"{item['name']}|{item['cmd']}")

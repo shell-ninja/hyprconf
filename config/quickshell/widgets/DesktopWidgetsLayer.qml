@@ -120,31 +120,118 @@ Scope {
         )
     }
     property bool desktopMenuOpen: false
+    property bool ideDropdownOpen: false
+    property bool ideTriggerHovered: false
+    property bool ideSubmenuHovered: false
     property real menuX: 0
     property real menuY: 0
+    property real ideRowOffsetY: 168
+    property var installedIdes: []
+
+    Timer {
+        id: ideCloseTimer
+        interval: 220
+        onTriggered: {
+            if (!root.ideTriggerHovered && !root.ideSubmenuHovered) {
+                root.ideDropdownOpen = false
+            }
+        }
+    }
+
+    readonly property string codeIconSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>')
+    readonly property string chevronSvg: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.muted + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>')
+
+    Process {
+        id: ideScanProc
+        command: ["python3", root.homeDir + "/.hyprconf/hypr/scripts/py/ide-scan.py", "--menu"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var parsed = JSON.parse(this.text.trim())
+                    if (parsed && Array.isArray(parsed.ides)) {
+                        root.installedIdes = parsed.ides
+                    }
+                } catch(e) {}
+            }
+        }
+    }
+
+    Component.onCompleted: ideScanProc.running = true
 
     function svgUrl(svgContent) {
         return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent)
     }
 
-    readonly property var desktopMenuActions: [
-        { label: "Window Overview", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>'), action: "overview" },
-        { label: "Change Wallpaper", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'), action: "wallpaper" },
-        { separator: true },
-        { label: "File Manager", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'), action: "files" },
-        { label: "Browser", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14.5 14.5 0 0 0 0 18 14.5 14.5 0 0 0 0-18z"/></svg>'), action: "browser" },
-        { label: "Terminal", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>'), action: "terminal" },
-        { label: "Screenshot & Record", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'), action: "screenshot" },
-        { separator: true },
-        { label: "Display Settings", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'), action: "display" },
-        { label: "Pkg Updater", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>'), action: "updater" },
-        { label: "Settings Studio", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'), action: "settings" },
-        { separator: true },
-        { label: "Refresh", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>'), action: "reload" }
-    ]
+    readonly property var desktopMenuActions: {
+        var items = [
+            { label: "Window Overview", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>'), action: "overview" },
+            { label: "Change Wallpaper", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'), action: "wallpaper" },
+            { separator: true },
+            { label: "File Manager", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'), action: "files" },
+            { label: "Browser", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14.5 14.5 0 0 0 0 18 14.5 14.5 0 0 0 0-18z"/></svg>'), action: "browser" },
+            { label: "Terminal", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>'), action: "terminal" }
+        ]
 
-    function triggerDesktopMenuAction(act) {
+        if (root.installedIdes && root.installedIdes.length === 1) {
+            var single = root.installedIdes[0]
+            items.push({
+                label: "Open " + (single.name || "IDE"),
+                icon: (single.icon_path && single.icon_path.length > 0) ? single.icon_path : root.codeIconSvg,
+                action: "open_ide",
+                ideData: single
+            })
+        } else if (root.installedIdes && root.installedIdes.length > 1) {
+            items.push({
+                label: "Open IDE",
+                icon: root.codeIconSvg,
+                action: "toggle_ide_dropdown",
+                hasDropdown: true
+            })
+        }
+
+        items.push(
+            { label: "Screenshot & Record", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'), action: "screenshot" },
+            { separator: true },
+            { label: "Display Settings", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'), action: "display" },
+            { label: "Pkg Updater", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>'), action: "updater" },
+            { label: "Settings Studio", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.foreground + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'), action: "settings" },
+            { separator: true },
+            { label: "Refresh", icon: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + Theme.accent + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>'), action: "reload" }
+        )
+        return items
+    }
+
+    function launchIde(ideItem) {
         root.desktopMenuOpen = false
+        root.ideDropdownOpen = false
+        root.ideTriggerHovered = false
+        root.ideSubmenuHovered = false
+        if (!ideItem || !ideItem.exec_cmd) return
+        var shDir = root.homeDir + "/.hyprconf/hypr/scripts/sh"
+        Quickshell.execDetached([
+            shDir + "/ide.sh",
+            "--launch",
+            String(ideItem.id || ideItem.cmd || "ide"),
+            String(ideItem.name || "IDE"),
+            String(ideItem.exec_cmd)
+        ])
+    }
+
+    function triggerDesktopMenuAction(itemData) {
+        var act = itemData ? itemData.action : ""
+        if (act === "toggle_ide_dropdown") {
+            ideCloseTimer.stop()
+            root.ideDropdownOpen = true
+            return
+        }
+        if (act === "open_ide") {
+            root.launchIde(itemData.ideData)
+            return
+        }
+        root.desktopMenuOpen = false
+        root.ideDropdownOpen = false
+        root.ideTriggerHovered = false
+        root.ideSubmenuHovered = false
         var shDir = root.homeDir + "/.hyprconf/hypr/scripts/sh"
         if (act === "wallpaper") Quickshell.execDetached([shDir + "/qs-wallpaper.sh"])
         else if (act === "overview") Quickshell.execDetached([shDir + "/qs-switcher.sh", "--overview"])
@@ -175,6 +262,8 @@ Scope {
                 anchors.right: true
                 color: "transparent"
 
+                readonly property bool openSubmenuLeft: (desktopMenuLoader.x + 216 + 6 + 196 + 12) > win.width
+
                 Item {
                     id: widgetsCanvas
                     anchors.fill: parent
@@ -187,8 +276,15 @@ Scope {
                             if (mouse.button === Qt.RightButton) {
                                 root.menuX = mouse.x
                                 root.menuY = mouse.y
+                                root.ideDropdownOpen = false
+                                root.ideTriggerHovered = false
+                                root.ideSubmenuHovered = false
                                 root.desktopMenuOpen = true
+                                if (!ideScanProc.running) ideScanProc.running = true
                             } else {
+                                root.ideDropdownOpen = false
+                                root.ideTriggerHovered = false
+                                root.ideSubmenuHovered = false
                                 root.desktopMenuOpen = false
                             }
                         }
@@ -296,7 +392,12 @@ Scope {
                                 border.width: 1
                                 border.color: Theme.alpha(Theme.accent, 0.28)
                                 focus: true
-                                Keys.onEscapePressed: root.desktopMenuOpen = false
+                                Keys.onEscapePressed: {
+                                    root.ideDropdownOpen = false
+                                    root.ideTriggerHovered = false
+                                    root.ideSubmenuHovered = false
+                                    root.desktopMenuOpen = false
+                                }
 
                                 ColumnLayout {
                                     id: menuCol
@@ -310,8 +411,12 @@ Scope {
                                             id: menuItem
                                             required property var modelData
                                             readonly property bool isSep: Boolean(modelData.separator)
+                                            readonly property bool isDropdown: Boolean(modelData.hasDropdown)
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: isSep ? 7 : 33
+
+                                            onYChanged: if (isDropdown) root.ideRowOffsetY = y + 8
+                                            Component.onCompleted: if (isDropdown) root.ideRowOffsetY = y + 8
 
                                             Rectangle {
                                                 visible: menuItem.isSep
@@ -328,7 +433,22 @@ Scope {
                                                 visible: !menuItem.isSep
                                                 anchors.fill: parent
                                                 radius: 8
-                                                color: mMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                                                color: (mMouse.containsMouse || (menuItem.isDropdown && root.ideDropdownOpen))
+                                                    ? Theme.alpha(Theme.accent, 0.16)
+                                                    : "transparent"
+
+                                                HoverHandler {
+                                                    enabled: menuItem.isDropdown
+                                                    onHoveredChanged: {
+                                                        root.ideTriggerHovered = hovered
+                                                        if (hovered) {
+                                                            ideCloseTimer.stop()
+                                                            root.ideDropdownOpen = true
+                                                        } else {
+                                                            ideCloseTimer.restart()
+                                                        }
+                                                    }
+                                                }
 
                                                 RowLayout {
                                                     anchors.fill: parent
@@ -339,6 +459,11 @@ Scope {
                                                     Image {
                                                         Layout.preferredWidth: 16
                                                         Layout.preferredHeight: 16
+                                                        sourceSize.width: 32
+                                                        sourceSize.height: 32
+                                                        fillMode: Image.PreserveAspectFit
+                                                        smooth: true
+                                                        asynchronous: true
                                                         source: menuItem.modelData.icon || ""
                                                     }
 
@@ -347,8 +472,19 @@ Scope {
                                                         text: menuItem.modelData.label || ""
                                                         font.family: "Outfit"
                                                         font.pixelSize: 13
-                                                        font.weight: mMouse.containsMouse ? Font.DemiBold : Font.Medium
-                                                        color: mMouse.containsMouse ? Theme.accent : Theme.foreground
+                                                        font.weight: (mMouse.containsMouse || (menuItem.isDropdown && root.ideDropdownOpen)) ? Font.DemiBold : Font.Medium
+                                                        color: (mMouse.containsMouse || (menuItem.isDropdown && root.ideDropdownOpen)) ? Theme.accent : Theme.foreground
+                                                    }
+
+                                                    Image {
+                                                        visible: menuItem.isDropdown
+                                                        Layout.preferredWidth: 13
+                                                        Layout.preferredHeight: 13
+                                                        sourceSize.width: 26
+                                                        sourceSize.height: 26
+                                                        smooth: true
+                                                        source: root.chevronSvg
+                                                        rotation: win.openSubmenuLeft ? 180 : 0
                                                     }
                                                 }
 
@@ -358,8 +494,105 @@ Scope {
                                                     enabled: !menuItem.isSep
                                                     hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.triggerDesktopMenuAction(menuItem.modelData.action)
+                                                    onEntered: {
+                                                        if (!menuItem.isDropdown && root.ideDropdownOpen) {
+                                                            root.ideTriggerHovered = false
+                                                            root.ideDropdownOpen = false
+                                                        }
+                                                    }
+                                                    onClicked: root.triggerDesktopMenuAction(menuItem.modelData)
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Cascading IDE Hover Submenu (opens left or right depending on screen room)
+                    Loader {
+                        id: ideSubmenuLoader
+                        active: root.desktopMenuOpen && root.ideDropdownOpen && root.installedIdes && root.installedIdes.length > 1
+                        z: 101
+                        readonly property real subWidth: 196
+                        x: win.openSubmenuLeft
+                            ? Math.max(12, desktopMenuLoader.x - subWidth - 6)
+                            : Math.min(win.width - subWidth - 12, desktopMenuLoader.x + 216 + 6)
+                        y: Math.max(12, Math.min(win.height - (item ? item.height : 160) - 12, desktopMenuLoader.y + root.ideRowOffsetY - 6))
+                        sourceComponent: Component {
+                            Rectangle {
+                                id: ideSubmenu
+                                width: ideSubmenuLoader.subWidth
+                                height: ideSubCol.implicitHeight + 12
+                                radius: 14
+                                color: Theme.glassBase
+                                border.width: 1
+                                border.color: Theme.alpha(Theme.accent, 0.28)
+
+                                HoverHandler {
+                                    onHoveredChanged: {
+                                        root.ideSubmenuHovered = hovered
+                                        if (hovered) {
+                                            ideCloseTimer.stop()
+                                        } else {
+                                            ideCloseTimer.restart()
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    id: ideSubCol
+                                    anchors.fill: parent
+                                    anchors.margins: 6
+                                    spacing: 2
+
+                                    Repeater {
+                                        model: root.installedIdes
+                                        delegate: Rectangle {
+                                            id: ideRow
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 33
+                                            radius: 8
+                                            color: ideMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 10
+                                                spacing: 10
+
+                                                Image {
+                                                    Layout.preferredWidth: 16
+                                                    Layout.preferredHeight: 16
+                                                    sourceSize.width: 32
+                                                    sourceSize.height: 32
+                                                    fillMode: Image.PreserveAspectFit
+                                                    smooth: true
+                                                    asynchronous: true
+                                                    source: (ideRow.modelData.icon_path && ideRow.modelData.icon_path.length > 0)
+                                                        ? ideRow.modelData.icon_path
+                                                        : root.codeIconSvg
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: ideRow.modelData.name || ""
+                                                    elide: Text.ElideRight
+                                                    font.family: "Outfit"
+                                                    font.pixelSize: 13
+                                                    font.weight: ideMouse.containsMouse ? Font.DemiBold : Font.Medium
+                                                    color: ideMouse.containsMouse ? Theme.accent : Theme.foreground
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: ideMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.launchIde(ideRow.modelData)
                                             }
                                         }
                                     }
